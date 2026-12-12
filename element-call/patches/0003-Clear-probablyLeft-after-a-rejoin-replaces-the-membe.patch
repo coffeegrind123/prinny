@@ -15,6 +15,9 @@ unchanged.
 Rebased onto v0.28.1: HomeserverConnected moved into the SDK
 (sdk/src/matrixrtc) and its combined$ pair became disconnectReason$,
 so the new test asserts the reason ("probablyLeft", then null).
+
+Rebased onto v0.30.1: the test's client mock is passed as
+client.asClient, as upstream's own tests now do.
 ---
  sdk/src/matrixrtc/HomeserverConnected.test.ts | 15 +++++++++++++++
  sdk/src/matrixrtc/HomeserverConnected.ts      | 12 +++++++++---
@@ -24,12 +27,17 @@ diff --git a/sdk/src/matrixrtc/HomeserverConnected.test.ts b/sdk/src/matrixrtc/H
 index a9555285..e064f90f 100644
 --- a/sdk/src/matrixrtc/HomeserverConnected.test.ts
 +++ b/sdk/src/matrixrtc/HomeserverConnected.test.ts
-@@ -218,6 +218,21 @@ describe("createHomeserverConnected$", () => {
+@@ -218,6 +218,26 @@ describe("createHomeserverConnected$", () => {
      expect(hsConnected.disconnectReason$.value).toEqual(null);
    });
  
 +  it("recovers when a rejoin replaces the manager and probablyLeft clears without a ProbablyLeft event", () => {
-+    const hsConnected = createHomeserverConnected$(scope, client, session, 0);
++    const hsConnected = createHomeserverConnected$(
++      scope,
++      client.asClient,
++      session,
++      0,
++    );
 +    client.setSyncState(SyncState.Syncing);
 +    session.setMembershipStatus(Status.Connected);
 +    session.setProbablyLeft(true);
