@@ -33,6 +33,7 @@ User-facing changes per commit. Most recent at the top.
 - `04afd2b` Fixed **reply previews showing user IDs** — when the message you reply to mentions someone, its preview (in the timeline and above the message box) showed `@name:server` instead of their name. From the meow fork.
 - `1b4670e` Fixed **copying after a double-click grabbing two messages** — double-clicking the empty space after a short message and copying put that message and the next one on the clipboard. Only what you actually selected is copied now. From the meow fork.
 - `22ac57b` Fixed **message search skipping direct messages** — search across rooms now includes your DMs, and they can be picked as a filter. Also: a search link to rooms you have since left searches everywhere instead of nowhere, results no longer load out of view while you scroll, and an edited message shows in its edited form. From the meow fork.
+- `5be58bc` Fixed **full screen calls** — ending a call while in full screen left the window full screen; a video played full screen from a message was mistaken for a full screen call and hid the rest of the app; and in a DM the chat stayed on screen under a full screen call. From the meow fork.
 
 ## 12.12.2026
 
