@@ -30,6 +30,9 @@ export type DiscordRichPresenceActivity = {
   };
 };
 
+/** The name published for an activity whose client reported no text at all. */
+export const UNNAMED_ACTIVITY = 'Unknown application';
+
 export type MediaPayload = {
   type: typeof MSC4320_RPC_MEDIA;
   artist: string;
@@ -97,7 +100,9 @@ export const mapDiscordActivity = (activity: DiscordRichPresenceActivity): Mappe
       coverUrl: httpUrl(activity.assets?.large_image),
     };
   }
-  const name = activity.name || activity.details || 'Discord';
+  // RPC clients rarely send a name (the server is meant to look it up from the application id).
+  // Publish only text the client did send, never a name it did not report.
+  const name = activity.name || activity.details || activity.state || UNNAMED_ACTIVITY;
   const secondary = [activity.details, activity.state].filter(
     (v): v is string => !!v && v !== name,
   );

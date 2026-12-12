@@ -6,7 +6,12 @@ import {
   getProfileRichPresence,
   parseMsc4544RichPresence,
 } from '../../types/matrix/richPresence';
-import { activityIdentity, mapDiscordActivity, toMsc4544Entry } from './discordActivity';
+import {
+  UNNAMED_ACTIVITY,
+  activityIdentity,
+  mapDiscordActivity,
+  toMsc4544Entry,
+} from './discordActivity';
 
 const NOW = 1_800_000_000_000;
 
@@ -140,6 +145,16 @@ describe('MSC4544 writing', () => {
       expiry: NOW,
       name: 'Game',
       details: 'Level 1',
+    });
+  });
+
+  it('never names an activity "Discord" when the client sent no name', () => {
+    expect(mapDiscordActivity({ type: 0, state: 'In menu' }).payload).toMatchObject({
+      name: 'In menu',
+      details: undefined,
+    });
+    expect(mapDiscordActivity({ type: 0 }).payload).toMatchObject({
+      name: UNNAMED_ACTIVITY,
     });
   });
 });
