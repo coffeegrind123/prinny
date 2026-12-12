@@ -89,9 +89,9 @@ export const useSpaceHasCall = (space: Room): boolean => {
   const [hasCall, setHasCall] = useState(false);
 
   useEffect(() => {
-    const childRoomIds = getSpaceChildren(space);
+    // The children are read on every check, not once: rooms join and leave the space.
     const hasLocalCall = () =>
-      childRoomIds.some((roomId) => {
+      getSpaceChildren(space).some((roomId) => {
         const room = mx.getRoom(roomId);
         if (!room) return false;
         return mx.matrixRTC.getRoomSession(room).memberships.length > 0;
@@ -104,12 +104,14 @@ export const useSpaceHasCall = (space: Room): boolean => {
 
     mx.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionStarted, check);
     mx.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, check);
+    space.on(RoomStateEvent.Events, check);
 
     check();
 
     return () => {
       mx.matrixRTC.off(MatrixRTCSessionManagerEvents.SessionStarted, check);
       mx.matrixRTC.off(MatrixRTCSessionManagerEvents.SessionEnded, check);
+      space.off(RoomStateEvent.Events, check);
     };
   }, [mx, space]);
 
