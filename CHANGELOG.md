@@ -52,6 +52,7 @@ User-facing changes per commit. Most recent at the top.
 - `2d2aa10` Fixed **one malformed message crashing a room** — a reply to an unusual event, a broken list of pinned messages, or an odd ban, kick or knock reason could crash the room, or the whole app, for everyone in it. Such content is now checked first, a message that still fails to draw shows as a failed message on its own, and a room that cannot be shown leaves the rest of Prinny working. From the meow fork.
 - `e28a06d` Fixed **a broken dialog taking the whole app down** — if a profile card, room or space settings, Create Room, the quick switcher or another app-wide dialog hit an error, the whole app went blank and any call you were in ended. The dialog now just closes. From the meow fork.
 - `47f6c1d` Fixed **a profile card that could fail to open** — a card with no buttons in it (your own, in some rooms) raised an error instead of opening. From the meow fork.
+- `8a32d57` Fixed **long formatted text crashing a profile or the composer** — text with thousands of formatting marks (code spans, headings, list items), whether a long paste or someone's profile biography, overflowed the formatter and failed to show. It is now handled in one pass, and very long multi-block messages also format much faster. From the meow fork.
 
 ## 22.11.2026
 
