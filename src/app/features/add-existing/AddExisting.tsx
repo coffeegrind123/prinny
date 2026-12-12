@@ -52,7 +52,7 @@ import { highlightText, makeHighlightRegex } from '../../plugins/react-custom-ht
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { StateEvent } from '../../../types/matrix/room';
 import { getViaServers } from '../../plugins/via-servers';
-import { rateLimitedActions } from '../../utils/matrix';
+import { assertAllSucceeded, rateLimitedActions } from '../../utils/matrix';
 import { useAlive } from '../../hooks/useAlive';
 import { ModalFlexScroll } from '../../styles/Modal.css';
 import { stripOptionalText } from '../../utils/unsafeText';
@@ -133,7 +133,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
   const [applyState, applyChanges] = useAsyncCallback<undefined, Error, [Room[]]>(
     useCallback(
       async (selectedRooms) => {
-        await rateLimitedActions(selectedRooms, async (room) => {
+        const failures = await rateLimitedActions(selectedRooms, async (room) => {
           const via = getViaServers(room);
 
           await mx.sendStateEvent(
@@ -147,6 +147,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
             room.roomId,
           );
         });
+        assertAllSucceeded(failures);
       },
       [mx, parentId],
     ),

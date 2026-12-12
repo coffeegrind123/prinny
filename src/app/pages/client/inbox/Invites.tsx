@@ -53,6 +53,7 @@ import {
   addRoomIdToMDirect,
   getMxIdLocalPart,
   guessDmRoomUserId,
+  assertAllSucceeded,
   rateLimitedActions,
 } from '../../../utils/matrix';
 import { Time } from '../../../components/message';
@@ -572,7 +573,7 @@ function UnknownInvites({
     useCallback(async () => {
       const roomIds = invites.map((invite) => invite.roomId);
 
-      await rateLimitedActions(roomIds, (roomId) => mx.leave(roomId));
+      assertAllSucceeded(await rateLimitedActions(roomIds, (roomId) => mx.leave(roomId)));
     }, [mx, invites]),
   );
 
@@ -596,6 +597,14 @@ function UnknownInvites({
             </Chip>
           )}
           {declineConfirm.dialog}
+          {declineAllStatus.status === AsyncStatus.Error && (
+            <Text size="T200" style={{ color: color.Critical.Main }}>
+              Not every invite could be declined:{' '}
+              {errorMessage(
+                declineAllStatus.status === AsyncStatus.Error ? declineAllStatus.error : undefined,
+              )}
+            </Text>
+          )}
         </Box>
       </Box>
       {invites.length > 0 ? (
@@ -650,7 +659,7 @@ function SpamInvites({
     useCallback(async () => {
       const roomIds = invites.map((invite) => invite.roomId);
 
-      await rateLimitedActions(roomIds, (roomId) => mx.leave(roomId));
+      assertAllSucceeded(await rateLimitedActions(roomIds, (roomId) => mx.leave(roomId)));
     }, [mx, invites]),
   );
 
@@ -658,7 +667,9 @@ function SpamInvites({
     useCallback(async () => {
       const roomIds = invites.map((invite) => invite.roomId);
 
-      await rateLimitedActions(roomIds, (roomId) => mx.reportRoom(roomId, 'Spam Invite'));
+      assertAllSucceeded(
+        await rateLimitedActions(roomIds, (roomId) => mx.reportRoom(roomId, 'Spam Invite')),
+      );
     }, [mx, invites]),
   );
 
@@ -711,6 +722,19 @@ function SpamInvites({
                     </Text>
                   </Button>
                   {declineConfirm.dialog}
+                  {(declineAllStatus.status === AsyncStatus.Error ||
+                    reportAllStatus.status === AsyncStatus.Error) && (
+                    <Text size="T200" style={{ color: color.Critical.Main }}>
+                      Not every invite could be handled:{' '}
+                      {errorMessage(
+                        declineAllStatus.status === AsyncStatus.Error
+                          ? declineAllStatus.error
+                          : reportAllStatus.status === AsyncStatus.Error
+                            ? reportAllStatus.error
+                            : undefined,
+                      )}
+                    </Text>
+                  )}
                   {reportRoomSupported && reportAllStatus.status !== AsyncStatus.Success && (
                     <Button
                       size="300"

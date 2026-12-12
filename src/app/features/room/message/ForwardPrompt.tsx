@@ -50,7 +50,7 @@ import { nameInitials } from '../../../utils/common';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useAlive } from '../../../hooks/useAlive';
-import { rateLimitedActions } from '../../../utils/matrix';
+import { assertAllSucceeded, rateLimitedActions } from '../../../utils/matrix';
 import { ModalFlexScroll } from '../../../styles/Modal.css';
 import { stripOptionalText } from '../../../utils/unsafeText';
 
@@ -155,9 +155,11 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
         // Sends go one at a time through the shared helper, which already backs
         // off on 429 — a burst of sends to many rooms is exactly what
         // homeservers rate-limit.
-        await rateLimitedActions(roomIds, async (roomId) => {
-          await mx.sendEvent(roomId, mEvent.getType() as any, content as any);
-        });
+        assertAllSucceeded(
+          await rateLimitedActions(roomIds, async (roomId) => {
+            await mx.sendEvent(roomId, mEvent.getType() as any, content as any);
+          }),
+        );
         return undefined;
       },
       [mx, mEvent],
@@ -167,9 +169,12 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
   const forwarding = forwardState.status === AsyncStatus.Loading;
 
   const handleForward = () => {
-    forward(selected).then(() => {
-      if (alive()) requestClose();
-    });
+    forward(selected)
+      .then(() => {
+        if (alive()) requestClose();
+      })
+      // The failure is shown from forwardState.
+      .catch(() => undefined);
   };
 
   // Forwarding an attachment out of an encrypted room copies its decryption key

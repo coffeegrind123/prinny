@@ -23,7 +23,7 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../utils/keyboard';
 import { getSpaceChildren } from '../../utils/room';
 import { Membership } from '../../../types/matrix/room';
-import { rateLimitedActions } from '../../utils/matrix';
+import { assertAllSucceeded, rateLimitedActions } from '../../utils/matrix';
 import { leaveRoomExplicitly, markRoomsLeft } from '../../state/leftRooms';
 import { errorMessage } from '../../utils/errorMessage';
 
@@ -52,9 +52,13 @@ export function LeaveSpacePrompt({ roomId, onDone, onCancel }: LeaveSpacePromptP
           // One account-data write for the whole batch; each leave below then
           // finds its mark already present.
           await markRoomsLeft(mx, [...childIds, roomId]);
-          await rateLimitedActions(childIds, async (childId) => {
-            await leaveRoomExplicitly(mx, childId);
-          });
+          // A room that could not be left stops the space from being left too, so the error
+          // shows and nothing is half done behind it.
+          assertAllSucceeded(
+            await rateLimitedActions(childIds, async (childId) => {
+              await leaveRoomExplicitly(mx, childId);
+            }),
+          );
         }
       }
       await leaveRoomExplicitly(mx, roomId);

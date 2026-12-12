@@ -32,7 +32,12 @@ import {
   NavLink,
 } from '../../../components/nav';
 import { getSpaceLobbyPath, getSpaceRoomPath, getSpaceSearchPath } from '../../pathUtils';
-import { getCanonicalAliasOrRoomId, isRoomAlias, rateLimitedActions } from '../../../utils/matrix';
+import {
+  getCanonicalAliasOrRoomId,
+  isRoomAlias,
+  rateLimitedActions,
+  warnFailures,
+} from '../../../utils/matrix';
 import { useSelectedRoom } from '../../../hooks/router/useSelectedRoom';
 import {
   useSpaceLobbySelected,
@@ -644,12 +649,15 @@ export function Space() {
           .map((orderKey, index) => ({ item: reorderedItems[index], orderKey }))
           .filter(({ orderKey }, index) => orderKey !== currentOrders[index]);
 
-        await rateLimitedActions(reorders, ({ item, orderKey }) =>
-          mx.sendStateEvent(
-            parentId,
-            StateEvent.SpaceChild as any,
-            { ...item.content, order: orderKey },
-            item.roomId,
+        warnFailures(
+          'reorder',
+          await rateLimitedActions(reorders, ({ item, orderKey }) =>
+            mx.sendStateEvent(
+              parentId,
+              StateEvent.SpaceChild as any,
+              { ...item.content, order: orderKey },
+              item.roomId,
+            ),
           ),
         );
       },
