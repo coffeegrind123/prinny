@@ -27,6 +27,7 @@ User-facing changes per commit. Most recent at the top.
 - `62aafc4` Fixed **images and files not loading after a rough start** — if Prinny could not reach your homeserver when it opened and you pressed Continue, some features (such as loading media on servers that require signing in for it) stayed off until you restarted. Prinny now keeps checking in the background and turns them on once the server answers. The connection error screen also offers to log out and delete local data. From the meow fork.
 - `92bb37b` Fixed **an accepted DM invite opening in the wrong place** — accepting a direct message invite from the inbox opened the chat under Home or Rooms instead of Direct Messages. From the meow fork.
 - `e35a57b` Fixed **direct messages not moving up when you write in them elsewhere** — a chat you replied to from another device, or a muted chat that got a message, stayed where it was in the Direct Messages list. From the meow fork.
+- `8faaac4` Fixed **Tab inserting a suggestion twice** — picking a mention, emoji or room with the arrow keys and pressing Tab could insert it twice. From the meow fork.
 
 ## 12.12.2026
 
