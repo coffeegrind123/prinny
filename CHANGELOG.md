@@ -31,6 +31,7 @@ User-facing changes per commit. Most recent at the top.
 - `f1cbb8f` Fixed **editing a message changing its formatting** — a line starting with `#`, `>` or `-` that was plain text could turn into a heading, quote or list when you edited the message, escaped characters could lose their backslash, and *italic text with **bold** inside it* broke apart. From the meow fork.
 - `c1ad6af` Added **jumping to the message you are replying to** — clicking the "replying to" preview above the message box scrolls to that message, loading older history if needed. From the meow fork.
 - `04afd2b` Fixed **reply previews showing user IDs** — when the message you reply to mentions someone, its preview (in the timeline and above the message box) showed `@name:server` instead of their name. From the meow fork.
+- `1b4670e` Fixed **copying after a double-click grabbing two messages** — double-clicking the empty space after a short message and copying put that message and the next one on the clipboard. Only what you actually selected is copied now. From the meow fork.
 
 ## 12.12.2026
 
