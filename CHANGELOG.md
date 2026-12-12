@@ -14,6 +14,7 @@ User-facing changes per commit. Most recent at the top.
 - `54ece81` Fixed **joining a space from a lobby saying only "MatrixError"** — when it failed, the space showed that word instead of why. It now shows a warning icon with the server's reason, like rooms do. From the meow fork.
 - `6fbff86` Fixed **Create Chat promising encryption when it was turned off** — the page kept saying the chat would be encrypted after you switched encryption off. From the meow fork.
 - `dd9f22d` Fixed **edits to an emoji or sticker pack being lost** — changes made while a save was still running were thrown away when it finished. Editing now waits until the save is done. From the meow fork.
+- `cc841c9` Fixed **renaming one role saving names for all of them** — changing a single role's name or colour in a room's permissions also stored Prinny's placeholder names (such as "Team 37") for every other role, which other apps then showed. Only the roles you actually change are saved now. From the meow fork.
 
 ## 12.12.2026
 
