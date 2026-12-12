@@ -38,6 +38,7 @@ User-facing changes per commit. Most recent at the top.
 - `f9280bf` Fixed **a crafted Explore link freezing the app** — a room-directory link with a huge or malformed `limit` drew a million placeholder cards or asked the server for nothing. The page size is now a whole number from 1 to 100. From the meow fork.
 - `a7bf8aa` Fixed **the PDF viewer showing the wrong page** — paging or zooming quickly could leave an earlier page on screen when it finished drawing last. From the meow fork.
 - `a952acb` Fixed **the image viewer drifting after zooming out mid-drag** — zooming out while dragging a zoomed-in image kept moving it off centre until you let go. From the meow fork.
+- `3b2e418` Fixed **wrong presence names on hover** — someone who set themselves to Away showed as "Busy", and someone offline showed as "Away". They now read Away and Offline, matching the choices in the status menu. From the meow fork.
 
 ## 22.11.2026
 
