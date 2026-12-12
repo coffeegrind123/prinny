@@ -1,4 +1,4 @@
-import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect } from 'react';
+import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo } from 'react';
 import { Editor } from 'slate';
 import { Avatar, Icon, Icons, MenuItem, Text } from 'folds';
 import { JoinRule, MatrixClient } from 'matrix-js-sdk';
@@ -78,7 +78,13 @@ export function RoomMentionAutocomplete({
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
 
-  const allRooms = useAtomValue(allRoomsAtom).sort(factoryRoomIdByActivity(mx));
+  const joinedRooms = useAtomValue(allRoomsAtom);
+  // Sort a copy: the atom's array is shared with every other reader, and the search needs a list
+  // that stays the same between renders.
+  const allRooms = useMemo(
+    () => [...joinedRooms].sort(factoryRoomIdByActivity(mx)),
+    [joinedRooms, mx],
+  );
 
   const [result, search, resetSearch] = useAsyncSearch(
     allRooms,
