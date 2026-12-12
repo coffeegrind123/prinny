@@ -22,6 +22,7 @@ User-facing changes per commit. Most recent at the top.
 - `2729ca1` Added **a keyboard shortcut for settings** — `Ctrl + ,` (`Cmd + ,` on macOS) opens and closes Settings, like in other apps. It is listed under Keyboard Shortcuts and can be changed there. From the meow fork.
 - `284f93b` Fixed **"Message" opening a big group room instead of a DM** — when you had no direct chat with someone yet, Prinny could pick a large room you share with them, because it had only seen a couple of its members so far. It now goes by the room's real member count. From the meow fork.
 - `67c9053` Fixed **group chats not showing their icon** — a group chat started from Direct Messages ignored the picture set for it, and could show one member's face instead. It now shows its own icon everywhere; one-to-one chats still show the other person. From the meow fork.
+- `cbb49e1` Fixed **logging out hanging with Prinny open in another tab** — logging out (or deactivating your account) waited forever while a second tab still had Prinny open. It now finishes within a few seconds. From the meow fork.
 
 ## 12.12.2026
 
