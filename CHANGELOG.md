@@ -26,6 +26,7 @@ User-facing changes per commit. Most recent at the top.
 - `ce8276a` Fixed **Tab replacing a full user ID in the invite dialog** — after typing or pasting a complete ID such as `@name:server`, the old suggestions stayed up and Tab swapped one of them in. From the meow fork.
 - `7c04cf4` Fixed **"undefined" as a name in the invite dialog's suggestions** — a suggested user whose ID has an unusual form now shows that full ID instead. From the meow fork.
 - `eabd378` Fixed **the `#` room suggestions reordering the room list** — the suggestions sorted the app's shared list of rooms in place on every keystroke, which could reorder other room lists. From the meow fork.
+- `741b5e6` Fixed **`@room` not pinging everyone in older clients** — the message's plain text had the room's address where `@room` was, so clients that read the plain text showed an address and notified no one. From the meow fork.
 
 ## 22.11.2026
 
