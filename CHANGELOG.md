@@ -47,6 +47,7 @@ User-facing changes per commit. Most recent at the top.
 - `5de7d33` Fixed **the "new messages" line missing in muted rooms** — opening a muted room with unread messages showed no marker where they began and no "Jump to unread". From the meow fork.
 - `ddb37dd` Fixed **"Listening to" showing the previous song** — when someone's track changed, their profile often kept showing the old one for several minutes. It now updates within seconds of the new track starting. From the meow fork.
 - `12d7341` Added **highlighting of messages that mention you** — a message that pings you (your name, an @mention, @room or one of your keywords) is now tinted in the timeline like replies to you are, in encrypted rooms too. From the meow fork.
+- `2def557` Fixed **a call server being able to fake someone's video or audio** — in an encrypted call, the media server could tell your app that one person's stream was unencrypted, which switched off decryption for them and let it play anything under their name. Prinny now always decrypts everyone else's media, so such frames are dropped. From the meow fork.
 
 ## 12.12.2026
 
