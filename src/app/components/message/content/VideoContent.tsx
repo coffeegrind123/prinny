@@ -128,7 +128,9 @@ export const VideoContent = as<'div', VideoContentProps>(
     const { download, downloading } = useMediaDownload(filename ?? body, url, mimeType, encInfo);
 
     const handleLoadedMetadata = (event: SyntheticEvent<HTMLVideoElement>) => {
-      if (event.currentTarget.videoWidth === 0) setUnplayable(true);
+      if (event.currentTarget.videoWidth === 0) {
+        setUnplayable(true);
+      }
     };
     const handleError = (event: SyntheticEvent<HTMLVideoElement>) => {
       const mediaError = event.currentTarget.error;
