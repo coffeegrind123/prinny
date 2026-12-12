@@ -1,4 +1,4 @@
-import { MouseEventHandler, useCallback, useState } from 'react';
+import { MouseEventHandler, useCallback, useEffect, useState } from 'react';
 import { useAtom } from 'jotai';
 import { CryptoApi, KeyBackupInfo, KeyBackupRestoreResult } from 'matrix-js-sdk/lib/crypto-api';
 import {
@@ -52,6 +52,7 @@ import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 import { RestoreBackupPrompt } from './RestoreBackupPrompt';
 import { errorMessage } from '../utils/errorMessage';
+import { assertNoServerBackup, checkServerBackup } from '../utils/serverBackup';
 
 type BackupStatusProps = {
   enabled: boolean;
@@ -323,6 +324,8 @@ function TurnOnBackup({ crypto }: { crypto: CryptoApi }) {
   const mx = useMatrixClient();
   const [state, turnOn] = useAsyncCallback<void, Error, []>(
     useCallback(async () => {
+      // resetKeyBackup deletes the backups the server has, so be sure there are none.
+      await assertNoServerBackup(mx);
       await crypto.resetKeyBackup();
       await recordKeyBackupChoice(mx, true);
       notifyKeyBackupInfoChanged();
@@ -360,6 +363,67 @@ function TurnOnBackup({ crypto }: { crypto: CryptoApi }) {
       )}
     </Box>
   );
+}
+
+/**
+ * Shown when the crypto module reports no backup, which it also does when asking the server
+ * failed. Asks the server itself before saying there is none, or offering to make one.
+ */
+function NoServerBackup({ crypto }: { crypto: CryptoApi }) {
+  const mx = useMatrixClient();
+  const [state, check] = useAsyncCallback<Awaited<ReturnType<typeof checkServerBackup>>, Error, []>(
+    useCallback(() => checkServerBackup(mx), [mx]),
+  );
+
+  useEffect(() => {
+    check().catch(() => undefined);
+  }, [check]);
+
+  const found = state.status === AsyncStatus.Success ? state.data.status : undefined;
+
+  useEffect(() => {
+    // The server has one the crypto module missed: have it look again.
+    if (found === 'present') {
+      notifyKeyBackupInfoChanged();
+    }
+  }, [found]);
+
+  if (found === 'absent') {
+    return (
+      <>
+        <Text size="T200">
+          There is no backup on the server, so your messages are only on your devices.
+        </Text>
+        <TurnOnBackup crypto={crypto} />
+      </>
+    );
+  }
+  if (found === 'unknown' || state.status === AsyncStatus.Error) {
+    return (
+      <Box direction="Column" gap="200">
+        <Text size="T200">
+          Could not check whether there is a backup on the server. Any backup it has is left as it
+          is.
+        </Text>
+        <Box>
+          <Button
+            size="300"
+            variant="Secondary"
+            fill="Soft"
+            radii="300"
+            onClick={() => {
+              check().catch(() => undefined);
+            }}
+          >
+            <Text as="span" size="B300">
+              Check again
+            </Text>
+          </Button>
+        </Box>
+      </Box>
+    );
+  }
+  return <Text size="T200">Checking the server for a backup...</Text>;
 }
 
 const restoreSummary = ({ imported }: KeyBackupRestoreResult): string =>
@@ -491,14 +555,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
           <b>{syncFailure}</b>
         </Text>
       )}
-      {backupInfo === null && (
-        <>
-          <Text size="T200">
-            There is no backup on the server, so your messages are only on your devices.
-          </Text>
-          <TurnOnBackup crypto={crypto} />
-        </>
-      )}
+      {backupInfo === null && <NoServerBackup crypto={crypto} />}
       {turnOffOpen && backupInfo && (
         <TurnOffBackupDialog crypto={crypto} onClose={() => setTurnOffOpen(false)} />
       )}
