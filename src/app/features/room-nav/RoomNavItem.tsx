@@ -564,6 +564,7 @@ export function RoomNavItem({
       {showAvatar ? (
         <RoomAvatar
           roomId={room.roomId}
+          colorId={dmUserId}
           src={
             direct
               ? getDirectRoomAvatarUrl(mx, room, 96, useAuthentication)

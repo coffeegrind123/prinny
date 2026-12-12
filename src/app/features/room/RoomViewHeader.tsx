@@ -712,6 +712,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             <Avatar size="300">
               <RoomAvatar
                 roomId={room.roomId}
+                colorId={dmUserId}
                 src={avatarUrl}
                 alt={name}
                 renderFallback={() => (

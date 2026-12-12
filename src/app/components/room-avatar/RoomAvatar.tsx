@@ -8,11 +8,16 @@ import { useImageFailure } from '../../hooks/useImageFailure';
 
 type RoomAvatarProps = {
   roomId: string;
+  /**
+   * The ID the placeholder colour comes from, when it is not the room's: a DM passes the other
+   * person's, so their placeholder matches the colour they have everywhere else.
+   */
+  colorId?: string;
   src?: string;
   alt?: string;
   renderFallback: () => ReactNode;
 };
-export function RoomAvatar({ roomId, src, alt, renderFallback }: RoomAvatarProps) {
+export function RoomAvatar({ roomId, colorId, src, alt, renderFallback }: RoomAvatarProps) {
   const { failed, onError, onLoad } = useImageFailure(src);
 
   const handleLoad: ReactEventHandler<HTMLImageElement> = (evt) => {
@@ -23,7 +28,10 @@ export function RoomAvatar({ roomId, src, alt, renderFallback }: RoomAvatarProps
   if (!src || failed) {
     return (
       <AvatarFallback
-        style={{ backgroundColor: colorMXID(roomId ?? ''), color: color.Surface.Container }}
+        style={{
+          backgroundColor: colorMXID(colorId ?? roomId ?? ''),
+          color: color.Surface.Container,
+        }}
         className={css.RoomAvatar}
       >
         {renderFallback()}
