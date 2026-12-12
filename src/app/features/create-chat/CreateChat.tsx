@@ -14,13 +14,15 @@ import { errorMessage } from '../../utils/errorMessage';
 
 type CreateChatProps = {
   defaultUserId?: string;
+  /** Owned by the page, so its subtitle can say whether the chat will be encrypted. */
+  encryption: boolean;
+  onEncryptionChange: (encryption: boolean) => void;
 };
-export function CreateChat({ defaultUserId }: CreateChatProps) {
+export function CreateChat({ defaultUserId, encryption, onEncryptionChange }: CreateChatProps) {
   const mx = useMatrixClient();
   const alive = useAlive();
   const navigate = useNavigate();
 
-  const [encryption, setEncryption] = useState(true);
   const [invalidUserId, setInvalidUserId] = useState(false);
 
   const [createState, create] = useAsyncCallback<string, Error | MatrixError, [string, boolean]>(
@@ -111,7 +113,7 @@ export function CreateChat({ defaultUserId }: CreateChatProps) {
               <Switch
                 variant="Primary"
                 value={encryption}
-                onChange={setEncryption}
+                onChange={onEncryptionChange}
                 disabled={disabled}
               />
             }

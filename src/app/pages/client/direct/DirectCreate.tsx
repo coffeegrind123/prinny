@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Icon, IconButton, Icons, Scroll } from 'folds';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -29,6 +29,7 @@ export function DirectCreate() {
   const { userId } = getDirectCreateSearchParams(searchParams);
 
   const directs = useDirectRooms();
+  const [encryption, setEncryption] = useState(true);
 
   useEffect(() => {
     if (userId) {
@@ -68,9 +69,17 @@ export function DirectCreate() {
                   <PageHero
                     icon={<Icon size="600" src={Icons.Mention} />}
                     title="Create Chat"
-                    subTitle="Start a private, encrypted chat by entering a user ID."
+                    subTitle={
+                      encryption
+                        ? 'Start a private, encrypted chat by entering a user ID.'
+                        : 'Start a private chat by entering a user ID.'
+                    }
                   />
-                  <CreateChat defaultUserId={userId} />
+                  <CreateChat
+                    defaultUserId={userId}
+                    encryption={encryption}
+                    onEncryptionChange={setEncryption}
+                  />
                 </Box>
               </PageHeroSection>
             </PageContentCenter>
