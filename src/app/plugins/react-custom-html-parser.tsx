@@ -3,6 +3,7 @@ import {
   ComponentPropsWithoutRef,
   JSX,
   ReactEventHandler,
+  ReactNode,
   Suspense,
   lazy,
   useCallback,
@@ -20,7 +21,20 @@ import {
 import type { DOMNode } from 'html-react-parser';
 import { MatrixClient } from 'matrix-js-sdk';
 import classNames from 'classnames';
-import { Box, Chip, config, Header, Icon, IconButton, Icons, Scroll, Text } from 'folds';
+import {
+  Box,
+  Chip,
+  config,
+  Header,
+  Icon,
+  IconButton,
+  Icons,
+  Scroll,
+  Text,
+  toRem,
+  Tooltip,
+  TooltipProvider,
+} from 'folds';
 import { IntermediateRepresentation, Opts as LinkifyOpts, OptFn } from 'linkifyjs';
 import Linkify from 'linkify-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -227,16 +241,44 @@ export const factoryRenderLinkifyWithMention = (
   return render;
 };
 
+/**
+ * An emoji with its `:shortcode:` in a tooltip on hover. The browser's own
+ * `title` tooltip is slow to appear and looks nothing like the rest of the
+ * app, so the shortcode moved here (upstream 21829bbe); a custom emoji's
+ * `title` is cleared for the same reason.
+ */
+function EmoticonTooltip({ shortcode, children }: { shortcode?: string; children: ReactNode }) {
+  return (
+    <TooltipProvider
+      position="Top"
+      tooltip={
+        <Tooltip style={{ maxWidth: toRem(200) }}>
+          <Text size="T300">:{shortcode || 'unknown'}:</Text>
+        </Tooltip>
+      }
+    >
+      {(targetRef) => (
+        <span className={css.EmoticonBase}>
+          <span ref={targetRef} className={css.Emoticon()}>
+            {children}
+          </span>
+        </span>
+      )}
+    </TooltipProvider>
+  );
+}
+
 export const scaleSystemEmoji = (text: string): (string | JSX.Element)[] =>
   findAndReplace(
     text,
     EMOJI_REG_G,
     (match, pushIndex) => (
-      <span key={`scaleSystemEmoji-${pushIndex}`} className={css.EmoticonBase}>
-        <span className={css.Emoticon()} title={getShortcodeFor(getHexcodeForEmoji(match[0]))}>
-          {match[0]}
-        </span>
-      </span>
+      <EmoticonTooltip
+        key={`scaleSystemEmoji-${pushIndex}`}
+        shortcode={getShortcodeFor(getHexcodeForEmoji(match[0]))}
+      >
+        {match[0]}
+      </EmoticonTooltip>
     ),
     (txt) => txt,
   );
@@ -696,11 +738,9 @@ export const getReactCustomHtmlParser = (
           }
           if (htmlSrc && 'data-mx-emoticon' in props) {
             return (
-              <span className={css.EmoticonBase}>
-                <span className={css.Emoticon()}>
-                  <img {...props} className={css.EmoticonImg} src={htmlSrc} />
-                </span>
-              </span>
+              <EmoticonTooltip shortcode={String(props.title || props.alt || '')}>
+                <img {...props} title={undefined} className={css.EmoticonImg} src={htmlSrc} />
+              </EmoticonTooltip>
             );
           }
           if (htmlSrc) return <img {...props} className={css.Img} src={htmlSrc} />;
