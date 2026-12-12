@@ -699,7 +699,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
           <BackRouteHandler>
             {(onBack) => (
               <Box shrink="No" alignItems="Center">
-                <IconButton fill="None" onClick={onBack}>
+                <IconButton fill="None" onClick={onBack} aria-label="Back">
                   <Icon src={Icons.ArrowLeft} />
                 </IconButton>
               </Box>
@@ -879,6 +879,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                     onClick={handleOpenPinMenu}
                     ref={triggerRef}
                     aria-pressed={!!pinMenuAnchor}
+                    aria-label="Pinned messages"
                   >
                     {pinnedEvents.length > 0 && (
                       <Badge
@@ -957,7 +958,12 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               }
             >
               {(triggerRef) => (
-                <IconButton fill="None" ref={triggerRef} onClick={handleMemberToggle}>
+                <IconButton
+                  fill="None"
+                  ref={triggerRef}
+                  onClick={handleMemberToggle}
+                  aria-label="Members"
+                >
                   <Icon size="400" src={Icons.User} />
                 </IconButton>
               )}
@@ -980,6 +986,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                 onClick={handleOpenMenu}
                 ref={triggerRef}
                 aria-pressed={!!menuAnchor}
+                aria-label="More options"
               >
                 <Icon size="400" src={Icons.VerticalDots} filled={!!menuAnchor} />
               </IconButton>
