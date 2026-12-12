@@ -84,6 +84,8 @@ export interface Settings {
    * settings, alongside the `r` binding that does the same thing.
    */
   replyOnDoubleClick: boolean;
+  /** The reaction picker stays open after a reaction, for adding several. Off by default. */
+  keepReactionPickerOpen: boolean;
   scrollOnSend: boolean;
   defaultInboxTab: InboxTabId;
   messageLayout: MessageLayout;
@@ -356,6 +358,7 @@ const defaultSettings: Settings = {
   enterForNewline: false,
   // On by default: this is the behaviour the client already had.
   replyOnDoubleClick: true,
+  keepReactionPickerOpen: false,
   scrollOnSend: true,
   defaultInboxTab: 'all',
   messageLayout: 0,

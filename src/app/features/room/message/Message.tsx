@@ -1218,6 +1218,7 @@ export const Message = as<'div', MessageProps>(
     const groupHeadEventId = collapseProp && shield ? mEvent.getId() : groupHeadProp;
     const [readReceiptStyle] = useSetting(settingsAtom, 'readReceiptStyle');
     const [replyOnDoubleClick] = useSetting(settingsAtom, 'replyOnDoubleClick');
+    const [keepReactionPickerOpen] = useSetting(settingsAtom, 'keepReactionPickerOpen');
     const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
     const [dimSendingBodyOnly] = useSetting(settingsAtom, 'dimSendingBodyOnly');
     const [showAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
@@ -1921,11 +1922,15 @@ export const Message = as<'div', MessageProps>(
                             allowMashup
                             onEmojiSelect={(key) => {
                               onReactionToggle(mEvent.getId()!, key);
-                              setEmojiBoardAnchor(undefined);
+                              if (!keepReactionPickerOpen) {
+                                setEmojiBoardAnchor(undefined);
+                              }
                             }}
                             onCustomEmojiSelect={(mxc, shortcode) => {
                               onReactionToggle(mEvent.getId()!, mxc, shortcode);
-                              setEmojiBoardAnchor(undefined);
+                              if (!keepReactionPickerOpen) {
+                                setEmojiBoardAnchor(undefined);
+                              }
                             }}
                             requestClose={() => {
                               setEmojiBoardAnchor(undefined);

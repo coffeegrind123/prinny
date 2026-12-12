@@ -1591,6 +1591,10 @@ function Messages() {
   const [showHiddenEvents, setShowHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
   const [showAllTimestamps, setShowAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
   const [searchOperators, setSearchOperators] = useSetting(settingsAtom, 'searchOperators');
+  const [keepReactionPickerOpen, setKeepReactionPickerOpen] = useSetting(
+    settingsAtom,
+    'keepReactionPickerOpen',
+  );
   const [dimSendingBodyOnly, setDimSendingBodyOnly] = useSetting(
     settingsAtom,
     'dimSendingBodyOnly',
@@ -1724,6 +1728,19 @@ function Messages() {
           title="Search Operators"
           description="Narrow message search with from:name, in:room, mentions:name, has:link/image/video/audio/file, before:, after: and during: (YYYY-MM-DD, today, yesterday), and pinned:true."
           after={<Switch variant="Primary" value={searchOperators} onChange={setSearchOperators} />}
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Keep Reaction Picker Open"
+          description="After you react to a message, the emoji picker stays open so you can add more reactions. Close it with Escape or by clicking outside."
+          after={
+            <Switch
+              variant="Primary"
+              value={keepReactionPickerOpen}
+              onChange={setKeepReactionPickerOpen}
+            />
+          }
         />
       </SequenceCard>
     </Box>
