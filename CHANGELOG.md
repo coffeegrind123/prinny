@@ -10,6 +10,7 @@ User-facing changes per commit. Most recent at the top.
 - `c28dbb2` Fixed **calls from newer clients never ringing** — current Element Call no longer says whether a call should ring, so a call in a DM now rings and one in a group shows a quiet notification.
 - `c28dbb2` Improved **dependencies** — every package updated to its latest release, including `matrix-js-sdk` 45, `jotai` 3, `i18next` 27, `slate` 0.147, `emojibase` 18 (Emoji 18) and Tauri 2.13; all 14 known npm vulnerabilities (1 critical, 3 high) fixed. Mutual rooms keep working on servers with the older endpoint.
 - `4cf83b4` Improved **the desktop app's dependencies** — Tauri 2.13 and a refreshed Rust lockfile fix all 6 known Rust vulnerabilities, and the Linux build moves to WebKitGTK bindings 3 (`glib` 0.22), closing the last long-open `glib` advisory.
+- `b4d23ec` Added **JPEG XL images** — `.jxl` files are treated as images, so they open in the image viewer instead of being handled as an unknown file. From upstream Cinny.
 
 ## 22.11.2026
 
