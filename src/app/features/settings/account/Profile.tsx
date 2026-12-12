@@ -66,6 +66,7 @@ import {
   ProfileStatusResult,
   saveStatusMessage,
   setShareStatus,
+  useChosenPresence,
   useOwnStatus,
   useOwnStatusEmoji,
   useShareStatus,
@@ -73,7 +74,6 @@ import {
 import { EmojiBoard } from '../../../components/emoji-board';
 import { ProfilePreview } from './ProfilePreview';
 import * as previewCss from './ProfilePreview.css';
-import { Presence, useUserPresence } from '../../../hooks/useUserPresence';
 
 type ProfileProps = {
   profile: UserProfile;
@@ -775,7 +775,7 @@ function ProfileTimezone({ profile }: { profile: UserProfile }) {
 
 function ProfileStatus({ userId }: { userId: string }) {
   const mx = useMatrixClient();
-  const presence = useUserPresence(userId);
+  const chosenPresence = useChosenPresence();
   const currentValue = useOwnStatus(userId);
   const currentEmoji = useOwnStatusEmoji() ?? '';
   const shareStatus = useShareStatus();
@@ -789,7 +789,9 @@ function ProfileStatus({ userId }: { userId: string }) {
   useEffect(() => setValue(currentValue), [currentValue]);
   useEffect(() => setEmoji(currentEmoji), [currentEmoji]);
 
-  const currentPresence = presence?.presence ?? Presence.Online;
+  // The presence this account chose, not what the server reports: another device timing out
+  // reports offline, and saving with that would make this one invisible.
+  const currentPresence = chosenPresence;
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();

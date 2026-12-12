@@ -29,9 +29,8 @@ import { getStateEvent } from '../utils/room';
 import { splitWithSpace } from '../utils/common';
 import { createRoomEncryptionState } from '../components/create-room';
 import { leaveRoomExplicitly } from '../state/leftRooms';
-import { saveStatusMessage } from '../state/ownPresence';
+import { getChosenPresence, saveStatusMessage } from '../state/ownPresence';
 import { splitLeadingEmoji } from '../utils/profileStatus';
-import { Presence } from './useUserPresence';
 
 export const SHRUG = '¯\\_(ツ)_/¯';
 export const TABLEFLIP = '(╯°□°)╯︵ ┻━┻';
@@ -584,20 +583,14 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
           //
           // `presence` is sent alongside it because the API replaces the whole
           // presence state rather than merging into it: posting only a status
-          // message would quietly reset an `unavailable` back to `online`.
-          const currentPresence = mx.getUser(mx.getSafeUserId())?.presence;
+          // message would quietly reset an `unavailable` back to `online`. It is the presence
+          // this account chose, not the server's view: another device timing out reports
+          // `offline`, and saving with that would make this one invisible.
           // Empty clears it. Unlike /nick, where an empty payload is a slip
           // worth ignoring, `/status` with nothing after it has an obvious
           // and useful reading, and it is the only way to take a status down
           // from the composer.
-          await saveStatusMessage(
-            mx,
-            currentPresence === Presence.Offline || currentPresence === Presence.Unavailable
-              ? currentPresence
-              : Presence.Online,
-            status,
-            emoji,
-          );
+          await saveStatusMessage(mx, getChosenPresence(mx), status, emoji);
         },
       },
       [Command.MyAvatar]: {
