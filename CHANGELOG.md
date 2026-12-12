@@ -12,6 +12,7 @@ User-facing changes per commit. Most recent at the top.
 - `bb562d1` Improved **requests to your homeserver** — Prinny no longer retries requests the server has refused outright (such as a room you may not see), and room previews and directory pages are reused for a minute instead of being fetched again each time they are shown. From the meow fork.
 - `a419e0c` Improved **direct message icons** — a DM whose person has no picture now shows their initials in the same colour they have everywhere else, instead of an unrelated colour picked from the room. From the meow fork.
 - `54ece81` Fixed **joining a space from a lobby saying only "MatrixError"** — when it failed, the space showed that word instead of why. It now shows a warning icon with the server's reason, like rooms do. From the meow fork.
+- `6fbff86` Fixed **Create Chat promising encryption when it was turned off** — the page kept saying the chat would be encrypted after you switched encryption off. From the meow fork.
 
 ## 12.12.2026
 
