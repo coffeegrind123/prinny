@@ -16,6 +16,7 @@ User-facing changes per commit. Most recent at the top.
 - `17381c8` Improved **`matrix:` links** — a user, room or message linked as `matrix:u/…`, `matrix:r/…` or `matrix:roomid/…` shows as a mention pill, like a matrix.to link, and stays one when you edit the message. From upstream Cinny.
 - `fb37cb4` Improved **link previews** — a message with many links shows previews for the first six only, instead of a card for every link. From upstream Cinny.
 - `29c19bf` Improved **the Docker image** — now on nginx 1.31.10 (was 1.31.8), still pinned by digest.
+- `b340008` Improved **calls** — Element Call updated to 0.30.1 (from 0.28.2), keeping our fixes for rejoining after the call server or homeserver drops out. Calls now see and decrypt people whose clients use the new standard call event names, and a call no longer keeps ringing because of a bot in the room.
 
 ## 22.11.2026
 
