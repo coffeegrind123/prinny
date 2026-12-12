@@ -14,6 +14,7 @@ User-facing changes per commit. Most recent at the top.
 - `19675d4` Improved **emoji tooltips** — hovering an emoji in a message shows its `:shortcode:` in the app's own tooltip instead of the browser's plain one, for custom emoji too. From upstream Cinny.
 - `e435c7f` Fixed **the web app crashing on Android Chrome when a notification arrived** — Chrome there refuses page notifications outright; the notification is now skipped instead of taking the app down. From upstream Cinny.
 - `17381c8` Improved **`matrix:` links** — a user, room or message linked as `matrix:u/…`, `matrix:r/…` or `matrix:roomid/…` shows as a mention pill, like a matrix.to link, and stays one when you edit the message. From upstream Cinny.
+- `fb37cb4` Improved **link previews** — a message with many links shows previews for the first six only, instead of a card for every link. From upstream Cinny.
 
 ## 22.11.2026
 
