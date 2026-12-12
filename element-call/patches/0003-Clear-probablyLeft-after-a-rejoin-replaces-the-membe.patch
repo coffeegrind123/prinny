@@ -21,10 +21,10 @@ so the new test asserts the reason ("probablyLeft", then null).
  2 files changed, 24 insertions(+), 3 deletions(-)
 
 diff --git a/sdk/src/matrixrtc/HomeserverConnected.test.ts b/sdk/src/matrixrtc/HomeserverConnected.test.ts
-index c58b8e6d..182028a8 100644
+index a9555285..e064f90f 100644
 --- a/sdk/src/matrixrtc/HomeserverConnected.test.ts
 +++ b/sdk/src/matrixrtc/HomeserverConnected.test.ts
-@@ -175,6 +175,21 @@ describe("createHomeserverConnected$", () => {
+@@ -218,6 +218,21 @@ describe("createHomeserverConnected$", () => {
      expect(hsConnected.disconnectReason$.value).toEqual(null);
    });
  
@@ -44,13 +44,13 @@ index c58b8e6d..182028a8 100644
 +  });
 +
    it("composite sequence reflects each individual failure reason", () => {
-     const hsConnected = createHomeserverConnected$(scope, client, session, 0);
- 
+     const hsConnected = createHomeserverConnected$(
+       scope,
 diff --git a/sdk/src/matrixrtc/HomeserverConnected.ts b/sdk/src/matrixrtc/HomeserverConnected.ts
-index a1edaf6e..1a51d43c 100644
+index d9658cdd..11b9d074 100644
 --- a/sdk/src/matrixrtc/HomeserverConnected.ts
 +++ b/sdk/src/matrixrtc/HomeserverConnected.ts
-@@ -23,6 +23,7 @@ import {
+@@ -22,6 +22,7 @@ import {
    of,
    delay,
    combineLatest,
@@ -58,7 +58,7 @@ index a1edaf6e..1a51d43c 100644
  } from "rxjs";
  import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
  
-@@ -105,9 +106,14 @@ export function createHomeserverConnected$(
+@@ -114,9 +115,14 @@ export function createHomeserverConnected$(
    //
    // If that is not the case we certainly still have a valid membership on the matrix network
    // independet if the sync currently works.

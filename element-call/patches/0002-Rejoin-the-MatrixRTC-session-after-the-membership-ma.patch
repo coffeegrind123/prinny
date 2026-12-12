@@ -37,12 +37,17 @@ starts over once disconnectReason$ is null again (status Connected feeds
 it). A sticky-events error, or one before any join, still fails at once
 as upstream does. Upstream's test pinning the immediate failure is
 replaced by the retry tests.
+
+Rebased onto v0.30.1: CallView no longer listens for
+MembershipManagerError itself (LocalMembership's failure reaches it
+through fromMatrixRTCError), so the CallView half of this patch and its
+tests are gone; upstream's CallView and CallView.test are kept as they
+are. The join being retried is upstream's, including its choice between
+delayed_leave and delegated_delayed_leave (canDelegateDelayedLeave).
 ---
  sdk/src/matrixrtc/LocalMembership.test.ts | 127 +++++++++++++++++++++-
  sdk/src/matrixrtc/LocalMembership.ts      |  99 +++++++++++++++--
- src/room/CallView.test.tsx                |  34 ++----
- src/room/CallView.tsx                     |   8 +-
- 4 files changed, 220 insertions(+), 48 deletions(-)
+ 2 files changed, 210 insertions(+), 16 deletions(-)
 
 diff --git a/sdk/src/matrixrtc/LocalMembership.test.ts b/sdk/src/matrixrtc/LocalMembership.test.ts
 index dec11887..78aba318 100644
@@ -347,95 +352,3 @@ index 3482b322..df1521e0 100644
  
    const state$ = scope.behavior<MembershipState>(
      combineLatest([
-diff --git a/src/room/CallView.test.tsx b/src/room/CallView.test.tsx
-index 2c2208c5..29921b6f 100644
---- a/src/room/CallView.test.tsx
-+++ b/src/room/CallView.test.tsx
-@@ -30,9 +30,7 @@ import {
-   type MatrixRTCSession,
- } from "matrix-js-sdk/lib/matrixrtc";
- import { BrowserRouter } from "react-router-dom";
--import userEvent, {
--  PointerEventsCheckLevel,
--} from "@testing-library/user-event";
-+import userEvent from "@testing-library/user-event";
- import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
- import { useState } from "react";
- import { TooltipProvider } from "@vector-im/compound-web";
-@@ -390,37 +388,19 @@ test("translates wrapped UnsupportedStickyEventsEndpointError to the StickyEvent
-   await screen.findByText("Homeserver does not support Matrix 2.0 calls");
- });
- 
--test("falls back to ConnectionLostError for unrecognised membership manager errors", async () => {
-+test("a membership manager error does not drop the call straight away", async () => {
-+  // LocalMembership joins again with backoff and only reports the error once that
-+  // gives up, so a brief homeserver outage must not show the error screen.
-   const { rtcSession } = createCallView(nullHostBridge, true, {
-     withErrorBoundary: true,
-   });
--
-   await act(() =>
-     rtcSession.emit(
-       MatrixRTCSessionEvent.MembershipManagerError,
-       new Error("something else broke"),
-     ),
-   );
--
--  await screen.findByText("Connection lost");
--});
--
--test("user can reconnect after a membership manager error", async () => {
--  const user = userEvent.setup();
--  const { rtcSession } = createCallView(nullHostBridge, true);
--  await act(() =>
--    rtcSession.emit(MatrixRTCSessionEvent.MembershipManagerError, undefined),
--  );
--  // XXX: Wrapping the following click in act() shouldn't be necessary (the
--  // async state update should be processed automatically by the waitFor call),
--  // and yet here we are.
--  await act(async () =>
--    user
--      // With css vitest turned on this test thinks that the button has pointer_events: none;.
--      // TODO investigate if this is a test setup issue or an actual problem.
--      .setup({ pointerEventsCheck: PointerEventsCheckLevel.Never })
--      .click(screen.getByRole("button", { name: "Reconnect" })),
--  );
--  // In-call controls should be visible again
--  await waitFor(() => screen.getByRole("button", { name: "Leave" }));
-+  expect(screen.queryByText("Connection lost")).toBeNull();
-+  expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
-+  screen.getByRole("button", { name: "Leave" });
- });
-diff --git a/src/room/CallView.tsx b/src/room/CallView.tsx
-index 5e0471b7..c3bccdc7 100644
---- a/src/room/CallView.tsx
-+++ b/src/room/CallView.tsx
-@@ -57,7 +57,6 @@ import {
- } from "./CallEventAudioRenderer";
- import { useLatest } from "../useLatest";
- import {
--  ConnectionLostError,
-   E2EENotSupportedError,
-   ElementCallError,
-   StickyEventsRequiredError,
-@@ -209,8 +208,9 @@ const LoadedCallView: FC<LoadedProps> = ({
-     };
-   }, [rtcSession]);
- 
--  // TODO move this into the callViewModel LocalMembership.ts
--  // We might actually not need this at all. Since we get into fatalError on those errors already?
-+  // Any other MembershipManagerError is handled in the SDK's
-+  // LocalMembership.ts, which joins again with backoff and only reports the
-+  // failure once that gives up.
-   useTypedEventEmitter(
-     rtcSession,
-     MatrixRTCSessionEvent.MembershipManagerError,
-@@ -224,8 +224,6 @@ const LoadedCallView: FC<LoadedProps> = ({
-         error.cause instanceof UnsupportedStickyEventsEndpointError
-       ) {
-         setExternalError(new StickyEventsRequiredError());
--      } else {
--        setExternalError(new ConnectionLostError());
-       }
-     },
-   );

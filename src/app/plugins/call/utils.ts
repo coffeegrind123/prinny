@@ -38,6 +38,12 @@ export function getCallCapabilities(
   capabilities.add(
     WidgetEventCapability.forStateEvent(EventDirection.Receive, EventType.RoomName).raw,
   );
+  // Element Call 0.30 reads it so that a bot counted as a functional member
+  // does not keep a call ringing.
+  capabilities.add(
+    WidgetEventCapability.forStateEvent(EventDirection.Receive, 'io.element.functional_members')
+      .raw,
+  );
 
   capabilities.add(
     WidgetEventCapability.forStateEvent(
@@ -92,10 +98,16 @@ export function getCallCapabilities(
     'org.matrix.msc4075.rtc.notification',
     'org.matrix.msc4310.rtc.decline',
     EventType.RTCMembership,
+    // Stable name of the above; Element Call 0.30 sends and reads both.
+    'm.rtc.member',
   ].forEach((type) => {
     capabilities.add(WidgetEventCapability.forRoomEvent(EventDirection.Send, type).raw);
     capabilities.add(WidgetEventCapability.forRoomEvent(EventDirection.Receive, type).raw);
   });
+  // The deprecated fallback Element Call still sends beside rtc.notification.
+  capabilities.add(
+    WidgetEventCapability.forRoomEvent(EventDirection.Send, EventType.CallNotify).raw,
+  );
 
   [
     EventType.CallInvite,
@@ -109,6 +121,8 @@ export function getCallCapabilities(
     EventType.CallSDPStreamMetadataChangedPrefix,
     EventType.CallReplaces,
     EventType.CallEncryptionKeysPrefix,
+    // Stable name of the above, from Element Call 0.30.
+    'm.rtc.encryption_key',
   ].forEach((type) => {
     capabilities.add(WidgetEventCapability.forToDeviceEvent(EventDirection.Send, type).raw);
     capabilities.add(WidgetEventCapability.forToDeviceEvent(EventDirection.Receive, type).raw);

@@ -30,41 +30,46 @@ the SDK's FailToStartLivekitConnection. Publisher is now driven by LocalMedia's
 desired map, so the republish restarts it (start() again) instead of reading
 mute states; its test rooms gained an event emitter. Upstream still has no
 rejoin after a final Disconnected.
+
+Rebased onto v0.30.1: upstream wrapped livekitRoom.connect in
+connectLivekitRoom, which retries a join that failed on the WebSocket in
+Firefox (Mozilla bug 2015411). The rejoin now connects through it too, so
+a rejoin gets the same retry as the first join.
 ---
- .../media-backend/livekit/Connection.test.ts  | 129 +++++++++++++++++-
+ .../media-backend/livekit/Connection.test.ts  | 128 +++++++++++++++++-
  sdk/src/media-backend/livekit/Connection.ts   |  79 +++++++++++
- .../media-backend/livekit/Publisher.test.ts   |  98 ++++++++++++-
+ .../media-backend/livekit/Publisher.test.ts   |  98 +++++++++++++-
  sdk/src/media-backend/livekit/Publisher.ts    |  27 ++++
- 4 files changed, 327 insertions(+), 6 deletions(-)
+ 4 files changed, 327 insertions(+), 5 deletions(-)
 
 diff --git a/sdk/src/media-backend/livekit/Connection.test.ts b/sdk/src/media-backend/livekit/Connection.test.ts
-index 7224cf7c..274cc3c4 100644
+index c148bdcc..7574ed58 100644
 --- a/sdk/src/media-backend/livekit/Connection.test.ts
 +++ b/sdk/src/media-backend/livekit/Connection.test.ts
-@@ -16,6 +16,7 @@ import {
-   vi,
+@@ -17,6 +17,7 @@ import {
  } from "vitest";
  import {
+   ConnectionError,
 +  DisconnectReason,
    type LocalParticipant,
    type RemoteParticipant,
    type RemoteTrack,
-@@ -40,8 +41,12 @@ import {
+@@ -41,8 +42,13 @@ import {
    type ConnectionOpts,
  } from "./Connection.ts";
  import { ObservableScope } from "../../reactive/ObservableScope";
 -import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
--import { MatrixRTCError } from "../../errors";
-+import {
+ import {
 +  type ClientGetTokenParts,
 +  type ClientOpenIDParts,
 +  type SFUConfig,
 +} from "./auth";
-+import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
- import { testJWTToken } from "../../utils/test-fixtures";
- import { ownMemberMock } from "../../utils/test";
- import { mockRemoteParticipant } from "./test";
-@@ -711,3 +716,123 @@ describe("remote track logging", () => {
++import {
++  FailToStartLivekitConnection,
+   LivekitConnectionError,
+   MatrixRTCError,
+   NoMatrix2AuthorizationService,
+@@ -866,3 +872,123 @@ describe("remote track logging", () => {
  //   });
  // });
  // });
@@ -189,7 +194,7 @@ index 7224cf7c..274cc3c4 100644
 +  });
 +});
 diff --git a/sdk/src/media-backend/livekit/Connection.ts b/sdk/src/media-backend/livekit/Connection.ts
-index 1af4427c..0a66e05d 100644
+index d5bff092..cec7a58e 100644
 --- a/sdk/src/media-backend/livekit/Connection.ts
 +++ b/sdk/src/media-backend/livekit/Connection.ts
 @@ -14,6 +14,7 @@ import {
@@ -197,18 +202,18 @@ index 1af4427c..0a66e05d 100644
    ConnectionErrorReason,
    type ConnectionState as LivekitConnectionState,
 +  DisconnectReason,
+   getBrowser,
    type Participant,
    type RemoteParticipant,
-   type RemoteTrackPublication,
-@@ -39,6 +40,7 @@ import { type Behavior } from "../../reactive/Behavior";
+@@ -41,6 +42,7 @@ import { type Behavior } from "../../reactive/Behavior";
  import { type ObservableScope } from "../../reactive/ObservableScope";
  import {
    MatrixRTCError,
 +  FailToStartLivekitConnection,
    InsufficientCapacityError,
    LivekitConnectionError,
-   PeerConnectionTimeoutError,
-@@ -46,6 +48,26 @@ import {
+   NoMatrix2AuthorizationService,
+@@ -49,6 +51,26 @@ import {
    UnknownRTCError,
  } from "../../errors";
  
@@ -235,7 +240,7 @@ index 1af4427c..0a66e05d 100644
  export interface ConnectionOpts {
    /** The identity parts to use on this connection */
    ownMembershipIdentity: CallMembershipIdentityParts;
-@@ -137,6 +159,8 @@ export class Connection {
+@@ -151,6 +173,8 @@ export class Connection {
    private readonly slotId: string;
    private readonly logger: Logger;
    private readonly ownMembershipIdentity: CallMembershipIdentityParts;
@@ -244,7 +249,7 @@ index 1af4427c..0a66e05d 100644
    /**
     * Creates a new connection to a matrix RTC LiveKit backend.
     *
-@@ -357,6 +381,7 @@ export class Connection {
+@@ -373,6 +397,7 @@ export class Connection {
        }
        // If we were stopped while connecting, don't proceed to update state.
        if (this.stopped) return;
@@ -252,7 +257,7 @@ index 1af4427c..0a66e05d 100644
      } catch (error) {
        if (this.stopped) {
          // stop() was called while we were connecting, which makes the pending
-@@ -382,6 +407,60 @@ export class Connection {
+@@ -415,6 +440,60 @@ export class Connection {
      }
    }
  
@@ -292,7 +297,7 @@ index 1af4427c..0a66e05d 100644
 +          const { url, jwt, livekitAlias } = await this.getSFUConfig();
 +          if (this.stopped) return;
 +          this._livekitAlias = livekitAlias;
-+          await this.livekitRoom.connect(url, jwt);
++          await this.connectLivekitRoom(url, jwt);
 +          this.logger.info(`Rejoined after ${attempt + 1} attempt(s)`);
 +          return;
 +        } catch (e) {
@@ -311,21 +316,21 @@ index 1af4427c..0a66e05d 100644
 +  }
 +
    protected async getSFUConfig(): Promise<SFUConfig> {
-     return await getSFUConfig({
-       client: this.client,
+     try {
+       return await getSFUConfig({
 diff --git a/sdk/src/media-backend/livekit/Publisher.test.ts b/sdk/src/media-backend/livekit/Publisher.test.ts
-index 840ae3ad..82b8216d 100644
+index ffc8c2b5..7a14c980 100644
 --- a/sdk/src/media-backend/livekit/Publisher.test.ts
 +++ b/sdk/src/media-backend/livekit/Publisher.test.ts
-@@ -13,6 +13,7 @@ import {
-   type LocalTrackPublication,
+@@ -14,6 +14,7 @@ import {
+   LocalVideoTrack,
    ParticipantEvent,
    type Room as LivekitRoom,
 +  RoomEvent,
    Track,
+   type TrackPublishOptions,
  } from "livekit-client";
- import { logger } from "matrix-js-sdk/lib/logger";
-@@ -80,11 +81,11 @@ describe("Publisher", () => {
+@@ -96,11 +97,11 @@ describe("Publisher", () => {
      beforeEach(() => {
        createTracksLock = Promise.resolve();
        participant = fakeLocalParticipant(async () => createTracksLock);
@@ -339,7 +344,7 @@ index 840ae3ad..82b8216d 100644
        desired = new Map();
        publisher = new Publisher(room, desired, logger);
      });
-@@ -307,6 +308,95 @@ describe("Publisher", () => {
+@@ -341,6 +342,95 @@ describe("Publisher", () => {
          expect(participant.unpublishTrack).toHaveBeenCalledWith(t, true);
        expect(participant.trackPublications.size).toBe(0);
      });
@@ -435,7 +440,7 @@ index 840ae3ad..82b8216d 100644
    });
  });
  
-@@ -316,14 +406,14 @@ function fakeRoom(
+@@ -350,14 +440,14 @@ function fakeRoom(
    activeOutput?: string,
  ): { room: LivekitRoom; switchActiveDevice: ReturnType<typeof vi.fn> } {
    const switchActiveDevice = vi.fn(async () => Promise.resolve(true));
@@ -453,27 +458,27 @@ index 840ae3ad..82b8216d 100644
  }
  
 diff --git a/sdk/src/media-backend/livekit/Publisher.ts b/sdk/src/media-backend/livekit/Publisher.ts
-index 00681644..63f37ec4 100644
+index 247b1256..4922c5e0 100644
 --- a/sdk/src/media-backend/livekit/Publisher.ts
 +++ b/sdk/src/media-backend/livekit/Publisher.ts
-@@ -9,6 +9,7 @@ import {
-   type LocalTrackPublication,
+@@ -11,6 +11,7 @@ import {
+   LocalVideoTrack,
    ParticipantEvent,
    type Room as LivekitRoom,
 +  RoomEvent,
    type Track,
  } from "livekit-client";
  import { type Logger } from "matrix-js-sdk/lib/logger";
-@@ -45,6 +46,8 @@ export class Publisher {
+@@ -56,6 +57,8 @@ export class Publisher {
    /** Whether the initial requests have been published; `publish` is immediate from then on. */
    public started = false;
    private readonly room: LivekitRoom;
 +  /** Set when LiveKit drops the room, so that the next Connected is a rejoin. */
 +  private dropped = false;
  
-   public constructor(
-     room: LivekitRoom,
-@@ -60,6 +63,10 @@ export class Publisher {
+   /** A lobby's tracks, taken over at `start`; each leaves the map as it is published. */
+   private captured: HandedOverTracks = new Map();
+@@ -80,6 +83,10 @@ export class Publisher {
        ParticipantEvent.LocalTrackPublished,
        this.onLocalTrackPublished,
      );
@@ -484,7 +489,7 @@ index 00681644..63f37ec4 100644
    }
  
    public async destroy(): Promise<void> {
-@@ -67,6 +74,8 @@ export class Publisher {
+@@ -87,6 +94,8 @@ export class Publisher {
        ParticipantEvent.LocalTrackPublished,
        this.onLocalTrackPublished,
      );
@@ -493,7 +498,7 @@ index 00681644..63f37ec4 100644
      try {
        for (const { track } of this.publications())
          if (track) await this.room.localParticipant.unpublishTrack(track, true);
-@@ -185,6 +194,24 @@ export class Publisher {
+@@ -278,6 +287,24 @@ export class Publisher {
      await this.pauseUpstreams();
    }
  

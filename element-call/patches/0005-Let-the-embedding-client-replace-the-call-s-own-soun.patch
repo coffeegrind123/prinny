@@ -30,10 +30,10 @@ override is the URL handed to it.
  5 files changed, 75 insertions(+), 10 deletions(-)
 
 diff --git a/src/UrlConfiguration.ts b/src/UrlConfiguration.ts
-index 2840bad1..2d714107 100644
+index b6f585a0..d24115b6 100644
 --- a/src/UrlConfiguration.ts
 +++ b/src/UrlConfiguration.ts
-@@ -137,6 +137,14 @@ export interface UrlConfiguration {
+@@ -145,6 +145,14 @@ export interface UrlConfiguration {
    noiseSuppression?: boolean;
  
    callIntent?: RTCCallIntent;
@@ -49,10 +49,10 @@ index 2840bad1..2d714107 100644
  
  // If you need to add a new flag to this interface, prefer a name that describes
 diff --git a/src/UrlParams.test.ts b/src/UrlParams.test.ts
-index c1f1aeeb..ae9ad853 100644
+index ee29b4c2..1ce1cc6b 100644
 --- a/src/UrlParams.test.ts
 +++ b/src/UrlParams.test.ts
-@@ -439,6 +439,27 @@ describe("UrlParams", () => {
+@@ -443,6 +443,27 @@ describe("UrlParams", () => {
      });
    });
  
@@ -116,11 +116,11 @@ index c3b4229d..366fa0c6 100644
  
    // Log the final configuration for debugging purposes.
 diff --git a/src/room/RingingAudioRenderer.tsx b/src/room/RingingAudioRenderer.tsx
-index c0fe45d5..1c0d61b6 100644
+index f0ebd838..78ee0941 100644
 --- a/src/room/RingingAudioRenderer.tsx
 +++ b/src/room/RingingAudioRenderer.tsx
-@@ -16,6 +16,7 @@ import ringtoneMp3 from "../sound/ringtone.mp3?url";
- import ringtoneOgg from "../sound/ringtone.ogg?url";
+@@ -16,6 +16,7 @@ import ringtoneMp3 from "../sound/ringtone.mp3?url&no-inline";
+ import ringtoneOgg from "../sound/ringtone.ogg?url&no-inline";
  import { type UseAudioContext, useAudioContext } from "../useAudioContext";
  import { useLatest } from "../useLatest";
 +import { useUrlParams } from "../UrlParams";
@@ -189,7 +189,7 @@ index c0fe45d5..1c0d61b6 100644
    return null;
  };
 diff --git a/src/soundUtils.ts b/src/soundUtils.ts
-index 74d2ea33..f01fd243 100644
+index 7ace7876..08324024 100644
 --- a/src/soundUtils.ts
 +++ b/src/soundUtils.ts
 @@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
@@ -200,7 +200,7 @@ index 74d2ea33..f01fd243 100644
  
  type SoundDefinition = { mp3?: string; ogg: string };
  
-@@ -83,8 +84,10 @@ export async function prefetchSounds<S extends string>(
+@@ -57,8 +58,10 @@ export async function prefetchSounds<S extends string>(
    await Promise.all(
      Object.entries(sounds).map(async ([name, file]) => {
        const { mp3, ogg } = file as SoundDefinition;

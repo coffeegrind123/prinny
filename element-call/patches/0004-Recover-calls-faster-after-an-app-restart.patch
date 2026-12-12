@@ -24,6 +24,9 @@ embedded build (bfad85a3 removed it with wait_for_key_rotation_ms, and
 vite-plugin-generate-file with it), and a missing config.json means
 DEFAULT_CONFIG. So the delayed_leave override moves into DEFAULT_CONFIG.
 The auto-leave grace now reads memberUserIds$, which replaced memberships$.
+
+Rebased onto v0.30.1: only the rxjs import list conflicted (upstream
+added defer).
 ---
  src/config/ConfigOptions.ts                     |  7 ++++++-
  .../CallViewModel/CallNotificationLifecycle.ts  | 17 +++++++++++++----
@@ -49,18 +52,18 @@ index 65aa04da..0a0a688e 100644
    },
  };
 diff --git a/src/state/CallViewModel/CallNotificationLifecycle.ts b/src/state/CallViewModel/CallNotificationLifecycle.ts
-index ec165996..af23c1a9 100644
+index 610906e9..b15c4593 100644
 --- a/src/state/CallViewModel/CallNotificationLifecycle.ts
 +++ b/src/state/CallViewModel/CallNotificationLifecycle.ts
-@@ -12,6 +12,7 @@ import {
-   type RTCCallIntent,
+@@ -15,6 +15,7 @@ import {
  } from "matrix-js-sdk/lib/matrixrtc";
  import {
+   defer,
 +  distinctUntilChanged,
    filter,
+   from,
    fromEvent,
-   map,
-@@ -36,6 +37,9 @@ import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
+@@ -44,6 +45,9 @@ import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
  
  import { type Behavior, type ObservableScope } from "@element-hq/matrixrtc-sdk";
  
@@ -70,7 +73,7 @@ index ec165996..af23c1a9 100644
  export type AutoLeaveReason = "allOthersLeft" | "timeout" | "decline";
  
  export interface RingAttempt {
-@@ -170,12 +174,17 @@ export function createCallNotificationLifecycle$({
+@@ -217,12 +221,17 @@ export function createCallNotificationLifecycle$({
        scope.share,
      );
  
@@ -93,10 +96,10 @@ index ec165996..af23c1a9 100644
      map(() => {}),
    );
 diff --git a/src/state/CallViewModel/CallViewModel.test.ts b/src/state/CallViewModel/CallViewModel.test.ts
-index aba23169..85c1e228 100644
+index faefd37a..a2ee3e58 100644
 --- a/src/state/CallViewModel/CallViewModel.test.ts
 +++ b/src/state/CallViewModel/CallViewModel.test.ts
-@@ -1447,7 +1447,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
+@@ -1511,7 +1511,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
            rtcMembers$: rtcMemberJoinLeave$(behavior),
          },
          (vm) => {
@@ -105,7 +108,7 @@ index aba23169..85c1e228 100644
              a: "allOthersLeft",
            });
          },
-@@ -1513,7 +1513,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
+@@ -1574,7 +1574,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
            }),
          },
          (vm) => {
