@@ -181,6 +181,8 @@ interface RoomInputProps {
    * Falls back to the root when the thread has no replies yet.
    */
   threadLatestEventId?: string;
+  /** Scrolls the timeline to an event (loading it if needed); makes the reply bar a jump to it. */
+  onOpenReply?: (eventId: string) => void;
 }
 
 const ENCRYPT_PREPARE_INTERVAL_MS = 60_000;
@@ -191,7 +193,10 @@ const DRAFT_STORE_DELAY_MS = 400;
 type PickedMediaKind = 'GIF' | 'Sticker';
 
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
-  ({ editor, fileDropContainerRef, roomId, room, threadRootId, threadLatestEventId }, ref) => {
+  (
+    { editor, fileDropContainerRef, roomId, room, threadRootId, threadLatestEventId, onOpenReply },
+    ref,
+  ) => {
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const [enterForNewline] = useSetting(settingsAtom, 'enterForNewline');
@@ -1258,6 +1263,11 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                     <Box grow="Yes" direction="Row" gap="200" alignItems="Center">
                       {replyDraft.relation?.rel_type === RelationType.Thread && <ThreadIndicator />}
                       <ReplyLayout
+                        {...(onOpenReply && {
+                          as: 'button',
+                          type: 'button',
+                          onClick: () => onOpenReply(replyDraft.eventId),
+                        })}
                         userColor={replyUsernameColor}
                         username={
                           <Text size="T300" truncate>

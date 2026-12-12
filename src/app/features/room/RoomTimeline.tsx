@@ -281,6 +281,8 @@ type RoomTimelineProps = {
   eventId?: string;
   roomInputRef: RefObject<HTMLElement | null>;
   editor: Editor;
+  /** Set to a function that scrolls to (loading it if needed) an event of this timeline. */
+  openEventRef?: MutableRefObject<((eventId: string) => void) | undefined>;
 };
 
 const PAGINATION_LIMIT = 80;
@@ -708,7 +710,13 @@ const getRoomUnreadInfo = (room: Room) => {
   };
 };
 
-export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimelineProps) {
+export function RoomTimeline({
+  room,
+  eventId,
+  roomInputRef,
+  editor,
+  openEventRef,
+}: RoomTimelineProps) {
   const mx = useMatrixClient();
   const isBackdrop = useIsRoomBackdrop();
   const setChatEffect = useSetAtom(chatEffectAtom);
@@ -1219,6 +1227,19 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
     },
     [room, timeline, scrollToItem, loadEventTimeline, holdEventInView],
   );
+
+  useEffect(() => {
+    if (!openEventRef) {
+      return undefined;
+    }
+    const ref = openEventRef;
+    ref.current = (evtId) => {
+      handleOpenEvent(evtId);
+    };
+    return () => {
+      ref.current = undefined;
+    };
+  }, [openEventRef, handleOpenEvent]);
 
   useLiveTimelineRefresh(
     room,

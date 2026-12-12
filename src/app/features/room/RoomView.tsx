@@ -78,6 +78,8 @@ const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
 
 export function RoomView({ eventId }: { eventId?: string }) {
   const roomInputRef = useRef<HTMLDivElement>(null);
+  // Filled by the timeline; the composer's reply bar jumps to the replied-to message through it.
+  const openEventRef = useRef<((eventId: string) => void) | undefined>(undefined);
   const roomViewRef = useRef<HTMLDivElement>(null);
 
   const [hideOthersReadReceipts] = useSetting(settingsAtom, 'hideOthersReadReceipts');
@@ -154,6 +156,7 @@ export function RoomView({ eventId }: { eventId?: string }) {
             eventId={eventId}
             roomInputRef={roomInputRef}
             editor={editor}
+            openEventRef={openEventRef}
           />
           <RoomViewTyping room={room} />
         </Box>
@@ -194,6 +197,7 @@ export function RoomView({ eventId }: { eventId?: string }) {
                   editor={editor}
                   roomId={roomId}
                   fileDropContainerRef={roomViewRef}
+                  onOpenReply={(evtId) => openEventRef.current?.(evtId)}
                   ref={roomInputRef}
                 />
               )}
