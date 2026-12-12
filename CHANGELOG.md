@@ -40,6 +40,7 @@ User-facing changes per commit. Most recent at the top.
 - `ad9dcc3` Fixed **misleading sign-in errors** — signing in to an account that is locked, suspended, still waiting for an administrator's approval, or that has to accept the server's terms said "Invalid username or password". It now says what is actually wrong. Pressing Enter twice also no longer starts a second sign-in. From the meow fork.
 - `25c11c8` Added **read times to "seen by"** — the list of people who have seen a message now shows when each of them read it, newest first. From the meow fork.
 - `864868b` Improved **adding existing rooms to a space** — each room in the list now shows which space it belongs to (or who created it), so rooms with the same name can be told apart. From the meow fork.
+- `18d3521` Fixed **space auto-join putting you back in rooms you left elsewhere** — a room you left in another app could be joined again automatically after you signed in to Prinny on a new device. Rooms auto-join has already dealt with are now remembered on your account and left alone. From the meow fork.
 
 ## 12.12.2026
 
