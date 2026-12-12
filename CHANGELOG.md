@@ -36,6 +36,7 @@ User-facing changes per commit. Most recent at the top.
 - `f1aa37f` Fixed **a favourite GIF lost right after updating from an old version** — favouriting a GIF while the old favourites were being moved to your account could drop one or the other. From the meow fork.
 - `aa5be23` Fixed **durations shown as `0:60`** — a voice message or video just under a minute long showed `0:60` instead of `1:00`. Also, messages sent between 2 and 2.5 minutes apart now get their own name and avatar, as the 2-minute grouping always meant. From the meow fork.
 - `f9280bf` Fixed **a crafted Explore link freezing the app** — a room-directory link with a huge or malformed `limit` drew a million placeholder cards or asked the server for nothing. The page size is now a whole number from 1 to 100. From the meow fork.
+- `a7bf8aa` Fixed **the PDF viewer showing the wrong page** — paging or zooming quickly could leave an earlier page on screen when it finished drawing last. From the meow fork.
 
 ## 22.11.2026
 
