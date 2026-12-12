@@ -51,6 +51,8 @@ describe('matrix: URIs as mentions', () => {
     expect(testMentionLink('https://example.org/')).toBe(false);
     expect(parseMentionUser('https://matrix.to/#/@alice:example.org')).toBe('@alice:example.org');
     expect(parseMentionUser('matrix:u/alice:example.org')).toBe('@alice:example.org');
-    expect(parseMentionRoomEvent('https://matrix.to/#/!abc:example.org/$xyz')?.eventId).toBe('$xyz');
+    expect(parseMentionRoomEvent('https://matrix.to/#/!abc:example.org/$xyz')?.eventId).toBe(
+      '$xyz',
+    );
   });
 });
