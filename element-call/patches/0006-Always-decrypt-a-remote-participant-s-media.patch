@@ -1,0 +1,201 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: coffeegrind123 <103264516+coffeegrind123@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 01:25:04 +0200
+Subject: [PATCH 6/6] Always decrypt a remote participant's media
+
+livekit-client turns a participant's decryption on or off from the
+media server's claim (trackInfo.encryption) about each track they
+publish. A server that flags one track as unencrypted thereby turns
+decryption off for all of that participant's tracks, and can inject
+frames that play under their name.
+
+A Vite transform rewrites livekit-client's ESM bundle at build time:
+every remote publication enables the participant's cryptor, and a
+subscribed track enables it before its receiver transform exists, so
+no frame passes undecrypted; unencrypted or injected frames fail to
+decrypt and are dropped. The local participant is untouched. Each
+replacement must match once or the build fails, and a build that
+bundles livekit-client without transforming it fails too.
+
+Prinny port of largelanguagemeowing/cinny 73790a4d, which patches the
+dependency with patch-package; a transform needs no lockfile change.
+
+Co-authored-by: blong <belohnung@protonmail.com>
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/e2ee/alwaysDecryptRemote.test.ts | 55 ++++++++++++++++++++++++++++
+ src/e2ee/alwaysDecryptRemote.ts      | 48 ++++++++++++++++++++++++
+ vite.config.ts                       | 35 ++++++++++++++++++
+ 3 files changed, 138 insertions(+)
+ create mode 100644 src/e2ee/alwaysDecryptRemote.test.ts
+ create mode 100644 src/e2ee/alwaysDecryptRemote.ts
+
+diff --git a/src/e2ee/alwaysDecryptRemote.test.ts b/src/e2ee/alwaysDecryptRemote.test.ts
+new file mode 100644
+index 00000000..5518ffbd
+--- /dev/null
++++ b/src/e2ee/alwaysDecryptRemote.test.ts
+@@ -0,0 +1,55 @@
++/*
++Copyright 2026 New Vector Ltd.
++
++SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
++Please see LICENSE in the repository root for full details.
++*/
++
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { describe, expect, it } from "vitest";
++
++import { alwaysDecryptRemote } from "./alwaysDecryptRemote";
++
++// The bundle the build transforms: the installed livekit-client's ESM entry.
++const bundle = readFileSync(
++  join(
++    process.cwd(),
++    "node_modules/livekit-client/dist/livekit-client.esm.mjs",
++  ),
++  "utf-8",
++);
++
++describe("alwaysDecryptRemote", () => {
++  it("applies to the installed livekit-client", () => {
++    expect(() => alwaysDecryptRemote(bundle)).not.toThrow();
++  });
++
++  it("no longer takes the server's encryption flag to switch decryption off", () => {
++    const patched = alwaysDecryptRemote(bundle);
++    expect(patched).not.toContain(
++      "setParticipantCryptorEnabled(pub.trackInfo.encryption !== Encryption_Type.NONE",
++    );
++    expect(patched).toContain(
++      "this.setParticipantCryptorEnabled(true, participantIdentity);",
++    );
++  });
++
++  it("enables decryption before a subscribed track's receiver is set up", () => {
++    const patched = alwaysDecryptRemote(bundle);
++    const subscribed = patched.slice(
++      patched.indexOf("RoomEvent.TrackSubscribed, (track, pub"),
++    );
++    expect(
++      subscribed.indexOf(
++        "setParticipantCryptorEnabled(true, participant.identity)",
++      ),
++    ).toBeLessThan(subscribed.indexOf("this.setupE2EEReceiver("));
++  });
++
++  it("refuses code it does not recognise instead of silently passing it through", () => {
++    expect(() => alwaysDecryptRemote("export const x = 1;")).toThrow(
++      /expected one match/,
++    );
++  });
++});
+diff --git a/src/e2ee/alwaysDecryptRemote.ts b/src/e2ee/alwaysDecryptRemote.ts
+new file mode 100644
+index 00000000..f5fab0ed
+--- /dev/null
++++ b/src/e2ee/alwaysDecryptRemote.ts
+@@ -0,0 +1,48 @@
++/*
++Copyright 2026 New Vector Ltd.
++
++SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
++Please see LICENSE in the repository root for full details.
++*/
++
++/**
++ * Rewrites livekit-client's ESM bundle so a remote participant's media is always decrypted.
++ *
++ * livekit-client turns a participant's decryption on or off from the media server's claim
++ * (`trackInfo.encryption`) about each track they publish. A server that flags one track as
++ * unencrypted therefore turns decryption off for every track of that participant, and frames it
++ * injects are then played under their name. Here every remote publication enables the
++ * participant's cryptor, and a subscribed track enables it before its receiver transform is set
++ * up, so no frame passes undecrypted; unencrypted or injected frames fail to decrypt and are
++ * dropped. The local participant is not touched.
++ *
++ * Each replacement must match exactly once, or this throws: a livekit-client update that moves
++ * the code fails the build rather than silently losing the protection.
++ */
++
++const REPLACEMENTS: [find: string, replace: string][] = [
++  // TrackPublished and ConnectionStateChanged(Connected) both go through this method.
++  [
++    "this.setParticipantCryptorEnabled(pub.trackInfo.encryption !== Encryption_Type.NONE, participantIdentity);",
++    "this.setParticipantCryptorEnabled(true, participantIdentity);",
++  ],
++  [
++    "}).on(RoomEvent.TrackSubscribed, (track, pub, participant) => {\n      this.setupE2EEReceiver(track, participant.identity, pub.trackInfo);",
++    "}).on(RoomEvent.TrackSubscribed, (track, pub, participant) => {\n      this.setParticipantCryptorEnabled(true, participant.identity);\n      this.setupE2EEReceiver(track, participant.identity, pub.trackInfo);",
++  ],
++];
++
++export const LIVEKIT_ESM_ID =
++  /livekit-client[\\/]dist[\\/]livekit-client\.esm\.mjs$/;
++
++export function alwaysDecryptRemote(code: string): string {
++  return REPLACEMENTS.reduce((current, [find, replace]) => {
++    const count = current.split(find).length - 1;
++    if (count !== 1) {
++      throw new Error(
++        `alwaysDecryptRemote: expected one match in livekit-client, found ${count}: ${find.slice(0, 80)}`,
++      );
++    }
++    return current.replace(find, replace);
++  }, code);
++}
+diff --git a/vite.config.ts b/vite.config.ts
+index 34b80642..6a4b77e6 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -26,6 +26,40 @@ import { realpathSync } from "fs";
+ import * as fs from "node:fs";
+ import { fileURLToPath } from "node:url";
+ 
++import {
++  alwaysDecryptRemote,
++  LIVEKIT_ESM_ID,
++} from "./src/e2ee/alwaysDecryptRemote.ts";
++
++/**
++ * A remote participant's media is always decrypted; see src/e2ee/alwaysDecryptRemote.ts. A build
++ * that bundles livekit-client without transforming its ESM entry (another file, a moved path)
++ * fails, rather than shipping without the change.
++ */
++function alwaysDecryptRemotePlugin(): Plugin {
++  let applied = false;
++  return {
++    name: "always-decrypt-remote",
++    enforce: "pre",
++    transform(code, id): string | null {
++      if (!LIVEKIT_ESM_ID.test(id)) return null;
++      applied = true;
++      return alwaysDecryptRemote(code);
++    },
++    buildEnd(error): void {
++      if (error || applied) return;
++      const bundlesLivekit = [...this.getModuleIds()].some((id) =>
++        id.includes("livekit-client"),
++      );
++      if (bundlesLivekit) {
++        this.error(
++          "always-decrypt-remote: livekit-client is in the build but its ESM bundle was not transformed",
++        );
++      }
++    },
++  };
++}
++
+ export const vitePluginsConfig = ({
+   mode,
+   html = true,
+@@ -39,6 +73,7 @@ export const vitePluginsConfig = ({
+ }): UserConfig => {
+   const env = loadEnv(mode, process.cwd());
+   const plugins: PluginOption[] = [
++    alwaysDecryptRemotePlugin(),
+     babel({
+       presets: [reactCompilerPreset()],
+     }),
