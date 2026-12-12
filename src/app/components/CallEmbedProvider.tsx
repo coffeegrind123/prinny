@@ -19,6 +19,7 @@ import {
 import {
   EventTimelineSetHandlerMap,
   EventType,
+  MatrixEvent,
   RelationType,
   Room,
   RoomEvent,
@@ -54,7 +55,7 @@ import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
 import { setForegroundMicrophoneActive } from '../utils/mobile-push';
 import { getStateEvent } from '../utils/room';
-import { StateEvent } from '../../types/matrix/room';
+import { Membership, StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
 import { getRoomCreatorsForRoomId } from '../hooks/useRoomCreators';
 import { getRoomPermissionsAPI } from '../hooks/useRoomPermissions';
@@ -70,6 +71,8 @@ type IncomingCallInfo = {
   intent?: string;
   notificationType: RTCNotificationType;
   refEventId: string;
+  /** The ring (RTC notification) event itself; its redaction means the caller stopped ringing. */
+  ringEventId?: string;
 };
 type IncomingCallProps = {
   dm: boolean;
@@ -98,6 +101,35 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
     ? (mxcUrlToHttp(mx, roomAvatar, useAuthentication, 96, 96, 'crop') ?? undefined)
     : undefined;
 
+  // The caller redacts the ring when they hang up or stop ringing: close the prompt. A redaction
+  // that arrived before this mounted shows on the event itself.
+  useEffect(() => {
+    const { ringEventId } = info;
+    if (!ringEventId) {
+      return undefined;
+    }
+    if (room.findEventById(ringEventId)?.isRedacted()) {
+      onIgnore();
+      return undefined;
+    }
+    const handleRedaction = (redaction: MatrixEvent) => {
+      if (redaction.getAssociatedId() === ringEventId) {
+        onIgnore();
+      }
+    };
+    room.on(RoomEvent.Redaction, handleRedaction);
+    return () => {
+      room.removeListener(RoomEvent.Redaction, handleRedaction);
+    };
+  }, [room, info, onIgnore]);
+
+  // "Stop ringing" silences this device and keeps the prompt, so the call can still be answered.
+  const [silenced, setSilenced] = useState(false);
+  const stopRinging = () => {
+    setSilenced(true);
+    audioRef.current?.pause();
+  };
+
   const session = useCallSession(room);
   useCallMembersChange(
     session,
@@ -118,10 +150,10 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   }, []);
 
   useEffect(() => {
-    if (info.notificationType === 'ring' && notificationSounds) {
+    if (info.notificationType === 'ring' && notificationSounds && !silenced) {
       playSound();
     }
-  }, [playSound, info.notificationType, notificationSounds]);
+  }, [playSound, info.notificationType, notificationSounds, silenced]);
 
   return (
     <>
@@ -218,6 +250,20 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                       {dm ? 'Reject' : 'Ignore'}
                     </Text>
                   </Button>
+                  {info.notificationType === 'ring' && notificationSounds && !silenced && (
+                    <Button
+                      variant="Secondary"
+                      fill="None"
+                      size="300"
+                      radii="400"
+                      onClick={stopRinging}
+                      before={<Icon size="100" src={Icons.VolumeMute} />}
+                    >
+                      <Text as="span" size="B300">
+                        Stop ringing
+                      </Text>
+                    </Button>
+                  )}
                 </Box>
               </Box>
             </Dialog>
@@ -264,7 +310,10 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
         !room ||
         event.getType() !== EventType.RTCNotification ||
         event.getSender() === mx.getSafeUserId() ||
-        !data.liveEvent
+        !data.liveEvent ||
+        // A ring from a room we are not in, or one already called off, is not for us.
+        room.getMyMembership() !== Membership.Join ||
+        event.isRedacted()
       ) {
         return;
       }
@@ -312,6 +361,7 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
             : undefined,
         notificationType,
         refEventId,
+        ringEventId: event.getId(),
       };
 
       setCallInfo(info);
