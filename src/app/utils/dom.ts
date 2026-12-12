@@ -72,21 +72,30 @@ export const selectFile = <M extends boolean | undefined = undefined>(
   new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
+    input.hidden = true;
     if (accept) input.accept = normalizeAccept(accept);
     if (multiple) input.multiple = true;
 
-    const changeHandler = () => {
-      const fileList = input.files;
-      if (!fileList) {
+    const finish = (files: File[]) => {
+      input.remove();
+      if (files.length === 0) {
         resolve(undefined);
-      } else {
-        const files: File[] = getFilesFromFileList(fileList);
-        resolve((multiple ? files : files[0]) as FilesOrFile<M>);
+        return;
       }
-      input.removeEventListener('change', changeHandler);
+      resolve((multiple ? files : files[0]) as FilesOrFile<M>);
     };
 
-    input.addEventListener('change', changeHandler);
+    input.addEventListener(
+      'change',
+      () => finish(input.files ? getFilesFromFileList(input.files) : []),
+      { once: true },
+    );
+    // Closing the dialog without a file fires `cancel`; without it the promise never settled and
+    // whoever awaited it (a "picking" state, a busy button) stayed waiting.
+    input.addEventListener('cancel', () => finish([]), { once: true });
+    // iOS Safari garbage-collects an input that is not in the document while its dialog is open,
+    // and the change event never arrives.
+    document.body.append(input);
     input.click();
   });
 
