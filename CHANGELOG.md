@@ -20,6 +20,7 @@ User-facing changes per commit. Most recent at the top.
 - `db4022b` Improved **screen reader support in calls** — the microphone, sound, camera and screen sharing buttons are now announced by what they do (for example "Turn off microphone"). From the meow fork.
 - `408d4cc` Improved **battery use in the background** — the "is typing" dots no longer animate while Prinny is not the focused window, so someone typing no longer keeps your computer redrawing the app. From the meow fork.
 - `2729ca1` Added **a keyboard shortcut for settings** — `Ctrl + ,` (`Cmd + ,` on macOS) opens and closes Settings, like in other apps. It is listed under Keyboard Shortcuts and can be changed there. From the meow fork.
+- `284f93b` Fixed **"Message" opening a big group room instead of a DM** — when you had no direct chat with someone yet, Prinny could pick a large room you share with them, because it had only seen a couple of its members so far. It now goes by the room's real member count. From the meow fork.
 
 ## 12.12.2026
 
