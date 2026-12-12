@@ -103,7 +103,10 @@ export const Reply = as<'div', ReplyProps>(
     const replyEvent = useRoomEvent(room, replyEventId, getFromLocalTimeline);
 
     const replyContent = replyEvent ? contentForDisplay(replyEvent.getContent()) : undefined;
-    const { body, formatted_body: formattedBody } = replyContent ?? {};
+    // Any event type can be replied to, and only m.room.message has its body checked by servers:
+    // a non-string body reached trimReplyFromBody's `body.match` and took the timeline down.
+    const { body: rawBody, formatted_body: formattedBody } = replyContent ?? {};
+    const body = typeof rawBody === 'string' ? rawBody : undefined;
     const profileName = replyEvent
       ? getPerMessageProfile(replyEvent.getContent())?.displayname
       : undefined;

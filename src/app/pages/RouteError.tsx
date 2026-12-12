@@ -97,3 +97,35 @@ export function RouteError() {
     </SplashScreen>
   );
 }
+
+/**
+ * The room routes' error element: one room that cannot render (hostile or malformed state, an
+ * event no boundary caught) replaces only the room pane, so the room list and every other room
+ * stay usable.
+ */
+export function RoomRouteError() {
+  const error = useRouteError();
+  console.error('Room route error:', error);
+  const message = error instanceof Error ? error.message : 'Unknown error';
+
+  return (
+    <Box
+      direction="Column"
+      grow="Yes"
+      alignItems="Center"
+      justifyContent="Center"
+      gap="300"
+      style={{ padding: config.space.S400 }}
+    >
+      <Text size="H4">This room could not be shown</Text>
+      <Text size="T300" priority="300" align="Center">
+        {message}
+      </Text>
+      <Button variant="Primary" onClick={() => window.location.reload()}>
+        <Text as="span" size="B400">
+          Reload
+        </Text>
+      </Button>
+    </Box>
+  );
+}

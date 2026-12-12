@@ -64,6 +64,7 @@ import {
   Reply,
   MessageBase,
   MessageUnsupportedContent,
+  MessageFailedContent,
   Time,
   MessageNotDecryptedContent,
   RedactedContent,
@@ -71,6 +72,7 @@ import {
   ImageContent,
   EventContent,
 } from '../../components/message';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
 import {
   factoryRenderLinkifyWithMention,
   getReactCustomHtmlParser,
@@ -2743,7 +2745,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
     if (!collapsed) groupHeadEventId = mEventId;
     const eventGroupHeadId = groupHeadEventId ?? mEventId;
 
-    const eventJSX = reactionOrEditEvent(mEvent)
+    const renderedEvent = reactionOrEditEvent(mEvent)
       ? null
       : renderMatrixEvent(
           mEvent.getType(),
@@ -2755,6 +2757,20 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
           collapsed,
           eventGroupHeadId,
         );
+    // One event that cannot render (hostile or malformed content) must not take the room, or the
+    // app, down with it: it shows as a failed message instead.
+    const eventJSX = renderedEvent && (
+      <ErrorBoundary
+        key={mEventId}
+        fallback={
+          <MessageBase space={messageSpacing}>
+            <MessageFailedContent />
+          </MessageBase>
+        }
+      >
+        {renderedEvent}
+      </ErrorBoundary>
+    );
     prevEvent = mEvent;
     isPrevRendered = !!eventJSX;
 

@@ -86,6 +86,8 @@ export function RoomKnocksBar({ room }: RoomKnocksBarProps) {
   const name =
     getMemberDisplayName(room, member.userId) ?? getMxIdLocalPart(member.userId) ?? member.userId;
   const avatarMxc = getMemberAvatarMxc(room, member.userId);
+  // Free-form content from the knocker: rendering a non-string here threw and took the room down.
+  const knockReason: unknown = member.events.member?.getContent().reason;
 
   return (
     <Box
@@ -121,9 +123,9 @@ export function RoomKnocksBar({ room }: RoomKnocksBarProps) {
             {`and ${knocks.length - 1} more`}
           </Text>
         )}
-        {member.events.member?.getContent().reason && (
+        {typeof knockReason === 'string' && knockReason && (
           <Text size="T200" priority="300" truncate>
-            {member.events.member.getContent().reason}
+            {knockReason}
           </Text>
         )}
       </Box>

@@ -79,7 +79,7 @@ import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { SplashScreen } from '../components/splash-screen';
-import { RouteError } from './RouteError';
+import { RoomRouteError, RouteError } from './RouteError';
 import { Spinner } from 'folds';
 
 // Shown while the router runs its initial loaders. Doubles as the index route's
@@ -228,6 +228,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SEARCH_PATH} element={<HomeSearch />} />
           <Route
             path={_ROOM_PATH}
+            errorElement={<RoomRouteError />}
             element={
               <HomeRouteRoomProvider>
                 <Room />
@@ -264,6 +265,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SEARCH_PATH} element={<RoomsSearch />} />
           <Route
             path={_ROOM_PATH}
+            errorElement={<RoomRouteError />}
             element={
               <RoomsRouteRoomProvider>
                 <Room />
@@ -303,6 +305,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_CREATE_PATH} element={<DirectCreate />} />
           <Route
             path={_ROOM_PATH}
+            errorElement={<RoomRouteError />}
             element={
               <DirectRouteRoomProvider>
                 <Room />
@@ -346,6 +349,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SEARCH_PATH} element={<SpaceSearch />} />
           <Route
             path={_ROOM_PATH}
+            errorElement={<RoomRouteError />}
             element={
               <SpaceRouteRoomProvider>
                 <Room />
