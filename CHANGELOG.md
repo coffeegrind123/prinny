@@ -12,6 +12,7 @@ User-facing changes per commit. Most recent at the top.
 - `4cf83b4` Improved **the desktop app's dependencies** — Tauri 2.13 and a refreshed Rust lockfile fix all 6 known Rust vulnerabilities, and the Linux build moves to WebKitGTK bindings 3 (`glib` 0.22), closing the last long-open `glib` advisory.
 - `b4d23ec` Added **JPEG XL images** — `.jxl` files are treated as images, so they open in the image viewer instead of being handled as an unknown file. From upstream Cinny.
 - `19675d4` Improved **emoji tooltips** — hovering an emoji in a message shows its `:shortcode:` in the app's own tooltip instead of the browser's plain one, for custom emoji too. From upstream Cinny.
+- `e435c7f` Fixed **the web app crashing on Android Chrome when a notification arrived** — Chrome there refuses page notifications outright; the notification is now skipped instead of taking the app down. From upstream Cinny.
 
 ## 22.11.2026
 
