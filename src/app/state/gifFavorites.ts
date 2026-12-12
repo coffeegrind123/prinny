@@ -103,24 +103,26 @@ const setGifFavorites = (mx: MatrixClient, favorites: StoredFavorite[]): Promise
 
 // setAccountData resolves only once sync echoes the write, so a toggle started before the
 // previous one landed read the old list and overwrote it. Toggles run one after another, each
-// against the newest account data; a failed one does not stop the next.
-let toggleQueue: Promise<unknown> = Promise.resolve();
+// against the newest account data; a failed one does not stop the next. The legacy migration
+// writes through the same queue, so a toggle during the first sync is not overwritten by it.
+let writeQueue: Promise<unknown> = Promise.resolve();
 
-export const toggleGifFavorite = (mx: MatrixClient, fav: FavoriteGif): Promise<unknown> => {
-  const run = toggleQueue
-    .catch(() => undefined)
-    .then(() => {
-      const id = getFavoriteGifId(fav);
-      const current = getGifFavorites(mx);
-      const exists = current.some((f) => f.id === id);
-      const next = exists
-        ? current.filter((f) => f.id !== id)
-        : [{ id, fav, addedAt: Date.now() }, ...current];
-      return setGifFavorites(mx, next);
-    });
-  toggleQueue = run;
+const enqueueWrite = <T>(task: () => Promise<T>): Promise<T> => {
+  const run = writeQueue.catch(() => undefined).then(task);
+  writeQueue = run;
   return run;
 };
+
+export const toggleGifFavorite = (mx: MatrixClient, fav: FavoriteGif): Promise<unknown> =>
+  enqueueWrite(() => {
+    const id = getFavoriteGifId(fav);
+    const current = getGifFavorites(mx);
+    const exists = current.some((f) => f.id === id);
+    const next = exists
+      ? current.filter((f) => f.id !== id)
+      : [{ id, fav, addedAt: Date.now() }, ...current];
+    return setGifFavorites(mx, next);
+  });
 
 /**
  * Reactively returns the user's favourite GIFs, updating when the
@@ -167,12 +169,14 @@ export const migrateGifFavorites = async (mx: MatrixClient): Promise<void> => {
   }
 
   if (legacy.length) {
-    const existing = getGifFavorites(mx);
-    const existingIds = new Set(existing.map((f) => f.id));
-    const merged = [...existing, ...legacy.filter((f) => !existingIds.has(f.id))].sort(
-      (a, b) => b.addedAt - a.addedAt,
-    );
-    await setGifFavorites(mx, merged);
+    await enqueueWrite(() => {
+      const existing = getGifFavorites(mx);
+      const existingIds = new Set(existing.map((f) => f.id));
+      const merged = [...existing, ...legacy.filter((f) => !existingIds.has(f.id))].sort(
+        (a, b) => b.addedAt - a.addedAt,
+      );
+      return setGifFavorites(mx, merged);
+    });
   }
 
   try {

@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MatrixClient } from 'matrix-js-sdk';
-import { FavoriteGif, getGifFavorites, toggleGifFavorite } from './gifFavorites';
+import {
+  FavoriteGif,
+  getGifFavorites,
+  migrateGifFavorites,
+  toggleGifFavorite,
+} from './gifFavorites';
 
 /** A client whose account data writes land a tick later, as the sync echo does. */
 const fakeClient = (initial: unknown) => {
@@ -66,5 +71,30 @@ describe('stored favourites', () => {
       ],
     });
     expect(getGifFavorites(mx).map((f) => f.id)).toEqual(['a', 'd', 'f', 'h']);
+  });
+});
+
+describe('migrateGifFavorites', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps a toggle made while the migration is writing', async () => {
+    const old = { ...urlFav(0), videoUrl: 'https://example.com/old.mp4' };
+    const legacy = [{ id: old.videoUrl, fav: old, addedAt: 1 }];
+    const store = new Map([['LEGACY', JSON.stringify(legacy)]]);
+    vi.stubGlobal('localStorage', {
+      getItem: () => store.get('LEGACY') ?? null,
+      removeItem: () => store.delete('LEGACY'),
+    });
+    const mx = fakeClient({ favorites: [] });
+
+    await Promise.all([migrateGifFavorites(mx), toggleGifFavorite(mx, urlFav(2))]);
+
+    expect(
+      getGifFavorites(mx)
+        .map((f) => f.id)
+        .sort(),
+    ).toEqual(['https://example.com/2.mp4', 'https://example.com/old.mp4']);
   });
 });
