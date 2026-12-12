@@ -31,6 +31,7 @@ import { disposeSyncStorePersistence, installSyncStorePersistence } from './sync
 import { ensureCallNotificationRule } from '../app/utils/callNotificationRule';
 import { applyCachedSyncPresence } from '../app/state/ownPresence';
 import { retrySyncStartupVersionsCheck } from './syncStartupVersions';
+import { settleWithin } from '../app/utils/settleWithin';
 
 type Session = {
   baseUrl: string;
@@ -405,11 +406,7 @@ const deleteDatabase = (name: string): Promise<void> =>
     req.onblocked = () => resolve();
   });
 
-/**
- * Delete this client's sync and crypto stores, including a device-scoped crypto store and the
- * stale default one it was moved away from.
- */
-export const clearClientStores = async (mx: MatrixClient): Promise<void> => {
+const deleteClientStores = async (mx: MatrixClient): Promise<void> => {
   disposeSyncStorePersistence(mx);
   const cryptoDatabasePrefix = cryptoPrefixByClient.get(mx);
   await mx.clearStores({ cryptoDatabasePrefix });
@@ -418,6 +415,23 @@ export const clearClientStores = async (mx: MatrixClient): Promise<void> => {
     await Promise.all(
       RUST_CRYPTO_DB_SUFFIXES.map((suffix) => deleteDatabase(DEFAULT_CRYPTO_DB_PREFIX + suffix)),
     );
+  }
+};
+
+const CLEAR_STORES_TIMEOUT_MS = 5000;
+
+/**
+ * Delete this client's sync and crypto stores, including a device-scoped crypto store and the
+ * stale default one it was moved away from.
+ *
+ * Waits at most 5 s and never rejects. js-sdk's store delete never settles while another tab holds
+ * the database open, and every caller goes on to clear the session and reload: a logout used to
+ * hang there for good with Prinny open in a second tab.
+ */
+export const clearClientStores = async (mx: MatrixClient): Promise<void> => {
+  const outcome = await settleWithin(deleteClientStores(mx), CLEAR_STORES_TIMEOUT_MS);
+  if (outcome === 'timeout' || outcome === 'failed') {
+    console.warn(`[storage] clearing the stores did not finish (${outcome}); going on`);
   }
 };
 
