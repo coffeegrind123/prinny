@@ -37,6 +37,7 @@ User-facing changes per commit. Most recent at the top.
 - `4cd8d07` Fixed **call buttons overlapping on narrow screens** — on a phone, or with a side panel open, the invite and full screen buttons sat on top of the microphone and camera buttons. They now move next to the end-call button when space is short. From the meow fork.
 - `b5ca8e9` Fixed **an incoming call ringing on after the caller gave up** — when the caller cancels, the ringing and the call prompt now stop (for callers whose app tells the room). The prompt also has a "Stop ringing" button that silences the sound but lets you still answer. From the meow fork.
 - `8c451da` Fixed **bulk actions saying they worked when some items failed** — adding several rooms to a space, forwarding a message to several rooms, declining or reporting all spam invites, and leaving a space with its rooms now tell you when part of it failed, and leaving a space stops if one of its rooms could not be left. From the meow fork.
+- `ad9dcc3` Fixed **misleading sign-in errors** — signing in to an account that is locked, suspended, still waiting for an administrator's approval, or that has to accept the server's terms said "Invalid username or password". It now says what is actually wrong. Pressing Enter twice also no longer starts a second sign-in. From the meow fork.
 
 ## 12.12.2026
 
