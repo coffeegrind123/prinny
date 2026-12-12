@@ -24,6 +24,7 @@ User-facing changes per commit. Most recent at the top.
 - `461a8c9` Fixed **your activity showing as "Discord"** — a game that reports only what you are doing (such as "In menu") through Discord rich presence was shown on your profile as playing "Discord". It now shows the text the game sent, or "Unknown application" when it sent none. From the meow fork.
 - `320dbf0` Fixed **a space joined after startup missing its emoji and roles** — its emoji packs, and the power levels that decide what you may do there, only showed up after reopening the view; a room card for a room you joined meanwhile also kept showing no topic. From the meow fork.
 - `ce8276a` Fixed **Tab replacing a full user ID in the invite dialog** — after typing or pasting a complete ID such as `@name:server`, the old suggestions stayed up and Tab swapped one of them in. From the meow fork.
+- `7c04cf4` Fixed **"undefined" as a name in the invite dialog's suggestions** — a suggested user whose ID has an unusual form now shows that full ID instead. From the meow fork.
 
 ## 22.11.2026
 
