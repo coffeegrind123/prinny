@@ -8,6 +8,7 @@ User-facing changes per commit. Most recent at the top.
 - `a7ae20a` Improved **low animation mode** — animated images (GIF, WebP, PNG) now hold still too, showing their first frame and a "GIF" badge, and play while you point at them. Before, only GIFs sent as video were paused. From the meow fork.
 - `5aa2354` Fixed **a link preview staying broken until restart** — if a preview failed once (say, while your homeserver restarted), that link never got a preview again until you restarted Prinny. It now tries again after a short wait. Broken avatars and images are also no longer re-requested every time they scroll back into view, and an avatar that changes shows the new picture instead of staying on the fallback. From the meow fork.
 - `f5a6a7d` Fixed **faint secondary text in some extra themes** — a theme whose text colour is dim drew secondary text and icons too faintly to read comfortably. They now use the theme's readable text colour; themes that were already readable look the same. From the meow fork.
+- `d508a30` Improved **GIFs you send in other apps** — GIFs sent from Prinny now carry the marker other Matrix apps recognise, so they loop silently there too instead of showing up as a video with a play button. From the meow fork.
 
 ## 12.12.2026
 
