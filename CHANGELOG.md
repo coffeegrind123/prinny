@@ -41,6 +41,7 @@ User-facing changes per commit. Most recent at the top.
 - `3b2e418` Fixed **wrong presence names on hover** — someone who set themselves to Away showed as "Busy", and someone offline showed as "Away". They now read Away and Offline, matching the choices in the status menu. From the meow fork.
 - `b8eeb61` Fixed **cleared status messages staying visible** — when someone cleared their status, Prinny kept showing the old one until you reloaded. From the meow fork.
 - `da83ce3` Fixed **saving a status making you invisible** — when another of your devices had gone offline, saving a status (in Settings or with `/status`) also set you to offline here. It now keeps the presence you picked. From the meow fork.
+- `3c32668` Fixed **a presence change getting lost** — switching between Online, Away and Invisible quickly could be refused by the server, and the last choice never reached anyone. Prinny now waits as long as the server asks and sends it again. From the meow fork.
 
 ## 22.11.2026
 
