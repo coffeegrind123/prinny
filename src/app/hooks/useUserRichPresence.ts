@@ -11,6 +11,7 @@ import { useMatrixClient } from './useMatrixClient';
 import { userRichPresenceAtomFamily } from '../state/richPresence';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
+import { Presence, useUserPresence } from './useUserPresence';
 
 // Re-fetch the profile at least this often so the displayed presence stays
 // fresh even when push (UserProfileUpdate) events aren't arriving.
@@ -255,6 +256,7 @@ export const useUserRichPresence = (userId: string): RichPresence | undefined =>
   const mx = useMatrixClient();
   const [showRichPresence] = useSetting(settingsAtom, 'showRichPresence');
   const [richPresence, setRichPresence] = useAtom(userRichPresenceAtomFamily(userId));
+  const presence = useUserPresence(userId);
 
   useEffect(() => {
     // The setting is enforced here rather than at the render sites (five of
@@ -268,5 +270,11 @@ export const useUserRichPresence = (userId: string): RichPresence | undefined =>
     return subscribe(mx, userId, setRichPresence);
   }, [mx, userId, showRichPresence, setRichPresence]);
 
+  // Someone shown as offline shows no activity, so that Invisible looks like offline: their
+  // publisher takes it down, but a profile is looked at again only every few minutes, while
+  // presence arrives at once. A server without presence (no last activity) hides nothing.
+  if (presence && presence.lastActiveTs !== 0 && presence.presence === Presence.Offline) {
+    return undefined;
+  }
   return richPresence;
 };

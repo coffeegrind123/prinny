@@ -26,6 +26,8 @@ import {
   type DiscordRichPresenceActivity,
 } from '../utils/discordActivity';
 import { isTauriDesktop } from '../utils/platform';
+import { useChosenPresence } from '../state/ownPresence';
+import { Presence } from './useUserPresence';
 import {
   applyAppMessage,
   isAppAllowed,
@@ -95,6 +97,10 @@ export const useRichPresencePublisher = () => {
   const [appPolicy] = useSetting(settingsAtom, 'appPresencePolicy');
   const [knownApps, setKnownApps] = useSetting(settingsAtom, 'appPresenceApps');
   const [socketSalt, setSocketSalt] = useSetting(settingsAtom, 'appPresenceSalt');
+  // Invisible shows nothing an offline person would not: activity is kept, but unpublished (and
+  // taken off the profile) until the user is visible again.
+  const hidden = useChosenPresence() === Presence.Offline;
+  const hiddenRef = useRef(hidden);
 
   // Read by the running effect without restarting it (and with it, the
   // servers) whenever the user allows or denies an app.
@@ -111,6 +117,11 @@ export const useRichPresencePublisher = () => {
   useEffect(() => {
     saltRef.current = socketSalt;
   }, [socketSalt]);
+  useEffect(() => {
+    hiddenRef.current = hidden;
+    // Gone invisible: take the activity down now; visible again: publish it now.
+    rewriteRef.current();
+  }, [hidden]);
 
   useEffect(() => {
     if (!enabled) {
@@ -151,18 +162,22 @@ export const useRichPresencePublisher = () => {
     const tick = async () => {
       if (stopped || inFlight || writesUnsupported) return;
       if (Date.now() < retryWritesAt) return;
+      const hiddenNow = hiddenRef.current;
       // Allowed apps' live entries; expired ones leave the map here.
-      const apps = publishableEntries(undefined, appEntries, allowedRef.current, Date.now());
+      const apps = hiddenNow
+        ? []
+        : publishableEntries(undefined, appEntries, allowedRef.current, Date.now());
       const appsKey = JSON.stringify(apps);
+      const target = hiddenNow ? null : pending;
       if (
-        sameActivityPayload(pending, lastWritten) &&
-        (!pending || Date.now() - lastWriteAt < EXPIRY_REFRESH_INTERVAL) &&
+        sameActivityPayload(target, lastWritten) &&
+        (!target || Date.now() - lastWriteAt < EXPIRY_REFRESH_INTERVAL) &&
         appsKey === lastAppsWritten
       ) {
         return;
       }
       // Captured so an activity that changes during the request is written next.
-      const writing = pending;
+      const writing = target;
       inFlight = true;
       try {
         // Written one after the other (MSC4544 asks for serialised writes):
