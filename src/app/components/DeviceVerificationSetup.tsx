@@ -1,4 +1,11 @@
-import { FormEventHandler, KeyboardEvent, forwardRef, useCallback, useState } from 'react';
+import {
+  FormEventHandler,
+  KeyboardEvent,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 import {
   Dialog,
   Header,
@@ -32,10 +39,10 @@ import {
 } from '../utils/keyBackupPreference';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
 import { clearSecretStorageKeys } from '../../client/secretStorageKeys';
+import { resetIdentityKeepingRecovery } from '../utils/resetIdentity';
 import { ActionUIA, ActionUIAFlowsLoader } from './ActionUIA';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useAlive } from '../hooks/useAlive';
-import { UseStateProvider } from './UseStateProvider';
 import { errorMessage } from '../utils/errorMessage';
 
 type UIACallback<T> = (
@@ -94,8 +101,14 @@ export enum SetupMode {
 type SetupVerificationProps = {
   onComplete: (recoveryKey: string) => void;
   mode?: SetupMode;
+  /** Called when setup starts and stops, so a container can hold its close button while it runs. */
+  onBusyChange?: (busy: boolean) => void;
 };
-export function SetupVerification({ onComplete, mode = SetupMode.Create }: SetupVerificationProps) {
+export function SetupVerification({
+  onComplete,
+  mode = SetupMode.Create,
+  onBusyChange,
+}: SetupVerificationProps) {
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -190,21 +203,22 @@ export function SetupVerification({ onComplete, mode = SetupMode.Create }: Setup
         if (!recoveryKeyData.encodedPrivateKey) {
           throw new Error('Unexpected Error! Failed to create recovery key.');
         }
+
+        // Only Create and Reset make a new identity, and it comes before the new secret storage:
+        // it asks for the account password, and a refused or cancelled prompt must leave the
+        // existing recovery key working. TurnOn stores the identity keys this device holds.
+        if (mode !== SetupMode.TurnOn) {
+          await resetIdentityKeepingRecovery(mx, crypto, authUploadDeviceSigningKeys);
+        }
+
         clearSecretStorageKeys();
 
+        // Stores the identity keys this device holds (the new ones, after a reset) in the new
+        // secret storage.
         await crypto.bootstrapSecretStorage({
           createSecretStorageKey: async () => recoveryKeyData,
           setupNewSecretStorage: true,
         });
-
-        // bootstrapSecretStorage has stored the identity keys this device holds; only Create and
-        // Reset make new ones.
-        if (mode !== SetupMode.TurnOn) {
-          await crypto.bootstrapCrossSigning({
-            authUploadDeviceSigningKeys,
-            setupNewCrossSigning: true,
-          });
-        }
 
         if (withBackup) {
           // Turning on again keeps a backup this device already uploads to; its key was just
@@ -226,6 +240,9 @@ export function SetupVerification({ onComplete, mode = SetupMode.Create }: Setup
   );
 
   const loading = setupState.status === AsyncStatus.Loading;
+  useEffect(() => {
+    onBusyChange?.(loading);
+  }, [loading, onBusyChange]);
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
     evt.preventDefault();
@@ -464,6 +481,8 @@ type DeviceVerificationResetProps = {
 export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerificationResetProps>(
   ({ onCancel }, ref) => {
     const [reset, setReset] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [recoveryKey, setRecoveryKey] = useState<string>();
 
     return (
       <Dialog ref={ref}>
@@ -478,23 +497,25 @@ export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerifica
           <Box grow="Yes">
             <Text size="H4">Reset encryption identity</Text>
           </Box>
-          {!reset && (
-            <IconButton size="300" radii="300" onClick={onCancel}>
+          {/* Closable until the new key exists (it must be seen), except while setup runs. A
+              cancelled password used to leave the dialog with no way out. */}
+          {!busy && !recoveryKey && (
+            <IconButton size="300" radii="300" onClick={onCancel} aria-label="Close">
               <Icon src={Icons.Cross} />
             </IconButton>
           )}
         </Header>
         {reset ? (
           <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
-            <UseStateProvider initial={undefined}>
-              {(recoveryKey: string | undefined, setRecoveryKey) =>
-                recoveryKey ? (
-                  <RecoveryKeyDisplay recoveryKey={recoveryKey} onDone={onCancel} />
-                ) : (
-                  <SetupVerification onComplete={setRecoveryKey} mode={SetupMode.Reset} />
-                )
-              }
-            </UseStateProvider>
+            {recoveryKey ? (
+              <RecoveryKeyDisplay recoveryKey={recoveryKey} onDone={onCancel} />
+            ) : (
+              <SetupVerification
+                onComplete={setRecoveryKey}
+                mode={SetupMode.Reset}
+                onBusyChange={setBusy}
+              />
+            )}
           </Box>
         ) : (
           <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
