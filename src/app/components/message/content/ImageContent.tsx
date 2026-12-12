@@ -137,7 +137,12 @@ export const ImageContent = as<'div', ImageContentProps>(
     };
 
     return (
-      <Box className={classNames(css.RelativeBase, className)} {...props} ref={ref}>
+      <Box
+        className={classNames(css.RelativeBase, className)}
+        data-image-loaded={load}
+        {...props}
+        ref={ref}
+      >
         {src && !suppressed && (
           <Overlay open={viewer} backdrop={<OverlayBackdrop />}>
             <OverlayCenter>

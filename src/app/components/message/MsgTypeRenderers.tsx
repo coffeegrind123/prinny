@@ -37,6 +37,7 @@ import {
 } from '../../utils/mimeTypes';
 import { fitWithin, parseGeoUri, scaleYDimension } from '../../utils/common';
 import { Attachment, AttachmentBox } from './attachment';
+import { AttachmentBoxMinHeight } from './attachment/Attachment.css';
 import { AttachmentCaption, AttachmentDownloadCaption } from './AttachmentCaption';
 
 /**
@@ -281,9 +282,10 @@ export function MImage({ content, renderImageContent, outlined }: MImageProps) {
   return (
     <Attachment outlined={outlined} style={{ width: toRem(width) }}>
       <AttachmentBox
+        className={AttachmentBoxMinHeight}
         style={{
           width: toRem(width),
-          height: toRem(height < 48 ? 48 : height),
+          height: toRem(height),
         }}
       >
         {renderImageContent({
@@ -564,8 +566,9 @@ export function MSticker({ content, renderImageContent }: MStickerProps) {
 
   return (
     <AttachmentBox
+      className={AttachmentBoxMinHeight}
       style={{
-        height: toRem(height < 48 ? 48 : height),
+        height: toRem(height),
         width: toRem(152),
       }}
     >

@@ -31,3 +31,14 @@ export const AttachmentBox = style([
     overflow: 'hidden',
   },
 ]);
+
+/**
+ * Room for the spinner, buttons and badges of an image that has not loaded yet; the box of a
+ * loaded image is as tall as the image, however thin, instead of a 3rem frame around it.
+ */
+export const AttachmentBoxMinHeight = style({
+  minHeight: toRem(48),
+  selectors: {
+    '&:has([data-image-loaded="true"])': { minHeight: 0 },
+  },
+});
