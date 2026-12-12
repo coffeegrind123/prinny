@@ -32,6 +32,7 @@ User-facing changes per commit. Most recent at the top.
 - `e52e8a2` Fixed **"+1 Others" under a call's participants** — it now reads "+1 Other" when one more person is in the call. From the meow fork.
 - `25f931b` Fixed **a space's call indicator missing rooms added later** — a call in a room added to the space after you opened the app did not light the space's call icon, and a room removed from it could keep the icon lit. From the meow fork.
 - `0302e3b` Fixed **jumping to the very first message of a room's loaded history** — the timeline jumped to the top of the list instead of bringing that message into view the way it does for any other message. From the meow fork.
+- `7084467` Fixed **double-clicking in the image viewer or a menu starting a reply** — with reply-on-double-click turned on, a double-click inside a viewer, menu, emoji picker or dialog opened from a message replied to that message. From the meow fork.
 
 ## 22.11.2026
 
