@@ -10,8 +10,9 @@ export const sanitizeForRegex = (unsafeText: string): string =>
 // a single long message is enough to turn into a multi-second render stall.
 // A negative lookbehind on `[X]+` can only fail when the immediately preceding
 // character is in X (any longer run of X also ends on such a character), so the
-// single-character form is exactly equivalent and is fixed-width.
-export const HTTP_URL_PATTERN = `https?:\\/\\/(?:www\\.)?(?:[^\\s)]*)(?<![.,:;!/?()[\\]\\s])`;
+// single-character form is exactly equivalent and is fixed-width. Quotes around
+// a link are trimmed the same way; an apostrophe inside one is kept.
+export const HTTP_URL_PATTERN = `https?:\\/\\/(?:www\\.)?(?:[^\\s)]*)(?<![.,:;!/?()[\\]'"\\s])`;
 
 export const URL_REG = new RegExp(HTTP_URL_PATTERN, 'g');
 
