@@ -53,11 +53,11 @@ import { MESSAGE_LINK_SCHEMES } from '../utils/safeUrl';
 import { getHexcodeForEmoji, getShortcodeFor } from './emoji';
 import { findAndReplace } from '../utils/findAndReplace';
 import {
-  parseMatrixToRoom,
-  parseMatrixToRoomEvent,
-  parseMatrixToUser,
-  testMatrixTo,
-} from './matrix-to';
+  parseMentionRoom,
+  parseMentionRoomEvent,
+  parseMentionUser,
+  testMentionLink,
+} from './matrix-uri';
 import { onEnterOrSpace } from '../utils/keyboard';
 import { copyToClipboard, tryDecodeURIComponent } from '../utils/dom';
 import { useTimeoutToggle } from '../hooks/useTimeoutToggle';
@@ -146,7 +146,7 @@ export const renderMatrixMention = (
   href: string,
   customProps: ComponentPropsWithoutRef<'a'>,
 ) => {
-  const userId = parseMatrixToUser(href);
+  const userId = parseMentionUser(href);
   if (userId) {
     const currentRoom = mx.getRoom(currentRoomId);
     const mentionsMe = mx.getUserId() === userId;
@@ -168,7 +168,7 @@ export const renderMatrixMention = (
     );
   }
 
-  const matrixToRoom = parseMatrixToRoom(href);
+  const matrixToRoom = parseMentionRoom(href);
   if (matrixToRoom) {
     const { roomIdOrAlias, viaServers } = matrixToRoom;
     const mentionRoom = mx.getRoom(
@@ -193,7 +193,7 @@ export const renderMatrixMention = (
     );
   }
 
-  const matrixToRoomEvent = parseMatrixToRoomEvent(href);
+  const matrixToRoomEvent = parseMentionRoomEvent(href);
   if (matrixToRoomEvent) {
     const { roomIdOrAlias, eventId, viaServers } = matrixToRoomEvent;
     const mentionRoom = mx.getRoom(
@@ -231,7 +231,7 @@ export const factoryRenderLinkifyWithMention = (
     attributes,
     content,
   }) => {
-    if (tagName === 'a' && testMatrixTo(tryDecodeURIComponent(attributes.href))) {
+    if (tagName === 'a' && testMentionLink(tryDecodeURIComponent(attributes.href))) {
       const mention = mentionRender(tryDecodeURIComponent(attributes.href));
       if (mention) return mention;
     }
@@ -655,7 +655,7 @@ export const getReactCustomHtmlParser = (
           }
         }
 
-        if (name === 'a' && testMatrixTo(tryDecodeURIComponent(attribs.href))) {
+        if (name === 'a' && testMentionLink(tryDecodeURIComponent(attribs.href))) {
           const content = children.find((child) => !(child instanceof DOMText))
             ? undefined
             : children.map((c) => (c instanceof DOMText ? c.data : '')).join();

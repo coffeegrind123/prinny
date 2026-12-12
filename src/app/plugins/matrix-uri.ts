@@ -8,6 +8,15 @@
  * concatenated into a path.
  */
 
+import {
+  type MatrixToRoom,
+  type MatrixToRoomEvent,
+  parseMatrixToRoom,
+  parseMatrixToRoomEvent,
+  parseMatrixToUser,
+  testMatrixTo,
+} from './matrix-to';
+
 export type MatrixTarget =
   | { kind: 'user'; userId: string }
   | { kind: 'room'; roomIdOrAlias: string; eventId?: string; viaServers: string[] };
@@ -125,3 +134,49 @@ export const parseMatrixTarget = (raw: string): MatrixTarget | undefined => {
   if (trimmed.toLowerCase().startsWith('matrix:')) return parseMatrixScheme(trimmed);
   return parseMatrixTo(trimmed);
 };
+
+/**
+ * The `matrix:` counterparts of matrix-to.ts' parsers, in the same shapes, so
+ * a message or draft that links with `matrix:` renders the same mention pill
+ * as one using matrix.to (upstream a49cdd4a).
+ */
+export const testMatrixUri = (href: string): boolean => /^matrix:/i.test(href.trim());
+
+export const parseMatrixUriUser = (href: string): string | undefined => {
+  if (!testMatrixUri(href)) return undefined;
+  const target = parseMatrixTarget(href);
+  return target?.kind === 'user' ? target.userId : undefined;
+};
+
+export const parseMatrixUriRoom = (href: string): MatrixToRoom | undefined => {
+  if (!testMatrixUri(href)) return undefined;
+  const target = parseMatrixTarget(href);
+  if (target?.kind !== 'room' || target.eventId) return undefined;
+  return {
+    roomIdOrAlias: target.roomIdOrAlias,
+    viaServers: target.viaServers.length > 0 ? target.viaServers : undefined,
+  };
+};
+
+export const parseMatrixUriRoomEvent = (href: string): MatrixToRoomEvent | undefined => {
+  if (!testMatrixUri(href)) return undefined;
+  const target = parseMatrixTarget(href);
+  if (target?.kind !== 'room' || !target.eventId) return undefined;
+  return {
+    roomIdOrAlias: target.roomIdOrAlias,
+    eventId: target.eventId,
+    viaServers: target.viaServers.length > 0 ? target.viaServers : undefined,
+  };
+};
+
+/** Either link form, for the places that turn a link into a mention pill. */
+export const testMentionLink = (href: string): boolean => testMatrixTo(href) || testMatrixUri(href);
+
+export const parseMentionUser = (href: string): string | undefined =>
+  testMatrixUri(href) ? parseMatrixUriUser(href) : parseMatrixToUser(href);
+
+export const parseMentionRoom = (href: string): MatrixToRoom | undefined =>
+  testMatrixUri(href) ? parseMatrixUriRoom(href) : parseMatrixToRoom(href);
+
+export const parseMentionRoomEvent = (href: string): MatrixToRoomEvent | undefined =>
+  testMatrixUri(href) ? parseMatrixUriRoomEvent(href) : parseMatrixToRoomEvent(href);

@@ -20,11 +20,11 @@ import {
 } from './slate';
 import { createEmoticonElement, createMentionElement } from './utils';
 import {
-  parseMatrixToRoom,
-  parseMatrixToRoomEvent,
-  parseMatrixToUser,
-  testMatrixTo,
-} from '../../plugins/matrix-to';
+  parseMentionRoom,
+  parseMentionRoomEvent,
+  parseMentionUser,
+  testMentionLink,
+} from '../../plugins/matrix-uri';
 import { tryDecodeURIComponent } from '../../utils/dom';
 import {
   escapeMarkdownInlineSequences,
@@ -105,12 +105,12 @@ const getInlineNonMarkElement = (node: Element): MentionElement | EmoticonElemen
   if (node.name === 'a') {
     const href = tryDecodeURIComponent(node.attribs.href);
     if (typeof href !== 'string') return undefined;
-    if (testMatrixTo(href)) {
-      const userMention = parseMatrixToUser(href);
+    if (testMentionLink(href)) {
+      const userMention = parseMentionUser(href);
       if (userMention) {
         return createMentionElement(userMention, getText(node) || userMention, false);
       }
-      const roomMention = parseMatrixToRoom(href);
+      const roomMention = parseMentionRoom(href);
       if (roomMention) {
         return createMentionElement(
           roomMention.roomIdOrAlias,
@@ -120,7 +120,7 @@ const getInlineNonMarkElement = (node: Element): MentionElement | EmoticonElemen
           roomMention.viaServers,
         );
       }
-      const eventMention = parseMatrixToRoomEvent(href);
+      const eventMention = parseMentionRoomEvent(href);
       if (eventMention) {
         return createMentionElement(
           eventMention.roomIdOrAlias,
