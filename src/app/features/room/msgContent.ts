@@ -17,7 +17,6 @@ import { encryptFile, getImageInfo, getThumbnailContent, getVideoInfo } from '..
 import { animatedImageInfo, blobIsAnimated } from '../../utils/animatedMedia';
 import { TUploadItem } from '../../state/room/roomInputDrafts';
 import { encodeBlurHash } from '../../utils/blurHash';
-import { scaleYDimension } from '../../utils/common';
 
 const generateThumbnailContent = async (
   mx: MatrixClient,
@@ -63,7 +62,7 @@ export const getImageMsgContent = async (
     [MATRIX_SPOILER_PROPERTY_NAME]: metadata.markedAsSpoiler,
   };
   if (imgEl) {
-    const blurHash = encodeBlurHash(imgEl, 512, scaleYDimension(imgEl.width, 512, imgEl.height));
+    const blurHash = encodeBlurHash(imgEl);
 
     // MSC4230. Sniffed from `originalFile`, never `file`: on an encrypted
     // upload `file` is the ciphertext, whose bytes are by design
@@ -114,11 +113,7 @@ export const getVideoMsgContent = async (
       ),
     );
     if (thumbContent && thumbContent.thumbnail_info) {
-      thumbContent.thumbnail_info[MATRIX_BLUR_HASH_PROPERTY_NAME] = encodeBlurHash(
-        videoEl,
-        512,
-        scaleYDimension(videoEl.videoWidth, 512, videoEl.videoHeight),
-      );
+      thumbContent.thumbnail_info[MATRIX_BLUR_HASH_PROPERTY_NAME] = encodeBlurHash(videoEl);
     }
     if (thumbError) console.warn(thumbError);
     content.info = {
