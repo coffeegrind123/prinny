@@ -34,6 +34,7 @@ User-facing changes per commit. Most recent at the top.
 - `0302e3b` Fixed **jumping to the very first message of a room's loaded history** — the timeline jumped to the top of the list instead of bringing that message into view the way it does for any other message. From the meow fork.
 - `7084467` Fixed **double-clicking in the image viewer or a menu starting a reply** — with reply-on-double-click turned on, a double-click inside a viewer, menu, emoji picker or dialog opened from a message replied to that message. From the meow fork.
 - `f1aa37f` Fixed **a favourite GIF lost right after updating from an old version** — favouriting a GIF while the old favourites were being moved to your account could drop one or the other. From the meow fork.
+- `aa5be23` Fixed **durations shown as `0:60`** — a voice message or video just under a minute long showed `0:60` instead of `1:00`. Also, messages sent between 2 and 2.5 minutes apart now get their own name and avatar, as the 2-minute grouping always meant. From the meow fork.
 
 ## 22.11.2026
 
