@@ -29,9 +29,26 @@ export type RoomToParentsAction =
       children: string[];
     }
   | {
+      type: 'UNLINK';
+      parent: string;
+      child: string;
+    }
+  | {
       type: 'DELETE';
       roomId: string;
     };
+
+/**
+ * The action for one `m.space.child` state event in `parent`. A cleared or invalid event
+ * drops only that parent link: the child keeps its other parents, and its own children
+ * keep it.
+ */
+export const spaceChildAction = (
+  parent: string,
+  child: string,
+  valid: boolean,
+): RoomToParentsAction =>
+  valid ? { type: 'PUT', parent, children: [child] } : { type: 'UNLINK', parent, child };
 
 const baseRoomToParents = atom<RoomToParents>(new Map());
 export const roomToParentsAtom = atom<RoomToParents, [RoomToParentsAction], undefined>(
@@ -46,6 +63,22 @@ export const roomToParentsAtom = atom<RoomToParents, [RoomToParentsAction], unde
         baseRoomToParents,
         produce(get(baseRoomToParents), (draftRoomToParents) => {
           mapParentWithChildren(draftRoomToParents, action.parent, action.children);
+        }),
+      );
+      return;
+    }
+    if (action.type === 'UNLINK') {
+      set(
+        baseRoomToParents,
+        produce(get(baseRoomToParents), (draftRoomToParents) => {
+          const parents = draftRoomToParents.get(action.child);
+          if (!parents) {
+            return;
+          }
+          parents.delete(action.parent);
+          if (parents.size === 0) {
+            draftRoomToParents.delete(action.child);
+          }
         }),
       );
       return;
@@ -97,11 +130,7 @@ export const useBindRoomToParentsAtom = (
         const childId = mEvent.getStateKey();
         const roomId = mEvent.getRoomId();
         if (childId && roomId) {
-          if (isValidChild(mEvent)) {
-            setRoomToParents({ type: 'PUT', parent: roomId, children: [childId] });
-          } else {
-            setRoomToParents({ type: 'DELETE', roomId: childId });
-          }
+          setRoomToParents(spaceChildAction(roomId, childId, isValidChild(mEvent)));
         }
       }
     };
