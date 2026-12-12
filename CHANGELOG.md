@@ -11,14 +11,13 @@ User-facing changes per commit. Most recent at the top.
 - `c28dbb2` Improved **dependencies** — every package updated to its latest release, including `matrix-js-sdk` 45, `jotai` 3, `i18next` 27, `slate` 0.147, `emojibase` 18 (Emoji 18) and Tauri 2.13; all 14 known npm vulnerabilities (1 critical, 3 high) fixed. Mutual rooms keep working on servers with the older endpoint.
 - `4cf83b4` Improved **the desktop app's dependencies** — Tauri 2.13 and a refreshed Rust lockfile fix all 6 known Rust vulnerabilities, and the Linux build moves to WebKitGTK bindings 3 (`glib` 0.22), closing the last long-open `glib` advisory.
 - `b4d23ec` Added **JPEG XL images** — `.jxl` files are treated as images, so they open in the image viewer instead of being handled as an unknown file. From upstream Cinny.
-- `19675d4` Improved **emoji tooltips** — hovering an emoji in a message shows its `:shortcode:` in the app's own tooltip instead of the browser's plain one, for custom emoji too. From upstream Cinny.
+- `19675d4` Improved **emoji tooltips** — hovering an emoji in a message shows its `:shortcode:` in the app's own tooltip instead of the browser's plain one, for custom emoji too, whether they were sent from Prinny or Element. From upstream Cinny.
 - `e435c7f` Fixed **the web app crashing on Android Chrome when a notification arrived** — Chrome there refuses page notifications outright; the notification is now skipped instead of taking the app down. From upstream Cinny.
 - `17381c8` Improved **`matrix:` links** — a user, room or message linked as `matrix:u/…`, `matrix:r/…` or `matrix:roomid/…` shows as a mention pill, like a matrix.to link, and stays one when you edit the message. From upstream Cinny.
 - `fb37cb4` Improved **link previews** — a message with many links shows previews for the first six only, instead of a card for every link. From upstream Cinny.
 - `29c19bf` Improved **the Docker image** — now on nginx 1.31.10 (was 1.31.8), still pinned by digest.
 - `b340008` Improved **calls** — Element Call updated to 0.30.1 (from 0.28.2), keeping our fixes for rejoining after the call server or homeserver drops out. Calls now see and decrypt people whose clients use the new standard call event names, and a call no longer keeps ringing because of a bot in the room.
 - `211e585` Fixed **calls being disabled on homeservers that hand out call tokens themselves** — the call buttons were greyed out there, and the call could not get its token through the app. Also lets such a homeserver keep your call membership alive while you are connected, so a flaky connection no longer drops you from the call. From upstream Cinny.
-- `fe82009` Fixed **emoji tooltips showing doubled colons** (`::cat_wave::`) for custom emoji sent from Element.
 
 ## 22.11.2026
 
