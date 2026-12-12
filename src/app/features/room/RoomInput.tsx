@@ -8,9 +8,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useStore } from 'jotai';
 import { isKeyHotkey } from '../../utils/is-hotkey';
-import { EventType, IContent, MsgType, RelationType, Room } from 'matrix-js-sdk';
+import { EventType, IContent, MatrixError, MsgType, RelationType, Room } from 'matrix-js-sdk';
 import { Editor } from 'slate';
 import {
   Box,
@@ -76,6 +76,7 @@ import {
 import { useTypingStatusUpdater } from '../../hooks/useTypingStatusUpdater';
 import { useFilePicker } from '../../hooks/useFilePicker';
 import { stripMetadata } from '../../utils/stripMetadata';
+import { errorMessage } from '../../utils/errorMessage';
 import { useKeybind } from '../../hooks/useKeybind';
 import { useFilePasteHandler } from '../../hooks/useFilePasteHandler';
 import { useFileDropZone, setGlobalDropHandler } from '../../hooks/useFileDrop';
@@ -285,6 +286,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
 
     const [uploadBoard, setUploadBoard] = useState(true);
     const [selectedFiles, setSelectedFiles] = useAtom(roomIdToUploadItemsAtomFamily(draftScope));
+    const jotaiStore = useStore();
     const uploadFamilyObserverAtom = createUploadFamilyObserverAtom(
       roomUploadAtomFamily,
       selectedFiles.map((f) => f.file),
@@ -540,8 +542,25 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         }
         return getFileMsgContent(fileItem, upload.mxc);
       });
-      handleCancelUpload(uploads);
-      const contents = fulfilledPromiseSettledResult(await Promise.allSettled(contentsPromises));
+      // Every file's message is built before any leaves the composer: building an image or video
+      // message uploads its thumbnail, so it can fail, and a failed file used to vanish with no
+      // word. It now stays, marked with the reason, for a retry or a cancel.
+      const results = await Promise.allSettled(contentsPromises);
+      results.forEach((result, index) => {
+        if (result.status !== 'rejected') {
+          return;
+        }
+        const { file } = uploads[index];
+        const name = file instanceof File ? file.name : 'a file';
+        jotaiStore.set(roomUploadAtomFamily(file), {
+          error: new MatrixError({
+            errcode: 'M_UNKNOWN',
+            error: `Could not prepare ${name}: ${errorMessage(result.reason)}`,
+          }),
+        });
+      });
+      handleCancelUpload(uploads.filter((_, index) => results[index].status === 'fulfilled'));
+      const contents = fulfilledPromiseSettledResult(results);
 
       // MSC4274: several attachments as one message rather than one each.
       //
