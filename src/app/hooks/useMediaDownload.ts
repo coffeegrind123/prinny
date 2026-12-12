@@ -11,7 +11,7 @@ import { downloadRemoteMedia } from '../utils/tauri-media-proxy';
 export type MediaDownload = {
   /** Fetch (or, once fetched, re-save) the attachment under `downloadName`. */
   download: () => void;
-  state: AsyncState<string, Error>;
+  state: AsyncState<Blob, Error>;
   downloading: boolean;
   hasError: boolean;
   /** The name the file lands on disk under — the sender's, flattened. */
@@ -54,13 +54,14 @@ export function useMediaDownload(
   // safeDownloadFilename().
   const downloadName = safeDownloadFilename(filename);
 
-  const [state, load] = useAsyncCallback<string, Error, []>(
+  // The blob is kept for a second save; FileSaver makes (and revokes) its own object URL. One
+  // made here was never revoked, so every download stayed in memory until the page closed.
+  const [state, load] = useAsyncCallback<Blob, Error, []>(
     useCallback(async () => {
       if (directUrl) {
         const remote = await downloadRemoteMedia(directUrl, mimeType);
-        const remoteURL = URL.createObjectURL(remote);
-        FileSaver.saveAs(remoteURL, downloadName);
-        return remoteURL;
+        FileSaver.saveAs(remote, downloadName);
+        return remote;
       }
       const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
       if (!mediaUrl) throw new Error('Invalid media URL');
@@ -68,9 +69,8 @@ export function useMediaDownload(
         ? await downloadEncryptedMedia(mediaUrl, (encBuf) => decryptFile(encBuf, mimeType, encInfo))
         : await downloadMedia(mediaUrl);
 
-      const fileURL = URL.createObjectURL(fileContent);
-      FileSaver.saveAs(fileURL, downloadName);
-      return fileURL;
+      FileSaver.saveAs(fileContent, downloadName);
+      return fileContent;
     }, [mx, url, useAuthentication, mimeType, encInfo, downloadName, directUrl]),
   );
 

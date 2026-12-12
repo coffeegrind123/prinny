@@ -177,6 +177,16 @@ export const getFileNameExt = (fileName: string): string => {
   const extStart = fileName.lastIndexOf('.') + 1;
   return fileName.slice(extStart);
 };
+/**
+ * The source-file MIME type for a file name's extension. Own keys only: the name is chosen by the
+ * sender, and `x.constructor` used to find Object's constructor and throw further on.
+ */
+export const getReadableMimeTypeByExt = (fileName: string): string | undefined => {
+  const ext = getFileNameExt(fileName);
+  return Object.prototype.hasOwnProperty.call(READABLE_EXT_TO_MIME_TYPE, ext)
+    ? READABLE_EXT_TO_MIME_TYPE[ext]
+    : undefined;
+};
 export const getFileNameWithoutExt = (fileName: string): string => {
   const extStart = fileName.lastIndexOf('.');
   if (extStart === 0 || extStart === -1) return fileName;

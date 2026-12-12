@@ -28,6 +28,7 @@ import { FALLBACK_MIMETYPE } from '../../../utils/mimeTypes';
 import { stopPropagation } from '../../../utils/keyboard';
 import { decryptFile, downloadEncryptedMedia, mxcUrlToHttp } from '../../../utils/matrix';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { useObjectURL } from '../../../hooks/useObjectURL';
 import { validBlurHash } from '../../../utils/blurHash';
 import { isMediaRevealed, revealMedia } from '../../../utils/mediaConsent';
 import { AttachmentLoadError } from './AttachmentLoadError';
@@ -86,18 +87,25 @@ export const ImageContent = as<'div', ImageContentProps>(
     const [blurred, setBlurred] = useState(markedAsSpoiler ?? false);
 
     const [srcState, loadSrc] = useAsyncLoad(
-      useCallback(async () => {
+      useCallback(async (): Promise<string | Blob> => {
         const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
         if (!mediaUrl) throw new Error('Invalid media URL');
         if (encInfo) {
           const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
             decryptFile(encBuf, mimeType ?? FALLBACK_MIMETYPE, encInfo),
           );
-          return URL.createObjectURL(fileContent);
+          return fileContent;
         }
         return mediaUrl;
       }, [mx, url, useAuthentication, mimeType, encInfo]),
     );
+
+    // A plain URL is used as it is; decrypted media is shown through an object URL tied to its
+    // blob, revoked once nothing shows it. Each one used to stay alive until the page closed, so a
+    // long scroll through encrypted media kept every image in memory.
+    const loaded = srcState.status === AsyncStatus.Success ? srcState.data : undefined;
+    const blobUrl = useObjectURL(loaded instanceof Blob ? loaded : undefined);
+    const src = typeof loaded === 'string' ? loaded : blobUrl;
 
     const handleLoad = () => {
       setLoad(true);
@@ -130,7 +138,7 @@ export const ImageContent = as<'div', ImageContentProps>(
 
     return (
       <Box className={classNames(css.RelativeBase, className)} {...props} ref={ref}>
-        {srcState.status === AsyncStatus.Success && !suppressed && (
+        {src && !suppressed && (
           <Overlay open={viewer} backdrop={<OverlayBackdrop />}>
             <OverlayCenter>
               <FocusTrap
@@ -142,7 +150,7 @@ export const ImageContent = as<'div', ImageContentProps>(
                 }}
               >
                 {renderViewer({
-                  src: srcState.data,
+                  src,
                   alt: body,
                   requestClose: () => setViewer(false),
                 })}
@@ -175,12 +183,12 @@ export const ImageContent = as<'div', ImageContentProps>(
               </Button>
             </Box>
           )}
-        {srcState.status === AsyncStatus.Success && !suppressed && (
+        {src && !suppressed && (
           <Box className={classNames(css.AbsoluteContainer, blurred && css.Blur)}>
             {renderImage({
               alt: body,
               title: body,
-              src: srcState.data,
+              src,
               onLoad: handleLoad,
               onError: handleError,
               onClick: () => setViewer(true),
