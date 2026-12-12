@@ -102,8 +102,11 @@ export const getVideoMsgContent = async (
     filename: file.name,
     body: file.name,
     [MATRIX_SPOILER_PROPERTY_NAME]: metadata.markedAsSpoiler,
+    // A video this browser can't open still goes out as a video, for clients that can play it.
+    info: videoEl ? getVideoInfo(videoEl, file) : { mimetype: file.type, size: file.size },
   };
-  if (videoEl) {
+  // Only a picture this browser decodes has a frame to draw the thumbnail from.
+  if (videoEl && videoEl.videoWidth > 0) {
     const [thumbError, thumbContent] = await to(
       generateThumbnailContent(
         mx,
@@ -116,10 +119,7 @@ export const getVideoMsgContent = async (
       thumbContent.thumbnail_info[MATRIX_BLUR_HASH_PROPERTY_NAME] = encodeBlurHash(videoEl);
     }
     if (thumbError) console.warn(thumbError);
-    content.info = {
-      ...getVideoInfo(videoEl, file),
-      ...thumbContent,
-    };
+    content.info = { ...content.info, ...thumbContent };
   }
   // The thumbnail and blur hash were drawn from the element, which streams from the URL.
   URL.revokeObjectURL(videoUrl);

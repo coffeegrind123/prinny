@@ -1,5 +1,17 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, Icon, Icons, Spinner, Text, Tooltip, TooltipProvider, as } from 'folds';
+import { ReactNode, SyntheticEvent, useEffect, useRef, useState } from 'react';
+import {
+  Badge,
+  Box,
+  Button,
+  Chip,
+  Icon,
+  Icons,
+  Spinner,
+  Text,
+  Tooltip,
+  TooltipProvider,
+  as,
+} from 'folds';
 import classNames from 'classnames';
 import { BlurhashCanvas } from '../../BlurhashCanvas';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
@@ -16,6 +28,7 @@ import { validBlurHash } from '../../../utils/blurHash';
 import { Video } from '../../media';
 import { isMediaRevealed, revealMedia } from '../../../utils/mediaConsent';
 import { AttachmentLoadError } from './AttachmentLoadError';
+import { useMediaDownload } from '../../../hooks/useMediaDownload';
 
 type VideoContentProps = {
   body: string;
@@ -107,6 +120,25 @@ export const VideoContent = as<'div', VideoContentProps>(
     // a looping GIF has no play button of its own, so without this it sits
     // there as a dead still frame with no way to start it.
     const [playbackRefused, setPlaybackRefused] = useState(false);
+    // A video's MIME type names only the container (video/mp4), not the codecs, so whether this
+    // browser can play it shows only once it tries: a picture it can't decode (H.265 without a
+    // decoder for it, as on Linux) loads as sound over a blank frame, with no size, or a local
+    // blob fails as an unsupported source. The file is offered instead.
+    const [unplayable, setUnplayable] = useState(false);
+    const { download, downloading } = useMediaDownload(filename ?? body, url, mimeType, encInfo);
+
+    const handleLoadedMetadata = (event: SyntheticEvent<HTMLVideoElement>) => {
+      if (event.currentTarget.videoWidth === 0) setUnplayable(true);
+    };
+    const handleError = (event: SyntheticEvent<HTMLVideoElement>) => {
+      const mediaError = event.currentTarget.error;
+      // Only a blob is known to have arrived: on a URL, a failed request reports the same code.
+      if (needsBlob && mediaError?.code === mediaError?.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+        setUnplayable(true);
+        return;
+      }
+      onSrcError();
+    };
 
     const autoPlay = !!gif && !lowAnimationMode;
 
@@ -181,6 +213,30 @@ export const VideoContent = as<'div', VideoContentProps>(
           <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
             <Spinner variant="Secondary" />
           </Box>
+        ) : unplayable ? (
+          <Box
+            className={css.AbsoluteContainer}
+            direction="Column"
+            alignItems="Center"
+            justifyContent="Center"
+            gap="200"
+            role="alert"
+          >
+            <Badge variant="Secondary" fill="Solid">
+              <Text size="L400">Can&apos;t play this format here</Text>
+            </Badge>
+            <Button
+              variant="Secondary"
+              fill="Solid"
+              radii="300"
+              size="300"
+              onClick={download}
+              disabled={downloading}
+              before={<Icon size="Inherit" src={Icons.Download} />}
+            >
+              <Text size="B300">Download</Text>
+            </Button>
+          </Box>
         ) : (
           <Box className={classNames(css.AbsoluteContainer, blurred && css.Blur)}>
             <Video
@@ -196,7 +252,8 @@ export const VideoContent = as<'div', VideoContentProps>(
               muted={!!gif}
               playsInline
               preload="metadata"
-              onError={onSrcError}
+              onLoadedMetadata={handleLoadedMetadata}
+              onError={handleError}
             />
           </Box>
         )}

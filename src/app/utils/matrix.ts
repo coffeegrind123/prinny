@@ -69,13 +69,23 @@ export const getImageInfo = (img: HTMLImageElement, fileOrBlob: File | Blob): II
   return info;
 };
 
-export const getVideoInfo = (video: HTMLVideoElement, fileOrBlob: File | Blob): IVideoInfo => {
-  const info: IVideoInfo = {};
-  info.duration = Number.isNaN(video.duration) ? undefined : Math.floor(video.duration * 1000);
-  info.w = video.videoWidth;
-  info.h = video.videoHeight;
-  info.mimetype = fileOrBlob.type;
-  info.size = fileOrBlob.size;
+/**
+ * What a loaded video element tells about the video. A recording streamed to a file without an
+ * index has no known duration (Infinity), and a picture this browser can't decode (H.265 where
+ * there is no decoder for it) has no size (0x0); both are left out instead of sent wrong.
+ */
+export const getVideoInfo = (
+  video: Pick<HTMLVideoElement, 'duration' | 'videoWidth' | 'videoHeight'>,
+  fileOrBlob: File | Blob,
+): IVideoInfo => {
+  const info: IVideoInfo = { mimetype: fileOrBlob.type, size: fileOrBlob.size };
+  if (Number.isFinite(video.duration)) {
+    info.duration = Math.floor(video.duration * 1000);
+  }
+  if (video.videoWidth > 0 && video.videoHeight > 0) {
+    info.w = video.videoWidth;
+    info.h = video.videoHeight;
+  }
   return info;
 };
 
