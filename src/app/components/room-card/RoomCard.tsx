@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useRef, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { MatrixError, Room } from 'matrix-js-sdk';
 import {
   Avatar,
@@ -32,6 +32,7 @@ import { useJoinedRoomId } from '../../hooks/useJoinedRoomId';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { getRoomAvatarUrl, getStateEvent } from '../../utils/room';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
+import { useForceUpdate } from '../../hooks/useForceUpdate';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useInviteAvatarsAllowed } from '../../hooks/useMediaPreview';
 import { errorMessage } from '../../utils/errorMessage';
@@ -168,8 +169,12 @@ export const RoomCard = as<'div', RoomCardProps>(
     const useAuthentication = useMediaAuthentication();
     const joinedRoomId = useJoinedRoomId(allRooms, roomIdOrAlias);
     const joinedRoom = mx.getRoom(joinedRoomId);
-    const [topicEvent, setTopicEvent] = useState(() =>
-      joinedRoom ? getStateEvent(joinedRoom, StateEvent.RoomTopic) : undefined,
+    const [topicUpdateCount, forceTopicUpdate] = useForceUpdate();
+    // Read on render: the joined room can appear after the card mounts, with no topic event.
+    const topicEvent = useMemo(
+      () => (joinedRoom ? getStateEvent(joinedRoom, StateEvent.RoomTopic) : undefined),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [joinedRoom, topicUpdateCount],
     );
 
     const fallbackName = getMxIdLocalPart(roomIdOrAlias) ?? roomIdOrAlias;
@@ -201,10 +206,10 @@ export const RoomCard = as<'div', RoomCardProps>(
             event.getRoomId() === joinedRoom.roomId &&
             event.getType() === StateEvent.RoomTopic
           ) {
-            setTopicEvent(getStateEvent(joinedRoom, StateEvent.RoomTopic));
+            forceTopicUpdate();
           }
         },
-        [joinedRoom],
+        [joinedRoom, forceTopicUpdate],
       ),
     );
 

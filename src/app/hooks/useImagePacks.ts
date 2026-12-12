@@ -15,6 +15,7 @@ import {
 import { useMatrixClient } from './useMatrixClient';
 import { useAccountDataCallback } from './useAccountDataCallback';
 import { useStateEventCallback } from './useStateEventCallback';
+import { useForceUpdate } from './useForceUpdate';
 import { useMashupImagePack } from './useMashupImagePack';
 
 export const useUserImagePack = (): ImagePack | undefined => {
@@ -78,7 +79,7 @@ export const useGlobalImagePacks = (): ImagePack[] => {
 
 export const useRoomImagePack = (room: Room, stateKey: string): ImagePack | undefined => {
   const mx = useMatrixClient();
-  const [roomPack, setRoomPack] = useState(() => getRoomImagePack(room, stateKey));
+  const [updateCount, forceUpdate] = useForceUpdate();
 
   useStateEventCallback(
     mx,
@@ -89,38 +90,48 @@ export const useRoomImagePack = (room: Room, stateKey: string): ImagePack | unde
           isRoomPackType(mEvent.getType()) &&
           mEvent.getStateKey() === stateKey
         ) {
-          setRoomPack(getRoomImagePack(room, stateKey));
+          forceUpdate();
         }
       },
-      [room, stateKey],
+      [room, stateKey, forceUpdate],
     ),
   );
 
-  return roomPack;
+  // Derived from the current arguments, not seeded once: a different room or key, or a room that
+  // turned up after mount, is read on the next render.
+  return useMemo(
+    () => getRoomImagePack(room, stateKey),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [room, stateKey, updateCount],
+  );
 };
 
 export const useRoomImagePacks = (room: Room): ImagePack[] => {
   const mx = useMatrixClient();
-  const [roomPacks, setRoomPacks] = useState(() => getRoomImagePacks(room));
+  const [updateCount, forceUpdate] = useForceUpdate();
 
   useStateEventCallback(
     mx,
     useCallback(
       (mEvent) => {
         if (mEvent.getRoomId() === room.roomId && isRoomPackType(mEvent.getType())) {
-          setRoomPacks(getRoomImagePacks(room));
+          forceUpdate();
         }
       },
-      [room],
+      [room, forceUpdate],
     ),
   );
 
-  return roomPacks;
+  return useMemo(
+    () => getRoomImagePacks(room),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [room, updateCount],
+  );
 };
 
 export const useRoomsImagePacks = (rooms: Room[]) => {
   const mx = useMatrixClient();
-  const [roomPacks, setRoomPacks] = useState(() => rooms.flatMap(getRoomImagePacks));
+  const [updateCount, forceUpdate] = useForceUpdate();
 
   useStateEventCallback(
     mx,
@@ -130,14 +141,19 @@ export const useRoomsImagePacks = (rooms: Room[]) => {
           rooms.find((room) => room.roomId === mEvent.getRoomId()) &&
           isRoomPackType(mEvent.getType())
         ) {
-          setRoomPacks(rooms.flatMap(getRoomImagePacks));
+          forceUpdate();
         }
       },
-      [rooms],
+      [rooms, forceUpdate],
     ),
   );
 
-  return roomPacks;
+  // A space joined after load joins `rooms`; its packs must show without a remount.
+  return useMemo(
+    () => rooms.flatMap(getRoomImagePacks),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rooms, updateCount],
+  );
 };
 
 export const useRelevantImagePacks = (usage: ImageUsage, rooms: Room[]): ImagePack[] => {

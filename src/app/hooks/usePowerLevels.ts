@@ -1,10 +1,11 @@
 import { MatrixEvent, Room } from 'matrix-js-sdk';
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 import { produce } from 'immer';
 import { useStateEvent } from './useStateEvent';
 import { StateEvent } from '../../types/matrix/room';
 import { useStateEventCallback } from './useStateEventCallback';
 import { useMatrixClient } from './useMatrixClient';
+import { useForceUpdate } from './useForceUpdate';
 import { getStateEvent } from '../utils/room';
 
 export type PowerLevelActions = 'invite' | 'redact' | 'kick' | 'ban' | 'historical';
@@ -98,7 +99,7 @@ export const useRoomsPowerLevels = (rooms: Room[]): Map<string, IPowerLevels> =>
     return rToPl;
   }, [rooms]);
 
-  const [roomToPowerLevels, setRoomToPowerLevels] = useState(() => getRoomsPowerLevels());
+  const [updateCount, forceUpdate] = useForceUpdate();
 
   useStateEventCallback(
     mx,
@@ -111,14 +112,17 @@ export const useRoomsPowerLevels = (rooms: Room[]): Map<string, IPowerLevels> =>
           event.getStateKey() === '' &&
           rooms.find((r) => r.roomId === roomId)
         ) {
-          setRoomToPowerLevels(getRoomsPowerLevels());
+          forceUpdate();
         }
       },
-      [rooms, getRoomsPowerLevels],
+      [rooms, forceUpdate],
     ),
   );
 
-  return roomToPowerLevels;
+  // Derived from the current `rooms`: a room that joins the list (a space joined or created after
+  // load) has no power level event to trigger a refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(getRoomsPowerLevels, [getRoomsPowerLevels, updateCount]);
 };
 
 export type ReadPowerLevelAPI = {
