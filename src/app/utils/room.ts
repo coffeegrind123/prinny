@@ -285,6 +285,17 @@ export const getRoomMarkedUnread = (room: Room): boolean => {
   return legacy?.unread === true;
 };
 
+/** Whether an m.receipt event carries a receipt (of any type) from `userId`. */
+export const receiptIncludesUser = (mEvent: MatrixEvent, userId: string): boolean =>
+  Object.values(mEvent.getContent()).some(
+    (receiptTypes) =>
+      typeof receiptTypes === 'object' &&
+      receiptTypes !== null &&
+      Object.values(receiptTypes).some(
+        (users) => typeof users === 'object' && users !== null && userId in users,
+      ),
+  );
+
 export const getUnreadInfo = (room: Room): UnreadInfo => {
   const total = room.getUnreadNotificationCount(NotificationCountType.Total);
   const highlight = room.getUnreadNotificationCount(NotificationCountType.Highlight);

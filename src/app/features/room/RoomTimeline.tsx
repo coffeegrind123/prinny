@@ -94,6 +94,7 @@ import {
   redactEventOptimistically,
   roomHaveNotification,
   roomHaveUnread,
+  receiptIncludesUser,
 } from '../../utils/room';
 import { useSetting } from '../../state/hooks/settings';
 import { MessageLayout, settingsAtom } from '../../state/settings';
@@ -124,8 +125,6 @@ import { RenderMessageContent } from '../../components/RenderMessageContent';
 import { Image } from '../../components/media';
 import { ImageViewer } from '../../components/image-viewer';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
-import { useRoomUnread } from '../../state/hooks/unread';
-import { roomToUnreadAtom } from '../../state/room/roomToUnread';
 import { useMentionClickHandler } from '../../hooks/useMentionClickHandler';
 import { useSpoilerClickHandler } from '../../hooks/useSpoilerClickHandler';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
@@ -784,7 +783,6 @@ export function RoomTimeline({
   const [editId, setEditId] = useState<string>();
 
   const roomToParents = useAtomValue(roomToParentsAtom);
-  const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
   const { navigateRoom } = useRoomNavigate();
   const mentionClickHandler = useMentionClickHandler(room.roomId);
   const spoilerClickHandler = useSpoilerClickHandler();
@@ -1606,12 +1604,20 @@ export function RoomTimeline({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollToBottomCount]);
 
-  // Remove unreadInfo on mark as read
+  // The unread marker goes when our own read receipt lands, not when the room leaves the unread
+  // list: a muted room is never in that list, so its marker vanished as soon as it was set.
   useEffect(() => {
-    if (!unread) {
-      setUnreadInfo(undefined);
-    }
-  }, [unread]);
+    const handleReceipt: RoomEventHandlerMap[RoomEvent.Receipt] = (receiptEvent) => {
+      const userId = mx.getUserId();
+      if (userId && receiptIncludesUser(receiptEvent, userId)) {
+        setUnreadInfo(undefined);
+      }
+    };
+    room.on(RoomEvent.Receipt, handleReceipt);
+    return () => {
+      room.removeListener(RoomEvent.Receipt, handleReceipt);
+    };
+  }, [mx, room]);
 
   // scroll out of view msg editor in view.
   useEffect(() => {
