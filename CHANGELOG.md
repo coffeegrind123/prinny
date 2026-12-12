@@ -20,6 +20,7 @@ User-facing changes per commit. Most recent at the top.
 - `211e585` Fixed **calls being disabled on homeservers that hand out call tokens themselves** — the call buttons were greyed out there, and the call could not get its token through the app. Also lets such a homeserver keep your call membership alive while you are connected, so a flaky connection no longer drops you from the call. From upstream Cinny.
 - `9996b7e` Fixed **links to newer rooms doing nothing** — a `matrix:` link or deep link to a room created on room version 12 or later (whose id has no `:server` part) was ignored.
 - `b7abf07` Fixed **a room disappearing from every space when one space removed it** — removing a room or subspace from one space also dropped it from the other spaces that still list it, and a removed subspace's rooms lost their place under it. Now only that one space lets go of it. From the meow fork.
+- `4704724` Fixed **links written in quotes** — a link wrapped in quotes, like `"https://example.org/page"`, took the closing quote into the link, so clicking it or its preview opened a page that does not exist. An apostrophe inside a link (`…/Conan_O'Brien`) still belongs to it. From the meow fork.
 
 ## 22.11.2026
 
