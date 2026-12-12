@@ -6,6 +6,7 @@ User-facing changes per commit. Most recent at the top.
 
 - `3b840f8` Fixed **thin images sitting in a tall empty box** — a wide, thin picture (a banner, a one-line screenshot) was framed in a box at least 3rem tall. Once it has loaded, the box is now exactly as tall as the image. From the meow fork.
 - `a7ae20a` Improved **low animation mode** — animated images (GIF, WebP, PNG) now hold still too, showing their first frame and a "GIF" badge, and play while you point at them. Before, only GIFs sent as video were paused. From the meow fork.
+- `5aa2354` Fixed **a link preview staying broken until restart** — if a preview failed once (say, while your homeserver restarted), that link never got a preview again until you restarted Prinny. It now tries again after a short wait. Broken avatars and images are also no longer re-requested every time they scroll back into view, and an avatar that changes shows the new picture instead of staying on the fallback. From the meow fork.
 
 ## 12.12.2026
 
