@@ -53,6 +53,7 @@ User-facing changes per commit. Most recent at the top.
 - `e28a06d` Fixed **a broken dialog taking the whole app down** — if a profile card, room or space settings, Create Room, the quick switcher or another app-wide dialog hit an error, the whole app went blank and any call you were in ended. The dialog now just closes. From the meow fork.
 - `47f6c1d` Fixed **a profile card that could fail to open** — a card with no buttons in it (your own, in some rooms) raised an error instead of opening. From the meow fork.
 - `8a32d57` Fixed **long formatted text crashing a profile or the composer** — text with thousands of formatting marks (code spans, headings, list items), whether a long paste or someone's profile biography, overflowed the formatter and failed to show. It is now handled in one pass, and very long multi-block messages also format much faster. From the meow fork.
+- `14e5d39` Fixed **memory growing while scrolling through encrypted media** — every decrypted image, thumbnail, PDF and download stayed in memory until you closed Prinny. They are now released once nothing shows them. Also, a file with a name such as `x.constructor` no longer breaks the message it is in. From the meow fork.
 
 ## 22.11.2026
 
