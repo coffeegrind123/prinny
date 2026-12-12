@@ -7,6 +7,7 @@ import {
   EventTimeline,
   MatrixClient,
   MatrixError,
+  getHttpUriForMxc,
   MatrixEvent,
   Room,
   RoomMember,
@@ -388,16 +389,34 @@ export const mxcUrlToHttp = (
   resizeMethod?: string,
   allowDirectLinks?: boolean,
   allowRedirects?: boolean,
-): string | null =>
-  mx.mxcUrlToHttp(
-    mxcUrl,
-    width,
-    height,
-    resizeMethod,
-    allowDirectLinks,
-    allowRedirects,
-    useAuthentication,
+  animated?: boolean,
+): string | null => {
+  if (animated === undefined) {
+    return mx.mxcUrlToHttp(
+      mxcUrl,
+      width,
+      height,
+      resizeMethod,
+      allowDirectLinks,
+      allowRedirects,
+      useAuthentication,
+    );
+  }
+  // The client method cannot pass `animated`; without it servers thumbnail only the first frame.
+  return (
+    getHttpUriForMxc(
+      mx.baseUrl,
+      mxcUrl,
+      width,
+      height,
+      resizeMethod,
+      allowDirectLinks,
+      allowRedirects,
+      useAuthentication,
+      animated,
+    ) || null
   );
+};
 
 export const downloadMedia = async (src: string): Promise<Blob> => {
   // Authenticated twice over, deliberately. The service worker rewrites media

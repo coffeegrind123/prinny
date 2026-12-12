@@ -22,9 +22,8 @@ export function RenderBody({
   htmlReactParserOptions,
   linkifyOpts,
 }: RenderBodyProps) {
-  if (body === '') <MessageEmptyContent />;
+  if (body === '' && !customBody) return <MessageEmptyContent />;
   if (customBody) {
-    if (customBody === '') <MessageEmptyContent />;
     return parse(
       sanitizeCustomHtml(unwrapOptOutUrlsHtml(stripUnsafeTextChars(customBody))),
       htmlReactParserOptions,

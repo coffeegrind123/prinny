@@ -6,6 +6,9 @@ import { getHexcodeForEmoji, getShortcodeFor } from '../../plugins/emoji';
 import { getMemberDisplayName } from '../../utils/room';
 import { eventWithShortcode, getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 
+// The key is chosen by whoever reacted: show a small thumbnail, never the original.
+const REACTION_THUMBNAIL_PX = 64;
+
 export const Reaction = as<
   'button',
   {
@@ -28,7 +31,19 @@ export const Reaction = as<
       {reaction.startsWith('mxc://') ? (
         <img
           className={css.ReactionImg}
-          src={mxcUrlToHttp(mx, reaction, useAuthentication) ?? reaction}
+          src={
+            mxcUrlToHttp(
+              mx,
+              reaction,
+              useAuthentication,
+              REACTION_THUMBNAIL_PX,
+              REACTION_THUMBNAIL_PX,
+              'scale',
+              undefined,
+              undefined,
+              true,
+            ) ?? reaction
+          }
           alt={reaction}
         />
       ) : (

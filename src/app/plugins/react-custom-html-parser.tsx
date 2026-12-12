@@ -482,6 +482,9 @@ export function CodeBlock({
   );
 }
 
+// The longest side of the thumbnail an inline image (not a custom emoji) is shown at.
+const INLINE_IMAGE_THUMBNAIL_PX = 600;
+
 export const getReactCustomHtmlParser = (
   mx: MatrixClient,
   roomId: string | undefined,
@@ -715,7 +718,24 @@ export const getReactCustomHtmlParser = (
         }
 
         if (name === 'img') {
-          const htmlSrc = mxcUrlToHttp(mx, attribs.src, params.useAuthentication);
+          // Custom emoji are shown as sent (the server's thumbnailer breaks the transparency of
+          // some); other mxc images get a bounded, animated thumbnail, since a stranger chose the
+          // original and it can be any size.
+          const emoticon = 'data-mx-emoticon' in props;
+          const htmlSrc =
+            emoticon || !attribs.src.startsWith('mxc://')
+              ? mxcUrlToHttp(mx, attribs.src, params.useAuthentication)
+              : mxcUrlToHttp(
+                  mx,
+                  attribs.src,
+                  params.useAuthentication,
+                  INLINE_IMAGE_THUMBNAIL_PX,
+                  INLINE_IMAGE_THUMBNAIL_PX,
+                  'scale',
+                  undefined,
+                  undefined,
+                  true,
+                );
           if (htmlSrc && attribs.src.startsWith('mxc://') === false) {
             return (
               <a href={htmlSrc} target="_blank" rel="noreferrer noopener">
@@ -725,7 +745,7 @@ export const getReactCustomHtmlParser = (
           }
           const previewsOff = htmlSrc && params.mediaPreviews === false;
           const label = String(props.alt || props.title || 'image');
-          if (previewsOff && 'data-mx-emoticon' in props) {
+          if (previewsOff && emoticon) {
             return <span title={label}>{label}</span>;
           }
           if (previewsOff) {
@@ -737,7 +757,7 @@ export const getReactCustomHtmlParser = (
               />
             );
           }
-          if (htmlSrc && 'data-mx-emoticon' in props) {
+          if (htmlSrc && emoticon) {
             return (
               <EmoticonTooltip shortcode={String(props.title || props.alt || '')}>
                 <img {...props} title={undefined} className={css.EmoticonImg} src={htmlSrc} />
