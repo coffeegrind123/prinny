@@ -121,6 +121,33 @@ describe('identity key file', () => {
     expect(crypto.calls).toEqual([]);
   });
 
+  it('takes a bundle with a backup key, and refuses one whose backup part is malformed', async () => {
+    const { mx, crypto } = await fakeClient(10);
+    const backup = {
+      algorithm: 'm.megolm_backup.v1.curve25519-aes-sha2',
+      key: 'k',
+      backup_version: '3',
+    };
+    await m.importIdentityKeyFile(
+      mx,
+      crypto,
+      await fileFrom({ ...bundleFor(10), backup }),
+      PASSWORD,
+    );
+    expect(crypto.calls).toEqual(['import', 'sign:DEV']);
+
+    const broken = await fakeClient(10);
+    await expect(
+      m.importIdentityKeyFile(
+        broken.mx,
+        broken.crypto,
+        await fileFrom({ ...bundleFor(10), backup: { algorithm: 'x', key: 42 } }),
+        PASSWORD,
+      ),
+    ).rejects.toThrow();
+    expect(broken.crypto.calls).toEqual([]);
+  });
+
   it('will not export keys this device holds that are not the published identity', async () => {
     const { mx } = await fakeClient(10);
     const { crypto } = await fakeClient(50);

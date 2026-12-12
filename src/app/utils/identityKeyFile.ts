@@ -15,8 +15,9 @@ import { decryptMegolmKeyFile, encryptMegolmKeyFile } from '../../util/cryptE2ER
  */
 export const IDENTITY_FILE_TYPE = 'app.prinny.identity_keys';
 
-type CrossSigningSeeds = { master_key: string; self_signing_key: string; user_signing_key: string };
-type SecretsBundle = { cross_signing: CrossSigningSeeds; backup?: unknown };
+/** The SDK's secrets bundle, as `exportSecretsBundle` makes it and `importSecretsBundle` takes it. */
+type SecretsBundle = Parameters<NonNullable<CryptoApi['importSecretsBundle']>>[0];
+type CrossSigningSeeds = SecretsBundle['cross_signing'];
 
 type IdentityFile = {
   type: typeof IDENTITY_FILE_TYPE;
@@ -30,11 +31,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isBundle = (value: unknown): value is SecretsBundle => {
   if (!isRecord(value) || !isRecord(value.cross_signing)) return false;
-  const keys = value.cross_signing;
+  const { cross_signing: keys, backup } = value;
   return (
     typeof keys.master_key === 'string' &&
     typeof keys.self_signing_key === 'string' &&
-    typeof keys.user_signing_key === 'string'
+    typeof keys.user_signing_key === 'string' &&
+    // The message backup key is there when the exporting device had it; the SDK checks nothing.
+    (backup === undefined ||
+      (isRecord(backup) &&
+        typeof backup.algorithm === 'string' &&
+        typeof backup.key === 'string' &&
+        typeof backup.backup_version === 'string'))
   );
 };
 
@@ -185,7 +192,7 @@ export const importIdentityKeyFile = async (
   }
 
   await assertPublishedIdentity(mx, bundle.cross_signing);
-  await crypto.importSecretsBundle(bundle as never);
+  await crypto.importSecretsBundle(bundle);
   // The bundle installs the identity but does not sign this device.
   await crypto.crossSignDevice(deviceId);
 };
