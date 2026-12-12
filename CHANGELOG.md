@@ -47,6 +47,7 @@ User-facing changes per commit. Most recent at the top.
 - `36bf19f` Fixed **Turn on backup deleting your existing key backup** — when Prinny could not reach the server to look for your backup, Settings said there was none and offered Turn on backup, which replaced the real one and lost your older messages. Prinny now asks the server directly, says when it could not check (with a Check again button), and only creates a backup once the server confirms there is none. From the meow fork.
 - `a834707` Fixed **a cancelled encryption reset losing your recovery key** — resetting your encryption identity replaced your recovery first and asked for your password second, so cancelling or mistyping the password left your old recovery key useless and the new one never shown. The password step now comes first, and cancelling it keeps your old recovery key working. The reset dialog also keeps its Close button until the reset actually runs. From the meow fork.
 - `4a2ae1b` Fixed **the new recovery key never showing after a reset at sign-in** — resetting your encryption identity from the sign-in verification screen closed the screen as soon as this device counted as verified, before your new recovery key was shown, so it was lost. The reset now stays open until you close it. From the meow fork.
+- `669056e` Improved **importing an identity key file** — a file whose message-backup part is damaged is now refused before anything is imported, instead of being handed to the encryption library unchecked. From the meow fork.
 
 ## 22.11.2026
 
