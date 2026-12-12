@@ -16,10 +16,6 @@ export const usePan = (active: boolean) => {
     active ? 'grab' : 'initial',
   );
 
-  useEffect(() => {
-    setCursor(active ? 'grab' : 'initial');
-  }, [active]);
-
   // Detaches the drag in progress, if any.
   const stopDragRef = useRef<(() => void) | undefined>(undefined);
 
@@ -71,8 +67,14 @@ export const usePan = (active: boolean) => {
   // A viewer closed mid-drag must not leave document listeners behind.
   useEffect(() => () => stopDragRef.current?.(), []);
 
+  // Not pannable any more (zoomed out): end a drag still running, so its listeners stop moving the
+  // image. The cursor is set after, since ending a drag sets it back to 'grab'.
   useEffect(() => {
-    if (!active) setPan(INITIAL_PAN);
+    if (!active) {
+      stopDragRef.current?.();
+      setPan(INITIAL_PAN);
+    }
+    setCursor(active ? 'grab' : 'initial');
   }, [active]);
 
   return {
