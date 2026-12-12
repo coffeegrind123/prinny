@@ -70,6 +70,9 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
         <FocusTrap
           focusTrapOptions={{
             initialFocus: false,
+            // A card can have no control at all (your own, in some rooms); focus-trap throws
+            // without something to fall back to.
+            fallbackFocus: '[data-user-room-profile]',
             onDeactivate: close,
             clickOutsideDeactivates: true,
             // Escape in the note editor discards the edit; it must not close the card.
@@ -77,7 +80,7 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
               isProfileNoteEditor(evt.target) ? false : stopPropagation(evt),
           }}
         >
-          <Menu style={{ width: toRem(340) }}>
+          <Menu data-user-room-profile tabIndex={-1} style={{ width: toRem(340) }}>
             <SpaceProvider value={space ?? null}>
               <RoomProvider value={room}>
                 <UserRoomProfile userId={userId} />
