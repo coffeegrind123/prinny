@@ -49,6 +49,7 @@ User-facing changes per commit. Most recent at the top.
 - `4a2ae1b` Fixed **the new recovery key never showing after a reset at sign-in** — resetting your encryption identity from the sign-in verification screen closed the screen as soon as this device counted as verified, before your new recovery key was shown, so it was lost. The reset now stays open until you close it. From the meow fork.
 - `669056e` Improved **importing an identity key file** — a file whose message-backup part is damaged is now refused before anything is imported, instead of being handed to the encryption library unchecked. From the meow fork.
 - `9660b52` Fixed **new messages stopping until a reload** — if one particular server check failed while Prinny was starting (a dropped connection or a busy server), syncing stopped for good and no new messages arrived until you reloaded. Prinny now waits and tries again. From the meow fork.
+- `2d2aa10` Fixed **one malformed message crashing a room** — a reply to an unusual event, a broken list of pinned messages, or an odd ban, kick or knock reason could crash the room, or the whole app, for everyone in it. Such content is now checked first, a message that still fails to draw shows as a failed message on its own, and a room that cannot be shown leaves the rest of Prinny working. From the meow fork.
 
 ## 22.11.2026
 
