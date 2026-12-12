@@ -1,5 +1,7 @@
 import { PointerEventHandler, ReactNode, useCallback, useRef, useState } from 'react';
 import { Box, color, config, toRem } from 'folds';
+import { useAtomValue } from 'jotai';
+import { callFullscreenAtom } from '../../state/callEmbed';
 
 const STORAGE_KEY = 'prinny.dmCallPaneHeight';
 const MIN_CALL_HEIGHT = 200;
@@ -22,6 +24,8 @@ type DmCallSplitProps = {
 
 /** DM layout: call on top, chat below, draggable divider between them. */
 export function DmCallSplit({ call, chat }: DmCallSplitProps) {
+  // In call fullscreen only the call is left on screen, here as everywhere else in the layout.
+  const callOnly = useAtomValue(callFullscreenAtom);
   const containerRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(loadHeight);
   const [dragging, setDragging] = useState(false);
@@ -57,8 +61,13 @@ export function DmCallSplit({ call, chat }: DmCallSplitProps) {
       <Box
         shrink="No"
         direction="Column"
-        // Measured from clientY, so CSS pixels rather than toRem's design pixels.
-        style={{ height: `${height}px`, maxHeight: `calc(100% - ${MIN_CHAT_HEIGHT}px)` }}
+        // Measured from clientY, so CSS pixels rather than toRem's design pixels. In call fullscreen
+        // the call takes the whole height.
+        style={
+          callOnly
+            ? { flexGrow: 1, minHeight: 0 }
+            : { height: `${height}px`, maxHeight: `calc(100% - ${MIN_CHAT_HEIGHT}px)` }
+        }
       >
         <Box grow="Yes" style={{ minHeight: 0 }}>
           {call}
@@ -67,6 +76,7 @@ export function DmCallSplit({ call, chat }: DmCallSplitProps) {
       {/* Pointer capture keeps the drag on the divider even where it crosses
           the call iframe, which floats above the call pane. */}
       <div
+        hidden={callOnly}
         role="separator"
         aria-orientation="horizontal"
         aria-label="Resize call"
@@ -87,7 +97,12 @@ export function DmCallSplit({ call, chat }: DmCallSplitProps) {
       />
       {/* Positioned so the chat's mobile thread and search overlays cover the
           chat pane, as they cover the room column outside a call. */}
-      <Box grow="Yes" direction="Column" style={{ minHeight: 0, position: 'relative' }}>
+      {/* Hidden in call fullscreen but kept mounted, so the chat keeps its place. */}
+      <Box
+        grow="Yes"
+        direction="Column"
+        style={{ minHeight: 0, position: 'relative', display: callOnly ? 'none' : undefined }}
+      >
         {chat}
       </Box>
     </Box>

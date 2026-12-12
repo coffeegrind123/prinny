@@ -1,4 +1,4 @@
-import { MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react';
+import { MouseEventHandler, useCallback, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -17,7 +17,7 @@ import {
   TooltipProvider,
 } from 'folds';
 import { FocusTrap } from 'focus-trap-react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { SequenceCard } from '../../components/sequence-card';
 import * as css from './styles.css';
 import {
@@ -35,7 +35,8 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useKeybind } from '../../hooks/useKeybind';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
-import { callFullscreenAtom, callIdleAtom } from '../../state/callEmbed';
+import { callIdleAtom } from '../../state/callEmbed';
+import { useCallFullscreen } from './useCallFullscreen';
 import { InviteUserPrompt } from '../../components/invite-user-prompt';
 
 type CallControlsProps = {
@@ -247,26 +248,9 @@ function ClassicCallControls({ callEmbed }: CallControlsProps) {
 function RedesignedCallControls({ callEmbed }: CallControlsProps) {
   const idle = useAtomValue(callIdleAtom);
   const [invitePrompt, setInvitePrompt] = useState(false);
-  const [fullscreen, setFullscreen] = useAtom(callFullscreenAtom);
-
-  useEffect(() => {
-    const onChange = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', onChange);
-      setFullscreen(false);
-    };
-  }, [setFullscreen]);
-
   // Fullscreens the app window and hides the app chrome (see ClientLayout /
   // PageRoot), so only the call view is left.
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-      return;
-    }
-    document.documentElement.requestFullscreen();
-  };
+  const [fullscreen, toggleFullscreen] = useCallFullscreen();
 
   const { microphone, video, sound, screenshare, spotlight } = useCallControlState(
     callEmbed.control,
