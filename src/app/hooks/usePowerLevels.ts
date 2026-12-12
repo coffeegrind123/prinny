@@ -121,7 +121,6 @@ export const useRoomsPowerLevels = (rooms: Room[]): Map<string, IPowerLevels> =>
 
   // Derived from the current `rooms`: a room that joins the list (a space joined or created after
   // load) has no power level event to trigger a refresh.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(getRoomsPowerLevels, [getRoomsPowerLevels, updateCount]);
 };
 
