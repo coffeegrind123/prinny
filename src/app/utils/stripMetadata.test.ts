@@ -275,8 +275,20 @@ describe('stripMetadataBytes: WebP', () => {
 });
 
 describe('stripMetadata', () => {
-  it('reads only the first bytes of a file that is not an image', async () => {
-    const file = new File([new Uint8Array(1 << 20)], 'video.mp4', { type: 'video/mp4' });
+  it.each([
+    ['zeros', new Uint8Array(1 << 20)],
+    [
+      'an MP4, whose ftyp box HEIF shares',
+      (() => {
+        const mp4 = new Uint8Array(1 << 20);
+        // ftyp, size 32: major brand isom, minor 512, compatible isom iso2 avc1 mp41
+        mp4.set([0, 0, 0, 32, ...[...'ftypisom'].map((c) => c.charCodeAt(0))]);
+        mp4.set([0, 0, 2, 0, ...[...'isomiso2avc1mp41'].map((c) => c.charCodeAt(0))], 12);
+        return mp4;
+      })(),
+    ],
+  ])('reads only the first bytes of a file that is not an image: %s', async (_name, content) => {
+    const file = new File([content], 'video.mp4', { type: 'video/mp4' });
     let read = 0;
     const realSlice = file.slice.bind(file);
     file.slice = (...args: Parameters<Blob['slice']>) => {
@@ -292,7 +304,8 @@ describe('stripMetadata', () => {
     };
     expect(await stripMetadata(file)).toBe(file);
     expect(wholeRead).toBe(false);
-    expect(read).toBeLessThanOrEqual(16);
+    // Enough of an ftyp box to tell HEIF from video by its brands.
+    expect(read).toBeLessThanOrEqual(64);
   });
 
   it('returns other files untouched', async () => {

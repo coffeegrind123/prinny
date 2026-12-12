@@ -13,8 +13,13 @@
  * end-of-image marker is dropped (MPF secondary images, Ultra HDR gain maps
  * and motion-photo video, each of which can carry its own EXIF), the
  * orientation block goes after JFIF rather than before it, PNG stops at IEND
- * and keeps its orientation too, and WebP is handled.
+ * and keeps its orientation too, and WebP is handled. HEIC and AVIF from
+ * largelanguagemeowing/cinny 33073dbe.
  */
+import { heifMetadata, isHeif } from './heif';
+
+// The 4-character type a retyped HEIF metadata item or box gets: "free".
+const FREE_TYPE = [0x66, 0x72, 0x65, 0x65];
 
 const JPEG_SOI = 0xd8;
 const JPEG_EOI = 0xd9;
@@ -281,13 +286,38 @@ const stripWebp = (bytes: Uint8Array): Uint8Array<ArrayBuffer> | undefined => {
   return concat([header, ...chunks]);
 };
 
+/**
+ * HEIC and AVIF hold EXIF and XMP as items of the `meta` box (or an XMP `uuid` box). Each is
+ * retyped `free` and zero-filled in place, so no offset in the file moves and the pixels stay as
+ * they are; orientation lives in the image's own properties (`irot`, `imir`), not in EXIF.
+ */
+const stripHeif = (bytes: Uint8Array): Uint8Array<ArrayBuffer> | undefined => {
+  const found = heifMetadata(bytes);
+  if (!found || (found.items.length === 0 && found.boxes.length === 0)) return undefined;
+  const out = bytes.slice();
+  found.items.forEach((item) => {
+    out.set(FREE_TYPE, item.typeAt);
+    out.fill(0, item.nameStart, item.nameEnd);
+    item.extents.forEach(([start, end]) => out.fill(0, start, end));
+  });
+  found.boxes.forEach(({ start, body, end }) => {
+    out.set(FREE_TYPE, start + 4);
+    out.fill(0, body, end);
+  });
+  return out;
+};
+
 const startsWith = (bytes: Uint8Array, prefix: number[]): boolean =>
   bytes.length >= prefix.length && prefix.every((b, i) => bytes[i] === b);
 
-/** Bytes needed to recognise every handled format. */
-const SNIFF_BYTES = 12;
+/**
+ * Bytes needed to recognise every handled format. HEIF names its brands in an `ftyp` box that
+ * MP4 and MOV videos start with too, so enough of it is read to tell them apart without reading
+ * a whole video.
+ */
+const SNIFF_BYTES = 64;
 
-type Format = 'jpeg' | 'png' | 'webp';
+type Format = 'jpeg' | 'png' | 'webp' | 'heif';
 
 const sniff = (bytes: Uint8Array): Format | undefined => {
   if (startsWith(bytes, [0xff, JPEG_SOI])) return 'jpeg';
@@ -295,6 +325,7 @@ const sniff = (bytes: Uint8Array): Format | undefined => {
   if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') {
     return 'webp';
   }
+  if (isHeif(bytes)) return 'heif';
   return undefined;
 };
 
@@ -307,6 +338,8 @@ export const stripMetadataBytes = (bytes: Uint8Array): Uint8Array<ArrayBuffer> |
       return stripPng(bytes);
     case 'webp':
       return stripWebp(bytes);
+    case 'heif':
+      return stripHeif(bytes);
     default:
       return undefined;
   }
@@ -317,7 +350,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
 
 /**
  * The file without metadata. The original comes back unchanged when it is not
- * a JPEG, PNG or WebP, does not parse, or had nothing to remove.
+ * a JPEG, PNG, WebP, HEIC or AVIF, does not parse, or had nothing to remove.
  */
 export const stripMetadata = async (file: File): Promise<File> => {
   try {
