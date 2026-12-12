@@ -28,6 +28,7 @@ User-facing changes per commit. Most recent at the top.
 - `eabd378` Fixed **the `#` room suggestions reordering the room list** — the suggestions sorted the app's shared list of rooms in place on every keystroke, which could reorder other room lists. From the meow fork.
 - `741b5e6` Fixed **`@room` not pinging everyone in older clients** — the message's plain text had the room's address where `@room` was, so clients that read the plain text showed an address and notified no one. From the meow fork.
 - `999dadf` Fixed **empty folders in the space sidebar** — a folder whose spaces you had all left stayed in the sidebar with nothing in it. From the meow fork.
+- `3e9bc70` Fixed **Reset notifications running twice** — the Reset button stayed clickable while the reset ran, so a second click started another one; a failed reset now also only shows its message instead of raising an error in the background. From the meow fork.
 
 ## 22.11.2026
 
