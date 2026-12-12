@@ -1122,6 +1122,7 @@ function DateAndTime() {
 function Editor() {
   const [enterForNewline, setEnterForNewline] = useSetting(settingsAtom, 'enterForNewline');
   const [scrollOnSend, setScrollOnSend] = useSetting(settingsAtom, 'scrollOnSend');
+  const [longPasteAsFile, setLongPasteAsFile] = useSetting(settingsAtom, 'longPasteAsFile');
   const [discordMarkdown, setDiscordMarkdown] = useSetting(settingsAtom, 'discordMarkdown');
   const [disableSpellcheck, setDisableSpellcheck] = useSetting(settingsAtom, 'disableSpellcheck');
   const [isMarkdown, setIsMarkdown] = useSetting(settingsAtom, 'isMarkdown');
@@ -1177,6 +1178,13 @@ function Editor() {
           title="Scroll to Bottom on Send"
           description="When you send a message while scrolled up, jump back down to the live timeline so your message comes into view."
           after={<Switch variant="Primary" value={scrollOnSend} onChange={setScrollOnSend} />}
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Send Long Pastes as a File"
+          description="Pasting more than 4,000 characters attaches the text as message.txt instead of putting it in the message box."
+          after={<Switch variant="Primary" value={longPasteAsFile} onChange={setLongPasteAsFile} />}
         />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">

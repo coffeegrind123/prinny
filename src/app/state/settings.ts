@@ -86,6 +86,8 @@ export interface Settings {
   replyOnDoubleClick: boolean;
   /** The reaction picker stays open after a reaction, for adding several. Off by default. */
   keepReactionPickerOpen: boolean;
+  /** Pasted text over 4000 characters is attached as message.txt. Off by default. */
+  longPasteAsFile: boolean;
   scrollOnSend: boolean;
   defaultInboxTab: InboxTabId;
   messageLayout: MessageLayout;
@@ -359,6 +361,7 @@ const defaultSettings: Settings = {
   // On by default: this is the behaviour the client already had.
   replyOnDoubleClick: true,
   keepReactionPickerOpen: false,
+  longPasteAsFile: false,
   scrollOnSend: true,
   defaultInboxTab: 'all',
   messageLayout: 0,
