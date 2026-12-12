@@ -28,6 +28,7 @@ User-facing changes per commit. Most recent at the top.
 - `92bb37b` Fixed **an accepted DM invite opening in the wrong place** — accepting a direct message invite from the inbox opened the chat under Home or Rooms instead of Direct Messages. From the meow fork.
 - `e35a57b` Fixed **direct messages not moving up when you write in them elsewhere** — a chat you replied to from another device, or a muted chat that got a message, stayed where it was in the Direct Messages list. From the meow fork.
 - `8faaac4` Fixed **Tab inserting a suggestion twice** — picking a mention, emoji or room with the arrow keys and pressing Tab could insert it twice. From the meow fork.
+- `f1cbb8f` Fixed **editing a message changing its formatting** — a line starting with `#`, `>` or `-` that was plain text could turn into a heading, quote or list when you edited the message, escaped characters could lose their backslash, and *italic text with **bold** inside it* broke apart. From the meow fork.
 
 ## 12.12.2026
 
