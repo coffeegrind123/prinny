@@ -19,6 +19,7 @@ User-facing changes per commit. Most recent at the top.
 - `57cd0df` Improved **screen reader support** — the members, pinned messages, more options and back buttons at the top of a room are now announced by name, and so is someone's presence badge, which screen readers used to skip. From the meow fork.
 - `db4022b` Improved **screen reader support in calls** — the microphone, sound, camera and screen sharing buttons are now announced by what they do (for example "Turn off microphone"). From the meow fork.
 - `408d4cc` Improved **battery use in the background** — the "is typing" dots no longer animate while Prinny is not the focused window, so someone typing no longer keeps your computer redrawing the app. From the meow fork.
+- `2729ca1` Added **a keyboard shortcut for settings** — `Ctrl + ,` (`Cmd + ,` on macOS) opens and closes Settings, like in other apps. It is listed under Keyboard Shortcuts and can be changed there. From the meow fork.
 
 ## 12.12.2026
 
