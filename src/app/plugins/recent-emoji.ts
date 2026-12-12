@@ -79,16 +79,25 @@ export const getRecentEmojis = (mx: MatrixClient, limit?: number): IEmoji[] =>
       return list;
     }, []);
 
+// The same emoji arrives with and without the presentation selector U+FE0F:
+// other clients differ, and emojibase 18 dropped it from 152 emoji (⌚, 👍) that
+// older builds stored with it. Skin tones stay distinct entries.
+const withoutPresentationSelector = (unicode: string): string => unicode.replace(/\uFE0F/g, '');
+
 export function addRecentEmoji(mx: MatrixClient, unicode: string) {
   const recentEmoji = readRecentEmoji(mx);
 
-  const emojiIndex = recentEmoji.findIndex((entry) => entry.emoji === unicode);
+  const key = withoutPresentationSelector(unicode);
+  const emojiIndex = recentEmoji.findIndex(
+    (entry) => withoutPresentationSelector(entry.emoji) === key,
+  );
   let entry: RecentEmojiEntry;
   if (emojiIndex < 0) {
     entry = { emoji: unicode, total: 1 };
   } else {
+    // Stored under the form just used, so the list converges on current data.
     [entry] = recentEmoji.splice(emojiIndex, 1);
-    entry = { emoji: entry.emoji, total: entry.total + 1 };
+    entry = { emoji: unicode, total: entry.total + 1 };
   }
   recentEmoji.unshift(entry);
   const capped = recentEmoji.slice(0, 100);
