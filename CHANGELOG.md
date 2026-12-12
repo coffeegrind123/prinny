@@ -51,6 +51,7 @@ User-facing changes per commit. Most recent at the top.
 - `9660b52` Fixed **new messages stopping until a reload** — if one particular server check failed while Prinny was starting (a dropped connection or a busy server), syncing stopped for good and no new messages arrived until you reloaded. Prinny now waits and tries again. From the meow fork.
 - `2d2aa10` Fixed **one malformed message crashing a room** — a reply to an unusual event, a broken list of pinned messages, or an odd ban, kick or knock reason could crash the room, or the whole app, for everyone in it. Such content is now checked first, a message that still fails to draw shows as a failed message on its own, and a room that cannot be shown leaves the rest of Prinny working. From the meow fork.
 - `e28a06d` Fixed **a broken dialog taking the whole app down** — if a profile card, room or space settings, Create Room, the quick switcher or another app-wide dialog hit an error, the whole app went blank and any call you were in ended. The dialog now just closes. From the meow fork.
+- `47f6c1d` Fixed **a profile card that could fail to open** — a card with no buttons in it (your own, in some rooms) raised an error instead of opening. From the meow fork.
 
 ## 22.11.2026
 
