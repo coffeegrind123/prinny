@@ -54,6 +54,7 @@ User-facing changes per commit. Most recent at the top.
 - `47f6c1d` Fixed **a profile card that could fail to open** — a card with no buttons in it (your own, in some rooms) raised an error instead of opening. From the meow fork.
 - `8a32d57` Fixed **long formatted text crashing a profile or the composer** — text with thousands of formatting marks (code spans, headings, list items), whether a long paste or someone's profile biography, overflowed the formatter and failed to show. It is now handled in one pass, and very long multi-block messages also format much faster. From the meow fork.
 - `14e5d39` Fixed **memory growing while scrolling through encrypted media** — every decrypted image, thumbnail, PDF and download stayed in memory until you closed Prinny. They are now released once nothing shows them. Also, a file with a name such as `x.constructor` no longer breaks the message it is in. From the meow fork.
+- `087549b` Improved **images inside messages and image reactions** — they now load a small thumbnail instead of the full file, so a message with a huge picture in it, or a reaction made from one, no longer downloads megabytes; animated ones still move. A message can show at most 32 such images, so one message cannot make Prinny fetch hundreds of files. Custom emoji look as before. Also, an empty message now says so instead of showing nothing. From the meow fork.
 
 ## 22.11.2026
 
