@@ -22,6 +22,7 @@ User-facing changes per commit. Most recent at the top.
 - `b7abf07` Fixed **a room disappearing from every space when one space removed it** — removing a room or subspace from one space also dropped it from the other spaces that still list it, and a removed subspace's rooms lost their place under it. Now only that one space lets go of it. From the meow fork.
 - `4704724` Fixed **links written in quotes** — a link wrapped in quotes, like `"https://example.org/page"`, took the closing quote into the link, so clicking it or its preview opened a page that does not exist. An apostrophe inside a link (`…/Conan_O'Brien`) still belongs to it. From the meow fork.
 - `461a8c9` Fixed **your activity showing as "Discord"** — a game that reports only what you are doing (such as "In menu") through Discord rich presence was shown on your profile as playing "Discord". It now shows the text the game sent, or "Unknown application" when it sent none. From the meow fork.
+- `320dbf0` Fixed **a space joined after startup missing its emoji and roles** — its emoji packs, and the power levels that decide what you may do there, only showed up after reopening the view; a room card for a room you joined meanwhile also kept showing no topic. From the meow fork.
 
 ## 22.11.2026
 
