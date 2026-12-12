@@ -46,6 +46,7 @@ User-facing changes per commit. Most recent at the top.
 - `bbb33e4` Added **an option to show your messages on the right** — with the Bubble message layout, Settings → General → Messages → `Your Messages on the Right` puts your own messages on the right side in your accent colour, like most chat apps. Off by default. From upstream Cinny.
 - `5de7d33` Fixed **the "new messages" line missing in muted rooms** — opening a muted room with unread messages showed no marker where they began and no "Jump to unread". From the meow fork.
 - `ddb37dd` Fixed **"Listening to" showing the previous song** — when someone's track changed, their profile often kept showing the old one for several minutes. It now updates within seconds of the new track starting. From the meow fork.
+- `12d7341` Added **highlighting of messages that mention you** — a message that pings you (your name, an @mention, @room or one of your keywords) is now tinted in the timeline like replies to you are, in encrypted rooms too. From the meow fork.
 
 ## 12.12.2026
 
