@@ -39,6 +39,7 @@ User-facing changes per commit. Most recent at the top.
 - `a7bf8aa` Fixed **the PDF viewer showing the wrong page** — paging or zooming quickly could leave an earlier page on screen when it finished drawing last. From the meow fork.
 - `a952acb` Fixed **the image viewer drifting after zooming out mid-drag** — zooming out while dragging a zoomed-in image kept moving it off centre until you let go. From the meow fork.
 - `3b2e418` Fixed **wrong presence names on hover** — someone who set themselves to Away showed as "Busy", and someone offline showed as "Away". They now read Away and Offline, matching the choices in the status menu. From the meow fork.
+- `b8eeb61` Fixed **cleared status messages staying visible** — when someone cleared their status, Prinny kept showing the old one until you reloaded. From the meow fork.
 
 ## 22.11.2026
 
