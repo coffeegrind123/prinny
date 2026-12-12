@@ -15,9 +15,23 @@ export type UserPresence = {
   lastActiveTs?: number;
 };
 
+/**
+ * The user's status message, from their newest presence event. Servers leave `status_msg` out
+ * once it is cleared, and the SDK's `presenceStatusMsg` only ever takes a new non-empty value,
+ * so it kept showing a cleared message.
+ */
+export const getPresenceStatus = (user: User): string | undefined => {
+  const event = user.events.presence;
+  if (!event) {
+    return user.presenceStatusMsg || undefined;
+  }
+  const status = event.getContent().status_msg;
+  return typeof status === 'string' && status !== '' ? status : undefined;
+};
+
 const getUserPresence = (user: User): UserPresence => ({
   presence: user.presence as Presence,
-  status: user.presenceStatusMsg,
+  status: getPresenceStatus(user),
   active: user.currentlyActive,
   lastActiveTs: user.getLastActiveTs(),
 });
