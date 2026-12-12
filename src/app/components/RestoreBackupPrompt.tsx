@@ -27,6 +27,7 @@ import {
 } from '../state/backupRestored';
 import { restoreKeyBackupAndRecord } from '../utils/backupRestore';
 import { errorMessage } from '../utils/errorMessage';
+import { ErrorBoundary } from './ErrorBoundary';
 
 function Prompt({ crypto }: { crypto: CryptoApi }) {
   const mx = useMatrixClient();
@@ -141,5 +142,11 @@ function Prompt({ crypto }: { crypto: CryptoApi }) {
  */
 export function RestoreBackupPrompt() {
   const crypto = useMatrixClient().getCrypto();
-  return crypto ? <Prompt crypto={crypto} /> : null;
+  if (!crypto) return null;
+  // No open state to clear: a prompt that cannot render stays away until the next launch.
+  return (
+    <ErrorBoundary fallback={null}>
+      <Prompt crypto={crypto} />
+    </ErrorBoundary>
+  );
 }

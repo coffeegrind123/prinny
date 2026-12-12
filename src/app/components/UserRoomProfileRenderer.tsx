@@ -8,6 +8,7 @@ import { useAllJoinedRoomsSet, useGetRoom } from '../hooks/useGetRoom';
 import { stopPropagation } from '../utils/keyboard';
 import { SpaceProvider } from '../hooks/useSpace';
 import { RoomProvider } from '../hooks/useRoom';
+import { DialogBoundary } from './DialogBoundary';
 
 // Tall enough for the card with a collapsed, maximum-length bio.
 const RESERVED_CARD_HEIGHT = 520;
@@ -91,7 +92,12 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
 
 export function UserRoomProfileRenderer() {
   const state = useUserRoomProfileState();
+  const close = useCloseUserRoomProfile();
 
   if (!state) return null;
-  return <UserRoomProfileContextMenu state={state} />;
+  return (
+    <DialogBoundary dismiss={close}>
+      <UserRoomProfileContextMenu state={state} />
+    </DialogBoundary>
+  );
 }

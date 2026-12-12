@@ -24,6 +24,7 @@ import { formatKeyComboSplit } from '../../utils/key-display';
 import { isMacOS } from '../../utils/user-agent';
 import { KeySymbol } from '../../utils/key-symbol';
 import { stopPropagation } from '../../utils/keyboard';
+import { DialogBoundary } from '../../components/DialogBoundary';
 
 function KeyCombo({ keys }: { keys: string[] }) {
   return (
@@ -188,5 +189,9 @@ export function KeyboardShortcutsRenderer() {
   // toggle) cancelled each other out and the modal never showed.
 
   if (!opened) return null;
-  return <KeyboardShortcuts requestClose={close} />;
+  return (
+    <DialogBoundary dismiss={close}>
+      <KeyboardShortcuts requestClose={close} />
+    </DialogBoundary>
+  );
 }

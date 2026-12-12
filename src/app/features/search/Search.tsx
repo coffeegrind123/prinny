@@ -63,6 +63,7 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { KeySymbol } from '../../utils/key-symbol';
 import { isMacOS } from '../../utils/user-agent';
 import { stripOptionalText } from '../../utils/unsafeText';
+import { DialogBoundary } from '../../components/DialogBoundary';
 
 enum SearchRoomType {
   Rooms = '#',
@@ -465,5 +466,11 @@ export function SearchModalRenderer() {
   // so user rebinds apply. A second literal `mod+k` listener here kept the
   // default key alive after a rebind, and answered alongside the registry one.
 
-  return opened && <Search requestClose={() => setOpen(false)} />;
+  return (
+    opened && (
+      <DialogBoundary dismiss={() => setOpen(false)}>
+        <Search requestClose={() => setOpen(false)} />
+      </DialogBoundary>
+    )
+  );
 }

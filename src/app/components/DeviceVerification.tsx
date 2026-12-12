@@ -43,6 +43,7 @@ import {
   ownDeviceKeysLost,
   useOwnDeviceKeysReport,
 } from '../../client/deviceKeysCheck';
+import { DialogBoundary } from './DialogBoundary';
 
 const DialogHeaderStyles: CSSProperties = {
   padding: `0 ${config.space.S200} 0 ${config.space.S400}`,
@@ -443,5 +444,15 @@ export function ReceiveSelfDeviceVerification() {
     return null;
   }
 
-  return <DeviceVerification request={request} onExit={handleExit} />;
+  return (
+    <DialogBoundary
+      dismiss={() => {
+        // The other device must not keep waiting for a dialog that is gone.
+        request.cancel().catch(() => undefined);
+        handleExit();
+      }}
+    >
+      <DeviceVerification request={request} onExit={handleExit} />
+    </DialogBoundary>
+  );
 }

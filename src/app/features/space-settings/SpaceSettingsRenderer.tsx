@@ -5,6 +5,7 @@ import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
 import { SpaceSettingsState } from '../../state/spaceSettings';
 import { RoomProvider } from '../../hooks/useRoom';
 import { SpaceProvider } from '../../hooks/useSpace';
+import { DialogBoundary } from '../../components/DialogBoundary';
 
 type RenderSettingsProps = {
   state: SpaceSettingsState;
@@ -32,7 +33,12 @@ function RenderSettings({ state }: RenderSettingsProps) {
 
 export function SpaceSettingsRenderer() {
   const state = useSpaceSettingsState();
+  const closeDialog = useCloseSpaceSettings();
 
   if (!state) return null;
-  return <RenderSettings state={state} />;
+  return (
+    <DialogBoundary dismiss={closeDialog}>
+      <RenderSettings state={state} />
+    </DialogBoundary>
+  );
 }
