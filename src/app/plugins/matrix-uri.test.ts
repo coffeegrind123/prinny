@@ -55,4 +55,17 @@ describe('matrix: URIs as mentions', () => {
       '$xyz',
     );
   });
+
+  it('accepts room ids without a server part (room version 12)', () => {
+    const id = '!KzKrRFmGzJu-i4hyM2YyeD--yqZcsn40SHAbhblhzHo';
+    expect(parseMatrixUriRoom(`matrix:roomid/${id.slice(1)}?via=example.org`)).toEqual({
+      roomIdOrAlias: id,
+      viaServers: ['example.org'],
+    });
+    expect(parseMatrixUriRoomEvent(`matrix:roomid/${id.slice(1)}/e/xyz`)?.roomIdOrAlias).toBe(id);
+    expect(parseMentionRoomEvent(`https://matrix.to/#/${id}/$xyz`)?.roomIdOrAlias).toBe(id);
+    // Users and aliases still need their server.
+    expect(parseMatrixUriUser('matrix:u/alice')).toBeUndefined();
+    expect(parseMatrixUriRoom('matrix:r/room')).toBeUndefined();
+  });
 });

@@ -29,8 +29,11 @@ const SIGIL_BY_TYPE: Record<string, string> = {
   room: '#',
 };
 
+// Room ids from room version 12 on (MSC4291) are the create event's hash and
+// carry no `:server` part; users and aliases always do.
 const isPlausibleId = (value: string): boolean =>
-  /^[!#@][^\s:]+:[^\s:/]+(?::\d+)?$/.test(value) && value.length <= 255;
+  value.length <= 255 &&
+  (/^[!#@][^\s:]+:[^\s:/]+(?::\d+)?$/.test(value) || /^![^\s:/]+$/.test(value));
 
 const isPlausibleEventId = (value: string): boolean =>
   value.startsWith('$') && value.length > 1 && value.length <= 255 && !/\s/.test(value);
