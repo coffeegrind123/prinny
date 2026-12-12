@@ -500,11 +500,33 @@ export async function sendDesktopNotification(
     browserIcon = (await resolveBrowserIcon(srcIcon)) ?? srcIcon;
   }
   if ('Notification' in window && window.Notification.permission === 'granted') {
-    new window.Notification(outTitle, {
+    showBrowserNotification(outTitle, {
       body: outBody,
       icon: browserIcon,
       silent: true,
     });
+  }
+}
+
+/**
+ * `new Notification()`, or undefined where the browser refuses it.
+ *
+ * Chrome on Android reports the permission as granted yet throws
+ * "TypeError: Illegal constructor" from the constructor: there, page
+ * notifications exist only through a service worker
+ * (https://issues.chromium.org/issues/40415865). Thrown from a React effect,
+ * that unmounted the whole client (upstream ca79e497 and 78a0bf1a).
+ */
+export function showBrowserNotification(
+  title: string,
+  options?: NotificationOptions,
+): Notification | undefined {
+  if (!('Notification' in window)) return undefined;
+  try {
+    return new window.Notification(title, options);
+  } catch (e) {
+    console.warn('[notifications] browser refused a notification:', e);
+    return undefined;
   }
 }
 

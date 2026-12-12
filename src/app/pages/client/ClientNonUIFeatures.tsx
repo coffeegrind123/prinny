@@ -18,6 +18,7 @@ import {
   isTauri,
   primeDesktopNotificationPermission,
   ensureAndroidNotificationPermission,
+  showBrowserNotification,
 } from '../../utils/desktop-notifications';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -210,12 +211,13 @@ function InviteNotifications() {
 
       // Browser fallback with click handler
       if (!('__TAURI__' in window || '__TAURI_INTERNALS__' in window) && 'Notification' in window) {
-        const noti = new window.Notification('Invitation', {
+        const noti = showBrowserNotification('Invitation', {
           icon: LogoSVG,
           badge: LogoSVG,
           body: `You have ${count} new invitation request.`,
           silent: true,
         });
+        if (!noti) return;
         noti.onclick = (event) => {
           // Browsers disagree on whether a click focuses the notification's
           // tab (the spec says it should; many do not), so the app could
@@ -323,7 +325,7 @@ function MessageNotifications() {
 
       // Browser fallback with click handler
       if (!('__TAURI__' in window || '__TAURI_INTERNALS__' in window) && 'Notification' in window) {
-        const noti = new window.Notification(title, {
+        const noti = showBrowserNotification(title, {
           icon: roomAvatar,
           badge: roomAvatar,
           body: notificationBody,
@@ -335,6 +337,7 @@ function MessageNotifications() {
           // which is what a tag is for.
           tag: roomId,
         });
+        if (!noti) return;
         noti.onclick = (event) => {
           // Same focus handling as the invite notification above.
           event.preventDefault();
