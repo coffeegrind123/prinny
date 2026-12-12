@@ -107,6 +107,8 @@ export function RoomMessageResults({
   const { status, data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     enabled: !!term,
     queryKey: ['room-search', room.roomId, encrypted ? 'client' : 'server', term],
+    // A search shows messages sent since the last one with the same term.
+    staleTime: 0,
     // Consume `signal` so query-core aborts the in-flight scan when this query
     // loses its observer — the term changing (new queryKey) or the drawer
     // closing (unmount). Previously the loop ran to completion in the

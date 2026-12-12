@@ -190,6 +190,8 @@ export function MessageSearch({
 
   const { status, data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     enabled: !!msgSearchParams.term,
+    // A search shows messages sent since the last one with the same term.
+    staleTime: 0,
     queryKey: [
       'search',
       msgSearchParams.term,

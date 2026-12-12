@@ -347,6 +347,9 @@ export const useFetchSpaceHierarchyLevel = (
 
   const queryResponse = useInfiniteQuery({
     refetchOnMount: enable,
+    // The lobby shows the space as it is now: nothing invalidates this when a room is added or
+    // removed, so it is asked again on every open rather than kept for the default minute.
+    staleTime: 0,
     queryKey: [roomId, 'hierarchy_level'],
     initialPageParam: undefined,
     queryFn: fetchLevel,
