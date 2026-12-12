@@ -29,6 +29,7 @@ import { watchOwnDeviceKeys } from './deviceKeysCheck';
 import { compactServerAcls } from './compactServerAcl';
 import { disposeSyncStorePersistence, installSyncStorePersistence } from './syncStorePersistence';
 import { ensureCallNotificationRule } from '../app/utils/callNotificationRule';
+import { applyCachedSyncPresence } from '../app/state/ownPresence';
 
 type Session = {
   baseUrl: string;
@@ -342,6 +343,7 @@ export const startClient = async (mx: MatrixClient) => {
     // than erroring.
     unstableMSC4429SyncUserProfileFields: USER_PROFILE_FIELDS,
   });
+  applyCachedSyncPresence(mx);
   installSyncStorePersistence(mx);
 };
 

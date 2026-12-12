@@ -103,6 +103,48 @@ const SYNC_PRESENCE: Record<Presence, SetPresence | undefined> = {
  * the user is online again; so the sync loop is switched to send the same
  * state from now on.
  */
+// The choice lives in account data, which only arrives with the first sync; until then that
+// sync would mark the user online. A copy on this device lets the very first sync carry it.
+const CHOSEN_PRESENCE_CACHE_KEY = 'prinny.chosenPresence';
+
+/** Remembers the effective choice on this device; online (or none) clears it. */
+export const cacheChosenPresence = (presence: Presence | undefined): void => {
+  try {
+    if (!presence || presence === Presence.Online) {
+      localStorage.removeItem(CHOSEN_PRESENCE_CACHE_KEY);
+      return;
+    }
+    localStorage.setItem(CHOSEN_PRESENCE_CACHE_KEY, presence);
+  } catch {
+    // storage unavailable: the account data restore still applies it a moment later
+  }
+};
+
+/** The choice remembered on this device; online when there is none. */
+export const getCachedChosenPresence = (): Presence => {
+  try {
+    const cached = localStorage.getItem(CHOSEN_PRESENCE_CACHE_KEY);
+    if (cached && PRESENCE_VALUES.includes(cached)) {
+      return cached as Presence;
+    }
+  } catch {
+    // storage unavailable
+  }
+  return Presence.Online;
+};
+
+/**
+ * Puts the remembered choice on the sync loop. Called right after `startClient`: the sync is set
+ * up but has not sent its first request yet (it fetches push rules and its filter first), so an
+ * invisible or away device never shows online while it starts.
+ */
+export const applyCachedSyncPresence = (mx: MatrixClient): void => {
+  const presence = SYNC_PRESENCE[getCachedChosenPresence()];
+  if (presence) {
+    mx.setSyncPresence(presence);
+  }
+};
+
 export const applyOwnPresence = (mx: MatrixClient, presence: Presence): Promise<void> => {
   mx.setSyncPresence(SYNC_PRESENCE[presence]);
   return sendPresence(mx, presence);
@@ -238,6 +280,7 @@ export const getChosenPresence = (mx: MatrixClient): Presence =>
  */
 export const saveChosenPresence = async (mx: MatrixClient, presence: Presence): Promise<void> => {
   const content: OwnPresenceContent = { ...getContent(mx), presence };
+  cacheChosenPresence(presence);
   const results = await Promise.allSettled([
     applyOwnPresence(mx, presence),
     mx.setAccountData(AccountDataEvent.PrinnyPresence, content),

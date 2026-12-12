@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { MatrixClient, MatrixError } from 'matrix-js-sdk';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MatrixClient, MatrixError, SetPresence } from 'matrix-js-sdk';
 import {
+  applyCachedSyncPresence,
+  cacheChosenPresence,
+  getCachedChosenPresence,
   publishProfileStatus,
   saveChosenPresence,
   sendPresence,
@@ -146,5 +149,47 @@ describe('sendPresence when rate-limited', () => {
       'offline',
     ]);
     vi.useRealTimers();
+  });
+});
+
+describe('the chosen presence on this device', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('goes with the sync from the start, before account data arrives', () => {
+    cacheChosenPresence(Presence.Offline);
+    const mx = fakeClient({});
+    applyCachedSyncPresence(mx as unknown as MatrixClient);
+    expect(mx.setSyncPresence).toHaveBeenCalledWith(SetPresence.Offline);
+  });
+
+  it('leaves the sync alone when the choice is online or unknown', () => {
+    const mx = fakeClient({});
+    applyCachedSyncPresence(mx as unknown as MatrixClient);
+    cacheChosenPresence(Presence.Online);
+    applyCachedSyncPresence(mx as unknown as MatrixClient);
+    expect(mx.setSyncPresence).not.toHaveBeenCalled();
+    expect(getCachedChosenPresence()).toBe(Presence.Online);
+  });
+
+  it('ignores a cached value that is not a presence', () => {
+    localStorage.setItem('prinny.chosenPresence', 'dancing');
+    expect(getCachedChosenPresence()).toBe(Presence.Online);
+  });
+
+  it('is cached when the user picks one', async () => {
+    const mx = fakeClient({});
+    mx.setPresence.mockResolvedValue({});
+    await saveChosenPresence(mx as unknown as MatrixClient, Presence.Unavailable);
+    expect(getCachedChosenPresence()).toBe(Presence.Unavailable);
   });
 });

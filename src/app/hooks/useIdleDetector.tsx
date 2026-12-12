@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { MatrixClient } from 'matrix-js-sdk';
 import { setReceiptsPaused } from '../state/idle';
-import { applyOwnPresence } from '../state/ownPresence';
+import { applyOwnPresence, getCachedChosenPresence } from '../state/ownPresence';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 import { useMatrixClient } from './useMatrixClient';
@@ -13,19 +12,10 @@ export const IDLE_AFTER_MS = 5 * 60 * 1000;
 const ACTIVITY_THROTTLE_MS = 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'] as const;
 
-// Away is only set over a presence that is plainly "online". An `unavailable`
-// or a server-confirmed `offline` is something the user (or another of their
-// clients) chose, and idling must not overwrite it, or undo it on return.
-const isPlainlyOnline = (mx: MatrixClient): boolean => {
-  const user = mx.getUser(mx.getSafeUserId());
-  if (!user) {
-    return true;
-  }
-  if (user.presence === Presence.Unavailable) {
-    return false;
-  }
-  return !(user.presence === Presence.Offline && user.events.presence);
-};
+// Away is only set while the user's choice is online. Away and Invisible are choices idling must
+// not overwrite, or undo on return. It is the choice, not the server's view: the server reports
+// online while any other of the user's devices is, and offline while the choice is Invisible.
+const choseOnline = (): boolean => getCachedChosenPresence() === Presence.Online;
 
 /**
  * Tracks whether the user is idle from input in this window (there is no
@@ -58,7 +48,7 @@ export function IdleDetector() {
       if (!idleAway) {
         return;
       }
-      if (next && isPlainlyOnline(mx)) {
+      if (next && choseOnline()) {
         ownedAway = true;
         applyOwnPresence(mx, Presence.Unavailable).catch(() => {
           ownedAway = false;

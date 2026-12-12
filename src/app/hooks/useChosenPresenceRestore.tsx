@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { applyOwnPresence, republishProfileStatus, useChosenPresence } from '../state/ownPresence';
+import {
+  applyOwnPresence,
+  cacheChosenPresence,
+  republishProfileStatus,
+  useChosenPresence,
+} from '../state/ownPresence';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 import { useMatrixClient } from './useMatrixClient';
@@ -20,6 +25,11 @@ export function ChosenPresenceRestore() {
   const chosen = useChosenPresence();
   const restored = useRef(false);
   const wasEnabled = useRef(enabled);
+
+  // The device's copy of the effective choice, which the next start applies before the first sync.
+  useEffect(() => {
+    cacheChosenPresence(enabled ? chosen : undefined);
+  }, [enabled, chosen]);
 
   useEffect(() => {
     if (!enabled) {
