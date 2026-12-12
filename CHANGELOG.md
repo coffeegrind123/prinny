@@ -36,6 +36,7 @@ User-facing changes per commit. Most recent at the top.
 - `5be58bc` Fixed **full screen calls** — ending a call while in full screen left the window full screen; a video played full screen from a message was mistaken for a full screen call and hid the rest of the app; and in a DM the chat stayed on screen under a full screen call. From the meow fork.
 - `4cd8d07` Fixed **call buttons overlapping on narrow screens** — on a phone, or with a side panel open, the invite and full screen buttons sat on top of the microphone and camera buttons. They now move next to the end-call button when space is short. From the meow fork.
 - `b5ca8e9` Fixed **an incoming call ringing on after the caller gave up** — when the caller cancels, the ringing and the call prompt now stop (for callers whose app tells the room). The prompt also has a "Stop ringing" button that silences the sound but lets you still answer. From the meow fork.
+- `8c451da` Fixed **bulk actions saying they worked when some items failed** — adding several rooms to a space, forwarding a message to several rooms, declining or reporting all spam invites, and leaving a space with its rooms now tell you when part of it failed, and leaving a space stops if one of its rooms could not be left. From the meow fork.
 
 ## 12.12.2026
 
