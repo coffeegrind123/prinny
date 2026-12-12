@@ -34,6 +34,7 @@ User-facing changes per commit. Most recent at the top.
 - `1b4670e` Fixed **copying after a double-click grabbing two messages** — double-clicking the empty space after a short message and copying put that message and the next one on the clipboard. Only what you actually selected is copied now. From the meow fork.
 - `22ac57b` Fixed **message search skipping direct messages** — search across rooms now includes your DMs, and they can be picked as a filter. Also: a search link to rooms you have since left searches everywhere instead of nowhere, results no longer load out of view while you scroll, and an edited message shows in its edited form. From the meow fork.
 - `5be58bc` Fixed **full screen calls** — ending a call while in full screen left the window full screen; a video played full screen from a message was mistaken for a full screen call and hid the rest of the app; and in a DM the chat stayed on screen under a full screen call. From the meow fork.
+- `4cd8d07` Fixed **call buttons overlapping on narrow screens** — on a phone, or with a side panel open, the invite and full screen buttons sat on top of the microphone and camera buttons. They now move next to the end-call button when space is short. From the meow fork.
 
 ## 12.12.2026
 
