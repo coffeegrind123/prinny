@@ -109,6 +109,7 @@ import { MemberPowerTag, StateEvent } from '../../../../types/matrix/room';
 import { PowerIcon } from '../../../components/power';
 import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
+import { useHighlightForUser } from '../../../hooks/useHighlightForUser';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -1219,6 +1220,7 @@ export const Message = as<'div', MessageProps>(
     const [readReceiptStyle] = useSetting(settingsAtom, 'readReceiptStyle');
     const [replyOnDoubleClick] = useSetting(settingsAtom, 'replyOnDoubleClick');
     const [keepReactionPickerOpen] = useSetting(settingsAtom, 'keepReactionPickerOpen');
+    const mentioned = useHighlightForUser(mx, mEvent);
     const [bubbleOwnRight] = useSetting(settingsAtom, 'bubbleOwnRight');
     const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
     const [dimSendingBodyOnly] = useSetting(settingsAtom, 'dimSendingBodyOnly');
@@ -1544,7 +1546,7 @@ export const Message = as<'div', MessageProps>(
         // has to carry that too or it reads as a grey box on a golden row.
         <div
           className={css.MessageSenderMxId({
-            ground: hover ? 'hover' : repliedToMe ? 'reply' : 'plain',
+            ground: hover ? 'hover' : repliedToMe || mentioned ? 'reply' : 'plain',
           })}
         >
           {/*
@@ -1872,7 +1874,9 @@ export const Message = as<'div', MessageProps>(
       <MessageBase
         className={classNames(css.MessageBase, className, {
           [css.MessageBaseBubbleCollapsed]: messageLayout === MessageLayout.Bubble && collapse,
-          [css.MessageReplyHighlight]: repliedToMe,
+          // A reply to you, or a message your push rules highlight (a mention of you, your name,
+          // a keyword): the same tint.
+          [css.MessageReplyHighlight]: repliedToMe || mentioned,
           [css.MessageSending]: isSending && !dimSendingBodyOnly,
         })}
         tabIndex={0}
