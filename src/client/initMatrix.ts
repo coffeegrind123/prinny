@@ -30,6 +30,7 @@ import { compactServerAcls } from './compactServerAcl';
 import { disposeSyncStorePersistence, installSyncStorePersistence } from './syncStorePersistence';
 import { ensureCallNotificationRule } from '../app/utils/callNotificationRule';
 import { applyCachedSyncPresence } from '../app/state/ownPresence';
+import { retrySyncStartupVersionsCheck } from './syncStartupVersions';
 
 type Session = {
   baseUrl: string;
@@ -334,6 +335,7 @@ export const startClient = async (mx: MatrixClient) => {
   trackClockSkew(mx);
   watchOwnDeviceKeys(mx);
   compactServerAcls(mx);
+  retrySyncStartupVersionsCheck(mx);
   await mx.startClient({
     lazyLoadMembers: true,
     // MSC4133 extended profile fields, delivered through /sync per MSC4429.
