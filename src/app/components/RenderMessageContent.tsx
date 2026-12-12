@@ -73,6 +73,9 @@ type RenderMessageContentProps = {
   /** Why the SDK could not decrypt the event, shown on an `m.bad.encrypted` placeholder. */
   decryptionFailureCode?: DecryptionFailureCode | null;
 };
+
+const MAX_URL_PREVIEWS = 6;
+
 export function RenderMessageContent({
   displayName,
   msgType,
@@ -100,7 +103,10 @@ export function RenderMessageContent({
     setMediaFeedRequest({ roomId, eventId });
   }, [roomId, eventId, setMediaFeedRequest]);
   const renderUrlsPreview = (urls: string[]) => {
-    const filteredUrls = urls.filter((url) => !testMatrixTo(url));
+    // Each card is a homeserver /preview_url request and often a third-party
+    // fetch, so a message pasting dozens of links stops at the first few
+    // (upstream 7ace8789).
+    const filteredUrls = urls.filter((url) => !testMatrixTo(url)).slice(0, MAX_URL_PREVIEWS);
     if (filteredUrls.length === 0) return undefined;
 
     // A direct video link on a trusted host is played in place; everything else
