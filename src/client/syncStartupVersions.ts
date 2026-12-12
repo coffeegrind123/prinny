@@ -25,7 +25,6 @@ export const retrySyncStartupVersionsCheck = (mx: MatrixClient): void => {
   wrapped.add(mx);
   const check = mx.doesServerSupportUnstableFeature.bind(mx);
 
-  // eslint-disable-next-line no-param-reassign
   mx.doesServerSupportUnstableFeature = async (feature: string): Promise<boolean> => {
     if (feature !== MSC4429_STABLE) {
       return check(feature);
