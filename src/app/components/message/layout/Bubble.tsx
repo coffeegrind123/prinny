@@ -5,11 +5,12 @@ import * as css from './layout.css';
 
 type BubbleArrowProps = {
   variant: ContainerColor;
+  side?: 'left' | 'right';
 };
-function BubbleLeftArrow({ variant }: BubbleArrowProps) {
+function BubbleArrow({ variant, side = 'left' }: BubbleArrowProps) {
   return (
     <svg
-      className={css.BubbleLeftArrow}
+      className={side === 'right' ? css.BubbleRightArrow : css.BubbleLeftArrow}
       width="9"
       height="8"
       viewBox="0 0 9 8"
@@ -30,11 +31,13 @@ type BubbleLayoutProps = {
   hideBubble?: boolean;
   before?: ReactNode;
   header?: ReactNode;
+  /** One of your own messages, drawn on the right in the primary colour. */
+  own?: boolean;
 };
 
 export const BubbleLayout = as<'div', BubbleLayoutProps>(
-  ({ hideBubble, before, header, children, ...props }, ref) => (
-    <Box gap="300" {...props} ref={ref}>
+  ({ hideBubble, before, header, own, children, ...props }, ref) => (
+    <Box gap="300" direction={own ? 'RowReverse' : 'Row'} {...props} ref={ref}>
       <Box className={css.BubbleBefore} shrink="No">
         {before}
       </Box>
@@ -45,14 +48,19 @@ export const BubbleLayout = as<'div', BubbleLayoutProps>(
         ) : (
           <Box>
             <Box
-              className={
-                hideBubble
-                  ? undefined
-                  : classNames(css.BubbleContent, before ? css.BubbleContentArrowLeft : undefined)
-              }
+              className={classNames(css.BubbleContent, {
+                [css.BubbleContentOwn]: own,
+                [css.BubbleContentArrowLeft]: before && !own,
+                [css.BubbleContentArrowRight]: before && own,
+              })}
               direction="Column"
             >
-              {before ? <BubbleLeftArrow variant="SurfaceVariant" /> : null}
+              {before ? (
+                <BubbleArrow
+                  variant={own ? 'Primary' : 'SurfaceVariant'}
+                  side={own ? 'right' : 'left'}
+                />
+              ) : null}
               {children}
             </Box>
           </Box>

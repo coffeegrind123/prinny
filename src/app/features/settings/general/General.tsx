@@ -1599,6 +1599,8 @@ function Messages() {
   const [showHiddenEvents, setShowHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
   const [showAllTimestamps, setShowAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
   const [searchOperators, setSearchOperators] = useSetting(settingsAtom, 'searchOperators');
+  const [messageLayout] = useSetting(settingsAtom, 'messageLayout');
+  const [bubbleOwnRight, setBubbleOwnRight] = useSetting(settingsAtom, 'bubbleOwnRight');
   const [keepReactionPickerOpen, setKeepReactionPickerOpen] = useSetting(
     settingsAtom,
     'keepReactionPickerOpen',
@@ -1613,6 +1615,13 @@ function Messages() {
       <Text size="L400">Messages</Text>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile title="Message Layout" after={<SelectMessageLayout />} />
+        {messageLayout === MessageLayout.Bubble && (
+          <SettingTile
+            title="Your Messages on the Right"
+            description="Show your own messages on the right side, in your accent colour."
+            after={<Switch variant="Primary" value={bubbleOwnRight} onChange={setBubbleOwnRight} />}
+          />
+        )}
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile title="Message Spacing" after={<SelectMessageSpacing />} />

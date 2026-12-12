@@ -1219,6 +1219,7 @@ export const Message = as<'div', MessageProps>(
     const [readReceiptStyle] = useSetting(settingsAtom, 'readReceiptStyle');
     const [replyOnDoubleClick] = useSetting(settingsAtom, 'replyOnDoubleClick');
     const [keepReactionPickerOpen] = useSetting(settingsAtom, 'keepReactionPickerOpen');
+    const [bubbleOwnRight] = useSetting(settingsAtom, 'bubbleOwnRight');
     const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
     const [dimSendingBodyOnly] = useSetting(settingsAtom, 'dimSendingBodyOnly');
     const [showAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
@@ -1394,6 +1395,11 @@ export const Message = as<'div', MessageProps>(
 
     const usernameColor = legacyUsernameColor ? colorMXID(senderId) : tagColor;
 
+    // Your own messages on the right in the bubble layout (a setting, off by default). Their header
+    // keeps the time and badges, at the right, and drops your name.
+    const ownBubble =
+      bubbleOwnRight && messageLayout === MessageLayout.Bubble && senderId === mx.getUserId();
+
     const headerJSX = !collapse && (
       <Box
         className={
@@ -1401,11 +1407,11 @@ export const Message = as<'div', MessageProps>(
         }
         gap="300"
         direction={messageLayout === MessageLayout.Compact ? 'RowReverse' : 'Row'}
-        justifyContent="SpaceBetween"
+        justifyContent={ownBubble ? 'End' : 'SpaceBetween'}
         alignItems="Baseline"
         grow="Yes"
       >
-        <Box alignItems="Baseline" gap="200" grow="Yes">
+        <Box alignItems="Baseline" gap="200" grow={ownBubble ? 'No' : 'Yes'}>
           {/*
             Wraps rather than squeezing. The name is shown in full now (see
             `Username` in layout.css.ts), so when the row runs out of width the
@@ -1413,17 +1419,19 @@ export const Message = as<'div', MessageProps>(
             — which is what happened on a phone and on a narrow window.
           */}
           <Box alignItems="Baseline" gap="100" wrap="Wrap">
-            <Username
-              as="button"
-              style={{ color: usernameColor }}
-              data-user-id={senderId}
-              onContextMenu={onUserClick}
-              onClick={onUsernameClick}
-            >
-              <Text as="span" size={messageLayout === MessageLayout.Bubble ? 'T300' : 'T400'}>
-                <UsernameBold>{senderDisplayName}</UsernameBold>
-              </Text>
-            </Username>
+            {!ownBubble && (
+              <Username
+                as="button"
+                style={{ color: usernameColor }}
+                data-user-id={senderId}
+                onContextMenu={onUserClick}
+                onClick={onUsernameClick}
+              >
+                <Text as="span" size={messageLayout === MessageLayout.Bubble ? 'T300' : 'T400'}>
+                  <UsernameBold>{senderDisplayName}</UsernameBold>
+                </Text>
+              </Username>
+            )}
             {profile ? (
               <Badge
                 as="span"
@@ -2206,6 +2214,7 @@ export const Message = as<'div', MessageProps>(
         )}
         {messageLayout === MessageLayout.Bubble && (
           <BubbleLayout
+            own={ownBubble}
             before={avatarJSX || gutterTimeJSX}
             header={headerJSX}
             onContextMenu={handleContextMenu}

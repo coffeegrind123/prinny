@@ -91,6 +91,8 @@ export interface Settings {
   scrollOnSend: boolean;
   defaultInboxTab: InboxTabId;
   messageLayout: MessageLayout;
+  /** In the bubble layout, your own messages sit on the right in the primary colour. */
+  bubbleOwnRight: boolean;
   messageSpacing: MessageSpacing;
   hideMembershipEvents: boolean;
   hideNickAvatarEvents: boolean;
@@ -365,6 +367,7 @@ const defaultSettings: Settings = {
   scrollOnSend: true,
   defaultInboxTab: 'all',
   messageLayout: 0,
+  bubbleOwnRight: false,
   messageSpacing: '400',
   hideMembershipEvents: false,
   hideNickAvatarEvents: true,
