@@ -17,6 +17,7 @@ User-facing changes per commit. Most recent at the top.
 - `fb37cb4` Improved **link previews** — a message with many links shows previews for the first six only, instead of a card for every link. From upstream Cinny.
 - `29c19bf` Improved **the Docker image** — now on nginx 1.31.10 (was 1.31.8), still pinned by digest.
 - `b340008` Improved **calls** — Element Call updated to 0.30.1 (from 0.28.2), keeping our fixes for rejoining after the call server or homeserver drops out. Calls now see and decrypt people whose clients use the new standard call event names, and a call no longer keeps ringing because of a bot in the room.
+- `211e585` Fixed **calls being disabled on homeservers that hand out call tokens themselves** — the call buttons were greyed out there, and the call could not get its token through the app. Also lets such a homeserver keep your call membership alive while you are connected, so a flaky connection no longer drops you from the call. From upstream Cinny.
 
 ## 22.11.2026
 
