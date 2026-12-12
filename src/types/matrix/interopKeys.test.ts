@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isGifVideoContent } from './common';
+import { isGifVideoContent, markGifVideo } from './common';
 import { MSC4320_RPC_ACTIVITY, parseRichPresence } from './richPresence';
 
 describe('isGifVideoContent', () => {
@@ -27,5 +27,24 @@ describe('rich presence expiry', () => {
     expect(
       parseRichPresence({ ...activity, 'de.mreow.pinniped.expires_at': past }),
     ).toBeUndefined();
+  });
+});
+
+describe('markGifVideo', () => {
+  it('writes the info marker other clients read, and keeps ours', () => {
+    const content: Record<string, unknown> = {
+      msgtype: 'm.video',
+      info: { mimetype: 'video/mp4' },
+    };
+    markGifVideo(content);
+    expect(content.info).toEqual({ mimetype: 'video/mp4', 'fi.mau.gif': true });
+    expect(content['io.cinny.gif']).toBe(true);
+    expect(isGifVideoContent(content)).toBe(true);
+  });
+
+  it('adds info when the content has none', () => {
+    const content: Record<string, unknown> = { msgtype: 'm.video' };
+    markGifVideo(content);
+    expect(content.info).toEqual({ 'fi.mau.gif': true });
   });
 });

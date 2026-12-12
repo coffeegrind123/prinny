@@ -13,6 +13,21 @@ const PINNIPED_GIF_PROPERTY_NAME = 'club.stablecat.pinniped.gif';
 /** The same marker as mautrix bridges send it, inside `info`. */
 const MAUTRIX_GIF_INFO_PROPERTY_NAME = 'fi.mau.gif';
 
+/**
+ * Marks video message content as a GIF. `info["fi.mau.gif"]` is the marker mautrix bridges send
+ * and other clients read; our top-level one is kept for Cinny builds that read only that.
+ */
+export const markGifVideo = (content: Record<string, unknown>): void => {
+  const info =
+    typeof content.info === 'object' && content.info !== null
+      ? (content.info as Record<string, unknown>)
+      : {};
+  Object.assign(content, {
+    [MATRIX_GIF_PROPERTY_NAME]: true,
+    info: { ...info, [MAUTRIX_GIF_INFO_PROPERTY_NAME]: true },
+  });
+};
+
 /** Whether a video message asks to be shown as a GIF (looped, muted, no controls), under any name. */
 export const isGifVideoContent = (content: Record<string, unknown>): boolean => {
   if (content[MATRIX_GIF_PROPERTY_NAME] === true || content[PINNIPED_GIF_PROPERTY_NAME] === true) {

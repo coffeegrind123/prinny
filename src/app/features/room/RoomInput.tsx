@@ -139,7 +139,7 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
 import { useEmojiShortcodeMap } from '../../hooks/useEmojiShortcodeMap';
 import { FavoriteGif } from '../../state/gifFavorites';
-import { GALLERY_MSGTYPE, MATRIX_GIF_PROPERTY_NAME } from '../../../types/matrix/common';
+import { GALLERY_MSGTYPE, markGifVideo } from '../../../types/matrix/common';
 import { animatedImageInfo, blobIsAnimated } from '../../utils/animatedMedia';
 import { getGifToSend, isGifVideo } from '../../utils/klipy';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
@@ -1045,7 +1045,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         const content = videoGif
           ? await getVideoMsgContent(mx, item, mxc)
           : await getImageMsgContent(mx, item, mxc);
-        if (videoGif) content[MATRIX_GIF_PROPERTY_NAME] = true;
+        if (videoGif) {
+          markGifVideo(content);
+        }
 
         return gifSender(content);
       });
