@@ -75,6 +75,7 @@ import {
 } from '../../utils/matrix';
 import { useTypingStatusUpdater } from '../../hooks/useTypingStatusUpdater';
 import { useFilePicker } from '../../hooks/useFilePicker';
+import { stripMetadata } from '../../utils/stripMetadata';
 import { useKeybind } from '../../hooks/useKeybind';
 import { useFilePasteHandler } from '../../hooks/useFilePasteHandler';
 import { useFileDropZone, setGlobalDropHandler } from '../../hooks/useFileDrop';
@@ -1001,9 +1002,13 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         }
 
         const defaultType = videoGif ? 'video/mp4' : 'image/gif';
-        const file = new File([blob], filename, {
-          type: blob.type || defaultType,
-        });
+        // A favourite GIF is someone else's file, saved as it was sent: strip it like a picked
+        // one, or its comments and XMP go out again under this user's name.
+        const file = await stripMetadata(
+          new File([blob], filename, {
+            type: blob.type || defaultType,
+          }),
+        );
 
         const encData = room.hasEncryptionStateEvent() ? await encryptFile(file) : undefined;
         const uploadFile = encData?.file ?? file;

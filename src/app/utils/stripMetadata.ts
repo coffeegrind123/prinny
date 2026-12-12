@@ -14,9 +14,10 @@
  * and motion-photo video, each of which can carry its own EXIF), the
  * orientation block goes after JFIF rather than before it, PNG stops at IEND
  * and keeps its orientation too, and WebP is handled. HEIC and AVIF from
- * largelanguagemeowing/cinny 33073dbe.
+ * largelanguagemeowing/cinny 33073dbe; GIF comments and XMP from f52f7ff9.
  */
 import { heifMetadata, isHeif } from './heif';
+import { gifMetadataBlocks, isGif } from './gif';
 
 // The 4-character type a retyped HEIF metadata item or box gets: "free".
 const FREE_TYPE = [0x66, 0x72, 0x65, 0x65];
@@ -307,6 +308,20 @@ const stripHeif = (bytes: Uint8Array): Uint8Array<ArrayBuffer> | undefined => {
   return out;
 };
 
+/** GIF comments and XMP packets are whole blocks between the frames; they are cut out. */
+const stripGif = (bytes: Uint8Array): Uint8Array<ArrayBuffer> | undefined => {
+  const blocks = gifMetadataBlocks(bytes);
+  if (!blocks || blocks.length === 0) return undefined;
+  const parts: Uint8Array[] = [];
+  let from = 0;
+  blocks.forEach(([start, end]) => {
+    parts.push(bytes.subarray(from, start));
+    from = end;
+  });
+  parts.push(bytes.subarray(from));
+  return concat(parts);
+};
+
 const startsWith = (bytes: Uint8Array, prefix: number[]): boolean =>
   bytes.length >= prefix.length && prefix.every((b, i) => bytes[i] === b);
 
@@ -317,7 +332,7 @@ const startsWith = (bytes: Uint8Array, prefix: number[]): boolean =>
  */
 const SNIFF_BYTES = 64;
 
-type Format = 'jpeg' | 'png' | 'webp' | 'heif';
+type Format = 'jpeg' | 'png' | 'webp' | 'gif' | 'heif';
 
 const sniff = (bytes: Uint8Array): Format | undefined => {
   if (startsWith(bytes, [0xff, JPEG_SOI])) return 'jpeg';
@@ -325,6 +340,7 @@ const sniff = (bytes: Uint8Array): Format | undefined => {
   if (bytes.length >= 12 && ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') {
     return 'webp';
   }
+  if (isGif(bytes)) return 'gif';
   if (isHeif(bytes)) return 'heif';
   return undefined;
 };
@@ -338,6 +354,8 @@ export const stripMetadataBytes = (bytes: Uint8Array): Uint8Array<ArrayBuffer> |
       return stripPng(bytes);
     case 'webp':
       return stripWebp(bytes);
+    case 'gif':
+      return stripGif(bytes);
     case 'heif':
       return stripHeif(bytes);
     default:
@@ -350,7 +368,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
 
 /**
  * The file without metadata. The original comes back unchanged when it is not
- * a JPEG, PNG, WebP, HEIC or AVIF, does not parse, or had nothing to remove.
+ * a JPEG, PNG, WebP, GIF, HEIC or AVIF, does not parse, or had nothing to remove.
  */
 export const stripMetadata = async (file: File): Promise<File> => {
   try {
