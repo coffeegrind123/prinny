@@ -45,6 +45,7 @@ User-facing changes per commit. Most recent at the top.
 - `c5cb23f` Added **an option to send long pastes as a file** — Settings → General → Editor → `Send Long Pastes as a File` attaches anything over 4,000 characters you paste as `message.txt` instead of putting it in the message box. Off by default. From the meow fork.
 - `bbb33e4` Added **an option to show your messages on the right** — with the Bubble message layout, Settings → General → Messages → `Your Messages on the Right` puts your own messages on the right side in your accent colour, like most chat apps. Off by default. From upstream Cinny.
 - `5de7d33` Fixed **the "new messages" line missing in muted rooms** — opening a muted room with unread messages showed no marker where they began and no "Jump to unread". From the meow fork.
+- `ddb37dd` Fixed **"Listening to" showing the previous song** — when someone's track changed, their profile often kept showing the old one for several minutes. It now updates within seconds of the new track starting. From the meow fork.
 
 ## 12.12.2026
 
