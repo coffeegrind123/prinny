@@ -38,7 +38,13 @@ import { mDirectAtom } from '../../state/mDirectList';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
 import { VirtualTile } from '../../components/virtualizer';
-import { getDirectRoomAvatarUrl, getRoomAvatarUrl, getRoomName } from '../../utils/room';
+import {
+  getDirectRoomAvatarUrl,
+  getMemberDisplayName,
+  getRoomAvatarUrl,
+  getRoomName,
+} from '../../utils/room';
+import { getRoomOrigin } from '../../utils/roomOrigin';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
 import { nameInitials } from '../../utils/common';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -52,7 +58,7 @@ import { highlightText, makeHighlightRegex } from '../../plugins/react-custom-ht
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { StateEvent } from '../../../types/matrix/room';
 import { getViaServers } from '../../plugins/via-servers';
-import { assertAllSucceeded, rateLimitedActions } from '../../utils/matrix';
+import { assertAllSucceeded, getMxIdLocalPart, rateLimitedActions } from '../../utils/matrix';
 import { useAlive } from '../../hooks/useAlive';
 import { ModalFlexScroll } from '../../styles/Modal.css';
 import { stripOptionalText } from '../../utils/unsafeText';
@@ -120,6 +126,21 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
     overscan: 5,
   });
   const vItems = virtualizer.getVirtualItems();
+
+  // Where a room comes from: its top-level space, else who made it. Tells same-named rooms apart.
+  const getOriginLabel = (room: Room): string | undefined => {
+    const origin = getRoomOrigin(mx, roomIdToParents, room.roomId);
+    if (origin.type === 'space') {
+      const spaceRoom = getRoom(origin.spaceId);
+      return spaceRoom ? getRoomName(spaceRoom) : origin.spaceId;
+    }
+    if (origin.type === 'creator') {
+      const { userId } = origin;
+      const name = getMemberDisplayName(room, userId) ?? getMxIdLocalPart(userId) ?? userId;
+      return `by ${name}`;
+    }
+    return undefined;
+  };
 
   const handleSearchChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
     const value = evt.currentTarget.value.trim();
@@ -260,6 +281,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
                         if (!room) return null;
                         const selectedItem = selected?.includes(roomId);
                         const dm = mDirects.has(room.roomId);
+                        const originLabel = getOriginLabel(room);
 
                         return (
                           <VirtualTile
@@ -304,12 +326,24 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
                               }
                               after={selectedItem && <Icon size="200" src={Icons.Check} />}
                             >
-                              <Box grow="Yes">
-                                <Text truncate size="T400">
-                                  {queryHighlighRegex
-                                    ? highlightText(queryHighlighRegex, [getRoomName(room)])
-                                    : getRoomName(room)}
-                                </Text>
+                              <Box grow="Yes" alignItems="Center" gap="200">
+                                <Box grow="Yes">
+                                  <Text truncate size="T400">
+                                    {queryHighlighRegex
+                                      ? highlightText(queryHighlighRegex, [getRoomName(room)])
+                                      : getRoomName(room)}
+                                  </Text>
+                                </Box>
+                                {originLabel && (
+                                  <Text
+                                    truncate
+                                    size="T200"
+                                    priority="300"
+                                    style={{ maxWidth: '50%' }}
+                                  >
+                                    {originLabel}
+                                  </Text>
+                                )}
                               </Box>
                             </MenuItem>
                           </VirtualTile>
