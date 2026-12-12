@@ -42,6 +42,7 @@ User-facing changes per commit. Most recent at the top.
 - `864868b` Improved **adding existing rooms to a space** — each room in the list now shows which space it belongs to (or who created it), so rooms with the same name can be told apart. From the meow fork.
 - `18d3521` Fixed **space auto-join putting you back in rooms you left elsewhere** — a room you left in another app could be joined again automatically after you signed in to Prinny on a new device. Rooms auto-join has already dealt with are now remembered on your account and left alone. From the meow fork.
 - `2d09612` Added **an option to keep the reaction picker open** — Settings → General → Messages → `Keep Reaction Picker Open` lets you add several reactions without reopening the emoji picker each time. Off by default. From the meow fork.
+- `c5cb23f` Added **an option to send long pastes as a file** — Settings → General → Editor → `Send Long Pastes as a File` attaches anything over 4,000 characters you paste as `message.txt` instead of putting it in the message box. Off by default. From the meow fork.
 
 ## 12.12.2026
 
