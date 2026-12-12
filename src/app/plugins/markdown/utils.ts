@@ -77,6 +77,7 @@ export const escapeMarkdownBlockSequences = (
 
   if (!match) return processPart(text);
 
-  const [, g1] = match;
-  return replaceMatch(text, match, `\\${g1}`, (t) => [processPart(t)]).join('');
+  // One more backslash in front of the whole match, the exact inverse of what
+  // unescapeMarkdownBlockSequences strips: `\# x` used to come back as `# x`.
+  return replaceMatch(text, match, `\\${match[0]}`, (t) => [processPart(t)]).join('');
 };

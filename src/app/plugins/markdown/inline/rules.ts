@@ -18,11 +18,14 @@ export const BoldRule: InlineMDRule = {
   },
 };
 
+// The closing `*` may not follow another `*`, which leaves the fence of a `**bold**` inside an
+// italic to the bold rule: `*a **b** c*` closed at the bold's first fence.
 const ITALIC_MD_1 = '*';
 const ITALIC_PREFIX_1 = `${ESC_NEG_LB}\\*`;
 const ITALIC_NEG_LA_1 = '(?!\\*)';
+const ITALIC_CLOSE_NEG_LB_1 = '(?<!\\*)';
 const ITALIC_REG_1 = new RegExp(
-  `${URL_NEG_LB}${ITALIC_PREFIX_1}${MIN_ANY}${ITALIC_PREFIX_1}${ITALIC_NEG_LA_1}`,
+  `${URL_NEG_LB}${ITALIC_PREFIX_1}${MIN_ANY}${ITALIC_CLOSE_NEG_LB_1}${ITALIC_PREFIX_1}${ITALIC_NEG_LA_1}`,
 );
 export const ItalicRule1: InlineMDRule = {
   match: (text) => text.match(ITALIC_REG_1),

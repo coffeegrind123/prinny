@@ -20,10 +20,12 @@ const MIN_ANY = '(.+?)';
 const URL_NEG_LB = '(?<!(https?|ftp|mailto|magnet):\\/\\/\\S*)';
 const ESC_NEG_LB = '(?<!\\\\)';
 
-// `*` italic may not have whitespace just inside it, so `2 * 3 * 4` stays literal.
+// `*` italic may not have whitespace just inside it, so `2 * 3 * 4` stays literal; the closing
+// `*` also may not follow another `*`, which leaves the fence of a `**bold**` inside it to the
+// bold rule.
 const ITALIC_PREFIX_1 = `${ESC_NEG_LB}\\*`;
 const ITALIC_REG_1 = new RegExp(
-  `${URL_NEG_LB}${ITALIC_PREFIX_1}(?=[^\\s*])${MIN_ANY}(?<=\\S)${ITALIC_PREFIX_1}(?!\\*)`,
+  `${URL_NEG_LB}${ITALIC_PREFIX_1}(?=[^\\s*])${MIN_ANY}(?<=[^\\s*])${ITALIC_PREFIX_1}(?!\\*)`,
 );
 const ItalicRule1: InlineMDRule = {
   match: (text) => text.match(ITALIC_REG_1),
