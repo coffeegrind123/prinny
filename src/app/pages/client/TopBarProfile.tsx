@@ -44,6 +44,7 @@ import {
   getProfilePronouns,
 } from '../../../types/matrix/profile';
 import * as css from './TopBar.css';
+import { useKeybind } from '../../hooks/useKeybind';
 
 const PRESENCE_OPTIONS: { presence: Presence; label: string; color: MainColor }[] = [
   { presence: Presence.Online, label: 'Online', color: 'Success' },
@@ -195,6 +196,7 @@ export function TopBarProfile() {
     setSettings({ page });
   };
   const closeSettings = () => setSettings(undefined);
+  useKeybind('open-settings', () => setSettings((open) => (open ? undefined : {})));
 
   // Close on any press outside the menu. The focus trap alone misses presses
   // on elements that swallow focus, such as the timeline's scroller.

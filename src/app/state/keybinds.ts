@@ -469,6 +469,13 @@ export const KEYBIND_DEFINITIONS: KeybindDefinition[] = [
 
   // ── Misc ─────────────────────────────────────────────────
   {
+    // The platform's key for an app's settings (Cmd+, on macOS, Ctrl+, elsewhere).
+    id: 'open-settings',
+    description: 'Open or close settings',
+    category: KeybindCategory.Navigation,
+    defaultKeys: 'mod+,',
+  },
+  {
     id: 'keyboard-shortcuts',
     description: 'Keyboard shortcuts',
     category: KeybindCategory.Navigation,

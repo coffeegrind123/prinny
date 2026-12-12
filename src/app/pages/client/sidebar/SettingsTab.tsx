@@ -9,6 +9,7 @@ import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { Settings } from '../../../features/settings';
 import { useUserProfile } from '../../../hooks/useUserProfile';
 import { Modal500 } from '../../../components/Modal500';
+import { useKeybind } from '../../../hooks/useKeybind';
 
 export function SettingsTab() {
   const mx = useMatrixClient();
@@ -25,6 +26,7 @@ export function SettingsTab() {
 
   const openSettings = () => setSettings(true);
   const closeSettings = () => setSettings(false);
+  useKeybind('open-settings', () => setSettings((open) => !open));
 
   return (
     <SidebarItem active={settings}>
