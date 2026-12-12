@@ -1,6 +1,6 @@
 import { replaceMatch } from '../internal';
 import { CodeBlockRule, ListRule } from './rules';
-import { runBlockRule } from './runner';
+import { runBlockRules } from './runner';
 import { BlockMDParser, BlockMDRule } from './type';
 
 /**
@@ -61,30 +61,25 @@ const SubtextRule: BlockMDRule = {
 
 const ESC_BLOCK_SEQ = /^\\(\\*(#{1,3} +|-# +|```|>|(-|\d+\.|[a-zA-Z]\.) +|\* +))/;
 
-export const parseBlockMDDiscord: BlockMDParser = (text, parseInline) => {
-  if (text === '') return text;
-  let result: string | undefined;
+const BLOCK_RULES = [
+  CodeBlockRule,
+  MultilineBlockQuoteRule,
+  BlockQuoteRule,
+  ListRule,
+  HeadingRule,
+  SubtextRule,
+];
 
-  if (!result) result = runBlockRule(text, CodeBlockRule, parseBlockMDDiscord, parseInline);
-  if (!result) {
-    result = runBlockRule(text, MultilineBlockQuoteRule, parseBlockMDDiscord, parseInline);
-  }
-  if (!result) result = runBlockRule(text, BlockQuoteRule, parseBlockMDDiscord, parseInline);
-  if (!result) result = runBlockRule(text, ListRule, parseBlockMDDiscord, parseInline);
-  if (!result) result = runBlockRule(text, HeadingRule, parseBlockMDDiscord, parseInline);
-  if (!result) result = runBlockRule(text, SubtextRule, parseBlockMDDiscord, parseInline);
+const parsePlainLines = (text: string, parseInline?: (txt: string) => string): string =>
+  text
+    .split('\n')
+    .map((lineText) => {
+      const match = lineText.match(ESC_BLOCK_SEQ);
+      if (!match) return parseInline?.(lineText) ?? lineText;
+      const [, g1] = match;
+      return replaceMatch(lineText, match, g1, (t) => [parseInline?.(t) ?? t]).join('');
+    })
+    .join('<br/>');
 
-  if (!result) {
-    result = text
-      .split('\n')
-      .map((lineText) => {
-        const match = lineText.match(ESC_BLOCK_SEQ);
-        if (!match) return parseInline?.(lineText) ?? lineText;
-        const [, g1] = match;
-        return replaceMatch(lineText, match, g1, (t) => [parseInline?.(t) ?? t]).join('');
-      })
-      .join('<br/>');
-  }
-
-  return result ?? text;
-};
+export const parseBlockMDDiscord: BlockMDParser = (text, parseInline) =>
+  runBlockRules(text, BLOCK_RULES, parseBlockMDDiscord, parsePlainLines, parseInline);

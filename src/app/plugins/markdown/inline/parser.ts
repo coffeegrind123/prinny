@@ -9,7 +9,7 @@ import {
   StrikeRule,
   UnderlineRule,
 } from './rules';
-import { runInlineRule, runInlineRules } from './runner';
+import { InlineRuleFinder, findInlineRule, runInlineParser } from './runner';
 import { InlineMDParser } from './type';
 
 const LeveledRules = [
@@ -23,18 +23,20 @@ const LeveledRules = [
   EscapeRule,
 ];
 
+// A code span wins over every other rule wherever it is; the others compete by position.
+const findRule: InlineRuleFinder = (text) => {
+  const codeMatch = CodeRule.match(text);
+  if (codeMatch) {
+    return [CodeRule, codeMatch];
+  }
+  return findInlineRule(text, LeveledRules);
+};
+
 /**
  * Parses inline markdown text into HTML using defined rules.
  *
  * @param text - The markdown text to be parsed.
  * @returns The parsed HTML or the original text if no markdown was found.
  */
-export const parseInlineMD: InlineMDParser = (text) => {
-  if (text === '') return text;
-  let result: string | undefined;
-  if (!result) result = runInlineRule(text, CodeRule, parseInlineMD);
-
-  if (!result) result = runInlineRules(text, LeveledRules, parseInlineMD);
-
-  return result ?? text;
-};
+export const parseInlineMD: InlineMDParser = (text) =>
+  runInlineParser(text, findRule, parseInlineMD);

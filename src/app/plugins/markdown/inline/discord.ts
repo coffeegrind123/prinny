@@ -7,7 +7,7 @@ import {
   StrikeRule,
   UnderlineRule,
 } from './rules';
-import { runInlineRule, runInlineRules } from './runner';
+import { InlineRuleFinder, findInlineRule, runInlineParser } from './runner';
 import { InlineMDParser, InlineMDRule } from './type';
 
 /**
@@ -60,10 +60,14 @@ const LeveledRules = [
   EscapeRule,
 ];
 
-export const parseInlineMDDiscord: InlineMDParser = (text) => {
-  if (text === '') return text;
-  let result: string | undefined;
-  if (!result) result = runInlineRule(text, CodeRule, parseInlineMDDiscord);
-  if (!result) result = runInlineRules(text, LeveledRules, parseInlineMDDiscord);
-  return result ?? text;
+// A code span wins over every other rule wherever it is; the others compete by position.
+const findRule: InlineRuleFinder = (text) => {
+  const codeMatch = CodeRule.match(text);
+  if (codeMatch) {
+    return [CodeRule, codeMatch];
+  }
+  return findInlineRule(text, LeveledRules);
 };
+
+export const parseInlineMDDiscord: InlineMDParser = (text) =>
+  runInlineParser(text, findRule, parseInlineMDDiscord);

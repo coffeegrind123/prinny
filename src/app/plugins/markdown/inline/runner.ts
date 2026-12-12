@@ -1,62 +1,65 @@
-import { MatchResult, replaceMatch } from '../internal';
+import { MatchResult, afterMatch, beforeMatch } from '../internal';
 import { InlineMDParser, InlineMDRule } from './type';
 
-/**
- * Runs a single markdown rule on the provided text.
- *
- * @param text - The text to parse.
- * @param rule - The markdown rule to run.
- * @param parse - A function that run the parser on remaining parts.
- * @returns The text with the markdown rule applied or `undefined` if no match is found.
- */
-export const runInlineRule = (
-  text: string,
-  rule: InlineMDRule,
-  parse: InlineMDParser,
-): string | undefined => {
-  const matchResult = rule.match(text);
-  if (matchResult) {
-    const content = rule.html(parse, matchResult);
-    return replaceMatch(text, matchResult, content, (txt) => [parse(txt)]).join('');
-  }
-  return undefined;
-};
+/** Picks the rule to apply to a text, with its match, or nothing when no rule matches. */
+export type InlineRuleFinder = (text: string) => [InlineMDRule, MatchResult] | undefined;
+
+/** A finder for one rule. */
+export const singleRule =
+  (rule: InlineMDRule): InlineRuleFinder =>
+  (text) => {
+    const match = rule.match(text);
+    return match ? [rule, match] : undefined;
+  };
 
 /**
- * Runs multiple rules at the same time to better handle nested rules.
- * Rules will be run in the order they appear.
- *
- * @param text - The text to parse.
- * @param rules - The markdown rules to run.
- * @param parse - A function that run the parser on remaining parts.
- * @returns The text with the markdown rules applied or `undefined` if no match is found.
+ * Finds the rule that matches earliest in the text, to better handle nested rules. When several
+ * match at the same index, the first one in `rules` wins.
  */
-export const runInlineRules = (
+export const findInlineRule = (
   text: string,
   rules: InlineMDRule[],
-  parse: InlineMDParser,
-): string | undefined => {
-  const matchResults = rules.map((rule) => rule.match(text));
-
+): [InlineMDRule, MatchResult] | undefined => {
   let targetRule: InlineMDRule | undefined;
   let targetResult: MatchResult | undefined;
 
-  for (let i = 0; i < matchResults.length; i += 1) {
-    const currentResult = matchResults[i];
-    if (currentResult && typeof currentResult.index === 'number') {
-      if (
-        !targetResult ||
-        (typeof targetResult?.index === 'number' && currentResult.index < targetResult.index)
-      ) {
-        targetResult = currentResult;
-        targetRule = rules[i];
-      }
+  rules.forEach((rule) => {
+    const currentResult = rule.match(text);
+    if (!currentResult || typeof currentResult.index !== 'number') {
+      return;
     }
-  }
+    if (!targetResult || currentResult.index < (targetResult.index ?? 0)) {
+      targetResult = currentResult;
+      targetRule = rule;
+    }
+  });
 
-  if (targetRule && targetResult) {
-    const content = targetRule.html(parse, targetResult);
-    return replaceMatch(text, targetResult, content, (txt) => [parse(txt)]).join('');
+  return targetRule && targetResult ? [targetRule, targetResult] : undefined;
+};
+
+/**
+ * Parses a text with the rule `find` picks at each step: the text before the match goes to
+ * `parse`, the match becomes the rule's HTML, and the text after it is the next turn of the loop.
+ * It used to be a nested call, so a text of thousands of marks (another person's profile, a long
+ * paste) overflowed the stack. Now calls nest only as deep as the markup does.
+ *
+ * @returns The HTML, or the text itself when no rule matches.
+ */
+export const runInlineParser = (
+  text: string,
+  find: InlineRuleFinder,
+  parse: InlineMDParser,
+): string => {
+  let html = '';
+  let rest = text;
+  while (rest !== '') {
+    const found = find(rest);
+    if (!found) {
+      return html + rest;
+    }
+    const [rule, match] = found;
+    html += parse(beforeMatch(rest, match)) + rule.html(parse, match);
+    rest = afterMatch(rest, match);
   }
-  return undefined;
+  return html;
 };
