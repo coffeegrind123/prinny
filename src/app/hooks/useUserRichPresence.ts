@@ -12,6 +12,7 @@ import { userRichPresenceAtomFamily } from '../state/richPresence';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 import { Presence, useUserPresence } from './useUserPresence';
+import { songEndRetryDelay } from '../utils/songEndRetry';
 
 // Re-fetch the profile at least this often so the displayed presence stays
 // fresh even when push (UserProfileUpdate) events aren't arriving.
@@ -95,8 +96,10 @@ const songEndDelay = (presence: RichPresence | undefined): number | undefined =>
     return undefined;
   }
   const endMs = endTs > 1_000_000_000_000 ? endTs : endTs * 1000;
-  const delay = endMs - Date.now();
-  if (delay <= 0 || delay > MAX_SONG_END_DELAY) {
+  // Each fetch yields a new presence object, which schedules the next retry while the song shown
+  // is still the one that ended.
+  const delay = songEndRetryDelay(endMs, Date.now());
+  if (delay === undefined || delay > MAX_SONG_END_DELAY) {
     return undefined;
   }
   return delay;
