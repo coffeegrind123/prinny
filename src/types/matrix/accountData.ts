@@ -13,6 +13,11 @@ export enum AccountDataEvent {
   PrinnyEmojiMashups = 'app.prinny.emoji_mashups',
   /** Rooms the user left, which space auto-join must not join again. */
   PrinnyLeftRooms = 'app.prinny.left_rooms',
+  /**
+   * Rooms space auto-join joined, or found joined: one of these the user is not in was left on
+   * some client, and is never joined again.
+   */
+  PrinnyAutoJoinSettled = 'app.prinny.auto_join_settled',
   /** Whether this account auto-joins space rooms: a mode plus per-space choices. */
   PrinnyAutoJoin = 'app.prinny.auto_join',
   /** The user's own status message (and chosen presence), kept across presence changes. */

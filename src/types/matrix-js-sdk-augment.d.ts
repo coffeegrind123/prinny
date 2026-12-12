@@ -16,6 +16,7 @@ declare module 'matrix-js-sdk' {
     'app.prinny.call_notification_rule': unknown;
     'app.prinny.emoji_mashups': unknown;
     'app.prinny.left_rooms': unknown;
+    'app.prinny.auto_join_settled': unknown;
     'app.prinny.auto_join': unknown;
     'app.prinny.presence': unknown;
   }

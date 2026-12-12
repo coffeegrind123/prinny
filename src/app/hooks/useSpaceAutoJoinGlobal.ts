@@ -18,6 +18,7 @@ import {
 import { getStateEvent, getStateEvents, isValidChild } from '../utils/room';
 import { isRoomId, rateLimitedActions } from '../utils/matrix';
 import { markRoomsLeft, unmarkRoomsLeft, useLeftRooms } from '../state/leftRooms';
+import { markAutoJoinSettled, useAutoJoinSettled } from '../state/autoJoinSettled';
 import { useAutoJoinPrefs } from '../state/autoJoin';
 import { autoJoinsSpace } from '../utils/spaceAutoJoin';
 
@@ -53,6 +54,10 @@ type RoomToJoin = {
  * Rooms the user left are never joined back: every leave is recorded in
  * `app.prinny.left_rooms` account data (see `state/leftRooms.ts`), so this
  * holds across restarts and devices, and the mark is dropped on a rejoin.
+ * That only sees leaves while Prinny runs; a room left on another client
+ * before a fresh login is not even known. So every room this joins, or finds
+ * joined, is also marked settled (`app.prinny.auto_join_settled`), and a
+ * settled room we are not in is never joined again.
  */
 export const useSpaceAutoJoinGlobal = () => {
   const mx = useMatrixClient();
@@ -63,6 +68,7 @@ export const useSpaceAutoJoinGlobal = () => {
   const orphanSpaces = useOrphanSpaces(mx, allRoomsAtom, roomToParents);
   const [sidebarItems] = useSidebarItems(orphanSpaces);
   const leftRooms = useLeftRooms();
+  const settledRooms = useAutoJoinSettled();
   const attemptedRef = useRef<Set<string>>(new Set());
   const [updateCount, forceUpdate] = useForceUpdate();
 
@@ -142,6 +148,7 @@ export const useSpaceAutoJoinGlobal = () => {
     if (autoJoinSpaces.size === 0) return;
 
     const roomsToJoin: RoomToJoin[] = [];
+    const nowSettled: string[] = [];
     const visited = new Set<string>();
     const attempted = attemptedRef.current;
 
@@ -162,7 +169,8 @@ export const useSpaceAutoJoinGlobal = () => {
         const joined = childRoom?.getMyMembership() === Membership.Join;
         const isSpace = childRoom?.isSpaceRoom() || spaceRooms.has(childId);
 
-        if (!joined && leftRooms.has(childId)) return;
+        if (!joined && (leftRooms.has(childId) || settledRooms.has(childId))) return;
+        if (joined && !settledRooms.has(childId)) nowSettled.push(childId);
 
         if (isSpace) {
           // Skip pinned subspaces entirely: don't join them and don't recurse
@@ -193,16 +201,20 @@ export const useSpaceAutoJoinGlobal = () => {
 
     autoJoinSpaces.forEach(collect);
 
+    if (nowSettled.length > 0) {
+      markAutoJoinSettled(mx, nowSettled).catch(() => undefined);
+    }
     if (roomsToJoin.length === 0) return;
 
     rateLimitedActions(roomsToJoin, async (item) => {
       try {
         await mx.joinRoom(item.roomId, { viaServers: item.via });
+        await markAutoJoinSettled(mx, [item.roomId]);
       } catch {
         // Swallowed: rateLimitedActions only retries on 429.
         // The room stays in attemptedRef so we don't retry automatically.
         // Users can still join manually via the lobby Join button.
       }
     });
-  }, [mx, autoJoinSpaces, autoJoinPrefs, spaceRooms, pinnedSpaces, leftRooms]);
+  }, [mx, autoJoinSpaces, autoJoinPrefs, spaceRooms, pinnedSpaces, leftRooms, settledRooms]);
 };
