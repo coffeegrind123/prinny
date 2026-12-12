@@ -1823,6 +1823,9 @@ export const Message = as<'div', MessageProps>(
         if (!replyOnDoubleClick) return;
         if (edit) return;
         const target = evt.target as HTMLElement;
+        // React also bubbles events from pop-ups the message opened (portals): the image viewer,
+        // menus, the emoji board, dialogs. Those are not double-clicks on the message.
+        if (!evt.currentTarget.contains(target)) return;
         if (target.closest('a, button, input, textarea, [contenteditable]')) return;
         onReplyClick(evt as unknown as Parameters<typeof onReplyClick>[0]);
       },
