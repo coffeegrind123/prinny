@@ -360,16 +360,28 @@ export const getRoomAvatarUrl = (
     : undefined;
 };
 
+/**
+ * The picture of a direct chat: the other person's when there is one other person, else the
+ * room's own. A group chat never shows one member's picture; the server's joined count decides,
+ * since with lazy-loaded members the SDK can offer a member of a bigger chat as the fallback.
+ */
+export const getDirectRoomAvatarMxc = (room: Room): string | undefined => {
+  const roomAvatar = room.getMxcAvatarUrl() ?? undefined;
+  if (room.getJoinedMemberCount() > 2) {
+    return roomAvatar;
+  }
+  return room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? roomAvatar;
+};
+
 export const getDirectRoomAvatarUrl = (
   mx: MatrixClient,
   room: Room,
   size: 32 | 96 = 32,
   useAuthentication = false,
 ): string | undefined => {
-  const mxcUrl = room.getAvatarFallbackMember()?.getMxcAvatarUrl();
-
+  const mxcUrl = getDirectRoomAvatarMxc(room);
   if (!mxcUrl) {
-    return getRoomAvatarUrl(mx, room, size, useAuthentication);
+    return undefined;
   }
 
   return (
