@@ -26,6 +26,7 @@ import {
   logoutClient,
   startClient,
 } from '../../../client/initMatrix';
+import { logoutReason, rememberLogoutReason } from '../../../client/sessionEnd';
 import { SplashScreen } from '../../components/splash-screen';
 import { ServerConfigsLoader } from '../../components/ServerConfigsLoader';
 import { CapabilitiesProvider } from '../../hooks/useCapabilities';
@@ -169,6 +170,8 @@ const useLogoutListener = (mx?: MatrixClient): boolean => {
         return;
       }
 
+      // Shown on the login page after the reload, so a hard logout is not a silent one.
+      rememberLogoutReason(logoutReason(error));
       if (mx) await clearClientStores(mx);
       window.localStorage.clear();
       window.location.reload();
