@@ -27,6 +27,7 @@ import colorMXID from '../../../util/colorMXID';
 import { contentForDisplay, getPerMessageProfile } from '../../utils/perMessageProfile';
 import { GetMemberPowerTag } from '../../hooks/useMemberPowerTag';
 import { stripUnsafeTextChars } from '../../utils/unsafeText';
+import { replyPreviewText } from '../../utils/replyPreview';
 
 type ReplyLayoutProps = {
   userColor?: string;
@@ -156,7 +157,9 @@ export const Reply = as<'div', ReplyProps>(
         htmlParserOpts,
       );
     } else if (body) {
-      bodyJSX = scaleSystemEmoji(stripUnsafeTextChars(trimReplyFromBody(body)));
+      // Mentions named as in the timeline, not shown as user IDs (the plain body's form).
+      const preview = replyPreviewText(room, body, formattedBody) || trimReplyFromBody(body);
+      bodyJSX = scaleSystemEmoji(stripUnsafeTextChars(preview));
     }
 
     return (

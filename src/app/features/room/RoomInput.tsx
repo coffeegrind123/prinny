@@ -156,6 +156,7 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useComposingCheck } from '../../hooks/useComposingCheck';
 import { stripOptionalText, stripUnsafeTextChars } from '../../utils/unsafeText';
 import { storeMsgDraft } from '../../state/room/msgDraftStore';
+import { replyPreviewText } from '../../utils/replyPreview';
 
 // Bridges the global `toggle-emoji-picker` keybind into the emoji
 // board's per-instance UseStateProvider scope. Lives as a child of
@@ -1280,7 +1281,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                         }
                       >
                         <Text size="T300" truncate>
-                          {stripUnsafeTextChars(trimReplyFromBody(replyDraft.body))}
+                          {stripUnsafeTextChars(
+                            replyPreviewText(room, replyDraft.body, replyDraft.formattedBody) ||
+                              trimReplyFromBody(replyDraft.body),
+                          )}
                         </Text>
                       </ReplyLayout>
                     </Box>
