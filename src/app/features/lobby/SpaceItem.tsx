@@ -38,6 +38,7 @@ import { useOpenCreateSpaceModal } from '../../state/hooks/createSpaceModal';
 import { AddExistingModal } from '../add-existing';
 import { CreateRoomType } from '../../components/create-room/types';
 import { BetaNoticeBadge } from '../../components/BetaNoticeBadge';
+import { JoinErrorIcon } from './JoinErrorIcon';
 
 function SpaceProfileLoading() {
   return (
@@ -151,13 +152,7 @@ function UnjoinedSpaceProfile({
             <Text size="L400">Suggested</Text>
           </Badge>
         )}
-        {joinState.status === AsyncStatus.Error && (
-          <Badge variant="Critical" fill="Soft" radii="Pill" outlined>
-            <Text size="L400" truncate>
-              {joinState.error.name}
-            </Text>
-          </Badge>
-        )}
+        {joinState.status === AsyncStatus.Error && <JoinErrorIcon error={joinState.error} />}
       </Box>
     </Chip>
   );

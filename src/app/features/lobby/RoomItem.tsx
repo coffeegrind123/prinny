@@ -12,10 +12,7 @@ import {
   OverlayCenter,
   Spinner,
   Text,
-  Tooltip,
-  TooltipProvider,
   as,
-  color,
   toRem,
 } from 'folds';
 import { FocusTrap } from 'focus-trap-react';
@@ -38,8 +35,8 @@ import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../utils/room';
 import { ItemDraggableTarget, useDraggableItem } from './DnD';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { errorMessage } from '../../utils/errorMessage';
 import { stripOptionalText, stripUnsafeTextChars } from '../../utils/unsafeText';
+import { JoinErrorIcon } from './JoinErrorIcon';
 
 type RoomJoinButtonProps = {
   roomId: string;
@@ -56,32 +53,7 @@ function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
 
   return (
     <Box shrink="No" gap="200" alignItems="Center">
-      {joinState.status === AsyncStatus.Error && (
-        <TooltipProvider
-          tooltip={
-            <Tooltip variant="Critical" style={{ maxWidth: toRem(200) }}>
-              <Box direction="Column" gap="100">
-                <Text style={{ wordBreak: 'break-word' }} size="T400">
-                  {errorMessage(joinState.error)}
-                </Text>
-                <Text size="T200">{joinState.error.name}</Text>
-              </Box>
-            </Tooltip>
-          }
-        >
-          {(triggerRef) => (
-            <Icon
-              ref={triggerRef}
-              style={{ color: color.Critical.Main, cursor: 'pointer' }}
-              src={Icons.Warning}
-              size="400"
-              filled
-              tabIndex={0}
-              aria-label={errorMessage(joinState.error)}
-            />
-          )}
-        </TooltipProvider>
-      )}
+      {joinState.status === AsyncStatus.Error && <JoinErrorIcon error={joinState.error} />}
       <Chip
         variant="Secondary"
         fill="Soft"
