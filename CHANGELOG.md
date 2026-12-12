@@ -2,6 +2,15 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 12.12.2026
+
+- `ac2f0c4` Improved **link previews** — text typed after a link now shows below the link's preview card instead of running on after the link, so the link, its card and your comment read top to bottom. Text before the link stays above it, and a message that is only a link looks the same as before.
+- `c15d0dd` Fixed **an emoji showing twice in Recent** — the same emoji sent with and without its hidden presentation character (⌚, 👍) counted as two entries.
+- `c28dbb2` Fixed **clicking a desktop notification on macOS and Linux not opening the room** — the click's room was read from the wrong place, so nothing happened.
+- `c28dbb2` Fixed **calls from newer clients never ringing** — current Element Call no longer says whether a call should ring, so a call in a DM now rings and one in a group shows a quiet notification.
+- `c28dbb2` Improved **dependencies** — every package updated to its latest release, including `matrix-js-sdk` 45, `jotai` 3, `i18next` 27, `slate` 0.147, `emojibase` 18 (Emoji 18) and Tauri 2.13; all 14 known npm vulnerabilities (1 critical, 3 high) fixed. Mutual rooms keep working on servers with the older endpoint.
+- `4cf83b4` Improved **the desktop app's dependencies** — Tauri 2.13 and a refreshed Rust lockfile fix all 6 known Rust vulnerabilities, and the Linux build moves to WebKitGTK bindings 3 (`glib` 0.22), closing the last long-open `glib` advisory.
+
 ## 22.11.2026
 
 - `8a95ea6` Fixed **web app updates sometimes not publishing** — the step that stamps the version number asked GitHub without signing in, and when GitHub rate-limited it the whole publish failed instead of carrying on. It now signs in, and if the lookup still fails the update publishes anyway with a warning
