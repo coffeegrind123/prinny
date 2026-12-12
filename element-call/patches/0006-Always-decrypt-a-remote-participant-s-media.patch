@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: coffeegrind123 <103264516+coffeegrind123@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 01:25:04 +0200
-Subject: [PATCH 6/6] Always decrypt a remote participant's media
+Subject: [PATCH] Always decrypt a remote participant's media
 
 livekit-client turns a participant's decryption on or off from the
 media server's claim (trackInfo.encryption) about each track they
@@ -24,19 +24,19 @@ Co-authored-by: blong <belohnung@protonmail.com>
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/e2ee/alwaysDecryptRemote.test.ts | 55 ++++++++++++++++++++++++++++
- src/e2ee/alwaysDecryptRemote.ts      | 48 ++++++++++++++++++++++++
- vite.config.ts                       | 35 ++++++++++++++++++
- 3 files changed, 138 insertions(+)
+ src/e2ee/alwaysDecryptRemote.test.ts | 58 ++++++++++++++++++++++++++++
+ src/e2ee/alwaysDecryptRemote.ts      | 48 +++++++++++++++++++++++
+ vite.config.ts                       | 35 +++++++++++++++++
+ 3 files changed, 141 insertions(+)
  create mode 100644 src/e2ee/alwaysDecryptRemote.test.ts
  create mode 100644 src/e2ee/alwaysDecryptRemote.ts
 
 diff --git a/src/e2ee/alwaysDecryptRemote.test.ts b/src/e2ee/alwaysDecryptRemote.test.ts
 new file mode 100644
-index 00000000..5518ffbd
+index 00000000..39e3fa35
 --- /dev/null
 +++ b/src/e2ee/alwaysDecryptRemote.test.ts
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,58 @@
 +/*
 +Copyright 2026 New Vector Ltd.
 +
@@ -45,16 +45,19 @@ index 00000000..5518ffbd
 +*/
 +
 +import { readFileSync } from "node:fs";
-+import { join } from "node:path";
++import { fileURLToPath } from "node:url";
 +import { describe, expect, it } from "vitest";
 +
 +import { alwaysDecryptRemote } from "./alwaysDecryptRemote";
 +
-+// The bundle the build transforms: the installed livekit-client's ESM entry.
++// The bundle the build transforms: the installed livekit-client's ESM entry. Resolved from this
++// file, not the working directory, which is not the checkout under the unit project's jsdom.
 +const bundle = readFileSync(
-+  join(
-+    process.cwd(),
-+    "node_modules/livekit-client/dist/livekit-client.esm.mjs",
++  fileURLToPath(
++    new URL(
++      "../../node_modules/livekit-client/dist/livekit-client.esm.mjs",
++      import.meta.url,
++    ),
 +  ),
 +  "utf-8",
 +);
