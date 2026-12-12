@@ -2,6 +2,7 @@ import type { MatrixClient } from 'matrix-js-sdk';
 import { ProviderContentError, retryEmbed } from './embedFetch';
 import { isTauri } from './desktop-notifications';
 import { mxcUrlToHttp } from './matrix';
+import { getHomeserverUrlPreview } from './homeserverUrlPreview';
 
 /**
  * Reddit post client — the fourth provider whose post links this client
@@ -566,7 +567,8 @@ export const homeserverRoute = (
   mx: MatrixClient,
   useAuthentication: boolean,
 ): RedditHomeserverRoute => ({
-  preview: async (url) => (await mx.getUrlPreview(url, Date.now())) as Record<string, unknown>,
+  preview: async (url) =>
+    (await getHomeserverUrlPreview(mx, url, Date.now())) as Record<string, unknown>,
   mediaUrl: (mxc, thumbnail) =>
     (thumbnail
       ? mxcUrlToHttp(

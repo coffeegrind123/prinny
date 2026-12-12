@@ -7,6 +7,7 @@ import { webUrlOrUndefined } from '../../utils/safeUrl';
 import { isMediaRevealed, revealMedia } from '../../utils/mediaConsent';
 import { UrlPreview, UrlPreviewContent } from './UrlPreview';
 import { UrlPreviewCard } from './UrlPreviewCard';
+import { getHomeserverUrlPreview } from '../../utils/homeserverUrlPreview';
 
 const DESCRIPTION_MAX_CHARS = 300;
 
@@ -35,7 +36,7 @@ const TextOnlyUrlPreview = as<'div', { url: string; ts: number; onShowMedia: () 
     const safeUrl = webUrlOrUndefined(url);
 
     const [previewState, loadPreview] = useAsyncCallback(
-      useCallback(() => mx.getUrlPreview(url, ts), [mx, url, ts]),
+      useCallback(() => getHomeserverUrlPreview(mx, url, ts), [mx, url, ts]),
     );
 
     useEffect(() => {

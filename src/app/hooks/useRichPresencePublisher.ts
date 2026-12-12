@@ -38,6 +38,7 @@ import {
   publishableEntries,
   type AppEntry,
 } from '../utils/appPresence';
+import { getHomeserverUrlPreview } from '../utils/homeserverUrlPreview';
 
 /** Event the Rust app server emits for each message: `{ connection, message }`. */
 const APP_MESSAGE_EVENT = 'app-presence-message';
@@ -268,7 +269,7 @@ export const useRichPresencePublisher = () => {
       }
       if (resolving.has(url)) return;
       resolving.add(url);
-      mx.getUrlPreview(url, Date.now())
+      getHomeserverUrlPreview(mx, url, Date.now())
         .then((prev) => {
           const img = prev?.['og:image'];
           const mxc = typeof img === 'string' && img.startsWith('mxc://') ? img : null;

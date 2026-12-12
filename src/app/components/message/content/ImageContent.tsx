@@ -39,6 +39,7 @@ import { isMediaRevealed, revealMedia } from '../../../utils/mediaConsent';
 import { AttachmentLoadError } from './AttachmentLoadError';
 import { useHoverPlay } from '../../../hooks/useHoverPlay';
 import { StillImage } from '../../media';
+import { clearFailure, isBackedOff, recordFailure } from '../../../utils/requestBackoff';
 
 type RenderViewerProps = {
   src: string;
@@ -97,11 +98,22 @@ export const ImageContent = as<'div', ImageContentProps>(
       useCallback(async (): Promise<string | Blob> => {
         const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
         if (!mediaUrl) throw new Error('Invalid media URL');
+        // A URL that just failed is not asked again until its wait is over (a remount would ask
+        // again at once otherwise); Retry clears it.
+        if (isBackedOff(mediaUrl)) {
+          throw new Error('This image failed to load a moment ago');
+        }
         if (encInfo) {
-          const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
-            decryptFile(encBuf, mimeType ?? FALLBACK_MIMETYPE, encInfo),
-          );
-          return fileContent;
+          try {
+            const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
+              decryptFile(encBuf, mimeType ?? FALLBACK_MIMETYPE, encInfo),
+            );
+            clearFailure(mediaUrl);
+            return fileContent;
+          } catch (err) {
+            recordFailure(mediaUrl);
+            throw err;
+          }
         }
         return mediaUrl;
       }, [mx, url, useAuthentication, mimeType, encInfo]),
@@ -127,16 +139,30 @@ export const ImageContent = as<'div', ImageContentProps>(
     const animatedBadge = animated && (!load || paused);
     const sizeBadge = !load && typeof info?.size === 'number';
 
+    // The URL the <img> loads directly; encrypted media arrives as a blob, whose failures are
+    // recorded where it is downloaded.
+    const directSrc = !encInfo && typeof loaded === 'string' ? loaded : undefined;
+
     const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+      if (directSrc) {
+        clearFailure(directSrc);
+      }
       setLoad(true);
       setLoadedImage(event.currentTarget);
     };
     const handleError = () => {
+      if (directSrc) {
+        recordFailure(directSrc);
+      }
       setLoad(false);
       setError(true);
     };
 
     const handleRetry = () => {
+      const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
+      if (mediaUrl) {
+        clearFailure(mediaUrl);
+      }
       setError(false);
       loadSrc();
     };

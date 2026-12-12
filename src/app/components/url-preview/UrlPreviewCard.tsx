@@ -78,6 +78,7 @@ import {
 } from '../../utils/reddit';
 import { isTauri } from '../../utils/desktop-notifications';
 import { mediaFeedRequestAtom } from '../../state/roomGallery';
+import { getHomeserverUrlPreview } from '../../utils/homeserverUrlPreview';
 
 const linkStyles = { color: color.Secondary.Main, textDecoration: 'none' };
 
@@ -697,7 +698,7 @@ export const UrlPreviewCard = as<
   const directAudio = directAudioEmbed || isAudioUrl(url);
 
   const [previewStatus, loadPreview] = useAsyncCallback(
-    useCallback(() => mx.getUrlPreview(embedUrl, ts), [embedUrl, ts, mx]),
+    useCallback(() => getHomeserverUrlPreview(mx, embedUrl, ts), [embedUrl, ts, mx]),
   );
 
   // Ask the homeserver for a preview only when its answer can actually be used.
