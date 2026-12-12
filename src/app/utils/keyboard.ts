@@ -8,11 +8,18 @@ export interface KeyboardEventLike {
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
+  /** Whether a handler that ran earlier already took this key press. */
+  defaultPrevented?: boolean;
   preventDefault(): void;
 }
 
+/**
+ * Runs `callback` on Tab, once per key press: an autocomplete menu's window capture listener and
+ * its focused item's onKeyDown both see the press, and the first to take it marks it prevented.
+ * Both used to run, inserting the suggestion twice.
+ */
 export const onTabPress = (evt: KeyboardEventLike, callback: () => void) => {
-  if (isKeyHotkey('tab', evt)) {
+  if (isKeyHotkey('tab', evt) && !evt.defaultPrevented) {
     evt.preventDefault();
     callback();
   }
