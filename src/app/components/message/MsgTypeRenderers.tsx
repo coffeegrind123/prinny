@@ -1,9 +1,10 @@
 import { CSSProperties, ReactNode } from 'react';
-import { Box, Chip, Icon, Icons, Text, toRem } from 'folds';
+import { Box, Chip, Icon, Icons, Text, config, toRem } from 'folds';
 import { IContent } from 'matrix-js-sdk';
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api';
 import { isJumboEmoji } from '../../utils/regex';
-import { extractPreviewUrls } from '../../utils/messageUrls';
+import { extractPreviewUrls, splitAfterPreviewedLinks } from '../../utils/messageUrls';
+import { testMatrixTo } from '../../plugins/matrix-to';
 import { trimReplyFromBody } from '../../utils/room';
 import { MessageTextBody } from './layout';
 import { useMessageTrailing } from './MessageTrailing';
@@ -91,6 +92,86 @@ type RenderBodyProps = {
   body: string;
   customBody?: string;
 };
+type TextWithPreviewsProps = {
+  body: string;
+  customBody?: string;
+  edited?: boolean;
+  renderBody: (props: RenderBodyProps) => ReactNode;
+  renderUrlsPreview?: (urls: string[]) => ReactNode;
+  emote?: boolean;
+  notice?: boolean;
+  /** Rendered before the text, in the first block only (the emote's name). */
+  prefix?: ReactNode;
+  style?: CSSProperties;
+};
+
+/**
+ * A text message and the cards for its links. Text typed after the last
+ * previewed link goes below the cards (`splitAfterPreviewedLinks`), so the
+ * link, its card and the comment on it read top to bottom. The edited marker
+ * and the trailing timestamp stay at the end of whichever block is last.
+ */
+function TextWithPreviews({
+  body,
+  customBody,
+  edited,
+  renderBody,
+  renderUrlsPreview,
+  emote,
+  notice,
+  prefix,
+  style,
+}: TextWithPreviewsProps) {
+  const trailing = useMessageTrailing();
+  const urls = renderUrlsPreview ? extractPreviewUrls(body, customBody) : [];
+  const preview = renderUrlsPreview && urls.length > 0 ? renderUrlsPreview(urls) : undefined;
+  const split =
+    preview !== undefined && preview !== null
+      ? splitAfterPreviewedLinks(
+          body,
+          customBody,
+          urls.filter((url) => !testMatrixTo(url)),
+        )
+      : undefined;
+
+  const head = split?.head ?? { body, customBody };
+  const ending = (
+    <>
+      {edited && <MessageEditedContent />}
+      {trailing}
+    </>
+  );
+
+  return (
+    <Box direction="Column">
+      <MessageTextBody
+        emote={emote}
+        notice={notice}
+        preWrap={typeof customBody !== 'string'}
+        jumboEmoji={isJumboEmoji(head.body)}
+        style={style}
+      >
+        {prefix}
+        {renderBody(head)}
+        {!split && ending}
+      </MessageTextBody>
+      {preview}
+      {split && (
+        <MessageTextBody
+          emote={emote}
+          notice={notice}
+          preWrap={typeof customBody !== 'string'}
+          jumboEmoji={isJumboEmoji(split.tail.body)}
+          style={{ marginTop: config.space.S200 }}
+        >
+          {renderBody(split.tail)}
+          {ending}
+        </MessageTextBody>
+      )}
+    </Box>
+  );
+}
+
 type MTextProps = {
   edited?: boolean;
   content: Record<string, unknown>;
@@ -99,31 +180,19 @@ type MTextProps = {
   style?: CSSProperties;
 };
 export function MText({ edited, content, renderBody, renderUrlsPreview, style }: MTextProps) {
-  const trailing = useMessageTrailing();
   const { body, formatted_body: customBody } = content;
 
   if (typeof body !== 'string') return <BrokenContent />;
-  const trimmedBody = trimReplyFromBody(body);
-  const urls = renderUrlsPreview
-    ? extractPreviewUrls(trimmedBody, typeof customBody === 'string' ? customBody : undefined)
-    : undefined;
 
   return (
-    <Box direction="Column">
-      <MessageTextBody
-        preWrap={typeof customBody !== 'string'}
-        jumboEmoji={isJumboEmoji(trimmedBody)}
-        style={style}
-      >
-        {renderBody({
-          body: trimmedBody,
-          customBody: typeof customBody === 'string' ? customBody : undefined,
-        })}
-        {edited && <MessageEditedContent />}
-        {trailing}
-      </MessageTextBody>
-      {renderUrlsPreview && urls && urls.length > 0 && renderUrlsPreview(urls)}
-    </Box>
+    <TextWithPreviews
+      body={trimReplyFromBody(body)}
+      customBody={typeof customBody === 'string' ? customBody : undefined}
+      edited={edited}
+      renderBody={renderBody}
+      renderUrlsPreview={renderUrlsPreview}
+      style={style}
+    />
   );
 }
 
@@ -141,32 +210,20 @@ export function MEmote({
   renderBody,
   renderUrlsPreview,
 }: MEmoteProps) {
-  const trailing = useMessageTrailing();
   const { body, formatted_body: customBody } = content;
 
   if (typeof body !== 'string') return <BrokenContent />;
-  const trimmedBody = trimReplyFromBody(body);
-  const urls = renderUrlsPreview
-    ? extractPreviewUrls(trimmedBody, typeof customBody === 'string' ? customBody : undefined)
-    : undefined;
 
   return (
-    <Box direction="Column">
-      <MessageTextBody
-        emote
-        preWrap={typeof customBody !== 'string'}
-        jumboEmoji={isJumboEmoji(trimmedBody)}
-      >
-        <b>{`${displayName} `}</b>
-        {renderBody({
-          body: trimmedBody,
-          customBody: typeof customBody === 'string' ? customBody : undefined,
-        })}
-        {edited && <MessageEditedContent />}
-        {trailing}
-      </MessageTextBody>
-      {renderUrlsPreview && urls && urls.length > 0 && renderUrlsPreview(urls)}
-    </Box>
+    <TextWithPreviews
+      body={trimReplyFromBody(body)}
+      customBody={typeof customBody === 'string' ? customBody : undefined}
+      edited={edited}
+      renderBody={renderBody}
+      renderUrlsPreview={renderUrlsPreview}
+      emote
+      prefix={<b>{`${displayName} `}</b>}
+    />
   );
 }
 
@@ -177,31 +234,19 @@ type MNoticeProps = {
   renderUrlsPreview?: (urls: string[]) => ReactNode;
 };
 export function MNotice({ edited, content, renderBody, renderUrlsPreview }: MNoticeProps) {
-  const trailing = useMessageTrailing();
   const { body, formatted_body: customBody } = content;
 
   if (typeof body !== 'string') return <BrokenContent />;
-  const trimmedBody = trimReplyFromBody(body);
-  const urls = renderUrlsPreview
-    ? extractPreviewUrls(trimmedBody, typeof customBody === 'string' ? customBody : undefined)
-    : undefined;
 
   return (
-    <Box direction="Column">
-      <MessageTextBody
-        notice
-        preWrap={typeof customBody !== 'string'}
-        jumboEmoji={isJumboEmoji(trimmedBody)}
-      >
-        {renderBody({
-          body: trimmedBody,
-          customBody: typeof customBody === 'string' ? customBody : undefined,
-        })}
-        {edited && <MessageEditedContent />}
-        {trailing}
-      </MessageTextBody>
-      {renderUrlsPreview && urls && urls.length > 0 && renderUrlsPreview(urls)}
-    </Box>
+    <TextWithPreviews
+      body={trimReplyFromBody(body)}
+      customBody={typeof customBody === 'string' ? customBody : undefined}
+      edited={edited}
+      renderBody={renderBody}
+      renderUrlsPreview={renderUrlsPreview}
+      notice
+    />
   );
 }
 

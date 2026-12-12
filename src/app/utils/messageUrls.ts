@@ -203,3 +203,110 @@ export const extractPreviewUrls = (body: string, formattedBody?: string): string
 
   return [...new Set(urls)];
 };
+
+/**
+ * Where a message's text is cut so that what was typed after its previewed
+ * links renders below their cards instead of trailing the link:
+ *
+ *   https://youtu.be/x look at this      →   https://youtu.be/x
+ *                                            [ card ]
+ *                                            look at this
+ *
+ * The cut is right after the last previewed link; text before or between links
+ * stays above the cards, since it introduces them. Only text after the link
+ * moves, so a message that ends in its link is left whole.
+ *
+ * A formatted body is cut only at its top level. Cutting inside an element
+ * (`<p>`, `<li>`, a quote) would mean re-balancing markup this client did not
+ * write, so such a message keeps the old layout.
+ */
+export type MessageTextPart = { body: string; customBody?: string };
+export type PreviewSplit = { head: MessageTextPart; tail: MessageTextPart };
+
+const VOID_TAGS = new Set(['br', 'img', 'hr', 'wbr']);
+const TAG_REG = /<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>/g;
+const ANCHOR_REG = /<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>[\s\S]*?<\/a\s*>/gi;
+const LEADING_BREAKS_REG = /^(?:\s|<br\s*\/?>)+/i;
+const TRAILING_BREAKS_REG = /(?:\s|<br\s*\/?>)+$/i;
+const BR_REG = /<br\s*\/?>/gi;
+
+// Same-length blanking keeps every index valid in the original string.
+const blank = (region: string): string => ' '.repeat(region.length);
+
+const escapeHtmlText = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const htmlToText = (html: string): string =>
+  decodeHtmlEntities(html.replace(BR_REG, '\n').replace(HTML_TAG_REG, '')).trim();
+
+const isTopLevel = (html: string): boolean => {
+  const open: string[] = [];
+  Array.from(html.matchAll(TAG_REG)).forEach(([, closing, rawName, selfClosing]) => {
+    const name = rawName.toLowerCase();
+    if (VOID_TAGS.has(name) || selfClosing) return;
+    if (!closing) {
+      open.push(name);
+      return;
+    }
+    const at = open.lastIndexOf(name);
+    if (at !== -1) open.length = at;
+  });
+  return open.length === 0;
+};
+
+const splitPlain = (body: string, urls: string[]): PreviewSplit | undefined => {
+  const masked = body.replace(FENCED_CODE_REG, blank).replace(INLINE_CODE_REG, blank);
+  const end = Math.max(
+    ...urls.map((url) => {
+      const at = masked.lastIndexOf(url);
+      return at === -1 ? -1 : at + url.length;
+    }),
+  );
+  if (end < 0) return undefined;
+
+  const tail = body.slice(end).trim();
+  if (tail === '') return undefined;
+  return { head: { body: body.slice(0, end).trimEnd() }, tail: { body: tail } };
+};
+
+const splitHtml = (html: string, urls: string[]): PreviewSplit | undefined => {
+  const withoutCode = html.replace(HTML_CODE_REG, blank);
+  const wanted = new Set(urls);
+  let end = -1;
+
+  Array.from(withoutCode.matchAll(ANCHOR_REG)).forEach((m) => {
+    const href = decodeHtmlEntities(m[1] ?? m[2] ?? '').trim();
+    if (wanted.has(href)) end = Math.max(end, (m.index ?? 0) + m[0].length);
+  });
+
+  // Bare URLs in the text: tags are blanked too, so an href attribute is not
+  // mistaken for text.
+  const textOnly = withoutCode.replace(HTML_TAG_REG, blank);
+  urls.forEach((url) => {
+    [escapeHtmlText(url), url].forEach((form) => {
+      const at = textOnly.lastIndexOf(form);
+      if (at !== -1) end = Math.max(end, at + form.length);
+    });
+  });
+
+  if (end < 0 || !isTopLevel(html.slice(0, end))) return undefined;
+
+  const tailHtml = html.slice(end).replace(LEADING_BREAKS_REG, '');
+  const tailBody = htmlToText(tailHtml);
+  if (tailBody === '' && !/<img\s/i.test(tailHtml)) return undefined;
+
+  const headHtml = html.slice(0, end).replace(TRAILING_BREAKS_REG, '');
+  return {
+    head: { body: htmlToText(trimReplyFromFormattedBody(headHtml)), customBody: headHtml },
+    tail: { body: tailBody, customBody: tailHtml },
+  };
+};
+
+export const splitAfterPreviewedLinks = (
+  body: string,
+  customBody: string | undefined,
+  urls: string[],
+): PreviewSplit | undefined => {
+  if (urls.length === 0) return undefined;
+  return typeof customBody === 'string' ? splitHtml(customBody, urls) : splitPlain(body, urls);
+};
