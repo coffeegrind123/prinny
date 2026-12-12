@@ -21,6 +21,7 @@ User-facing changes per commit. Most recent at the top.
 - `9996b7e` Fixed **links to newer rooms doing nothing** — a `matrix:` link or deep link to a room created on room version 12 or later (whose id has no `:server` part) was ignored.
 - `b7abf07` Fixed **a room disappearing from every space when one space removed it** — removing a room or subspace from one space also dropped it from the other spaces that still list it, and a removed subspace's rooms lost their place under it. Now only that one space lets go of it. From the meow fork.
 - `4704724` Fixed **links written in quotes** — a link wrapped in quotes, like `"https://example.org/page"`, took the closing quote into the link, so clicking it or its preview opened a page that does not exist. An apostrophe inside a link (`…/Conan_O'Brien`) still belongs to it. From the meow fork.
+- `461a8c9` Fixed **your activity showing as "Discord"** — a game that reports only what you are doing (such as "In menu") through Discord rich presence was shown on your profile as playing "Discord". It now shows the text the game sent, or "Unknown application" when it sent none. From the meow fork.
 
 ## 22.11.2026
 
