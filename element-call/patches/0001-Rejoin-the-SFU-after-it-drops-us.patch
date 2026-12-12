@@ -35,12 +35,14 @@ Rebased onto v0.30.1: upstream wrapped livekitRoom.connect in
 connectLivekitRoom, which retries a join that failed on the WebSocket in
 Firefox (Mozilla bug 2015411). The rejoin now connects through it too, so
 a rejoin gets the same retry as the first join.
+Upstream's new lobby-adoption tests in Publisher.test.ts build their room
+as an EventEmitter too, since the Publisher now listens on it.
 ---
  .../media-backend/livekit/Connection.test.ts  | 128 +++++++++++++++++-
  sdk/src/media-backend/livekit/Connection.ts   |  79 +++++++++++
- .../media-backend/livekit/Publisher.test.ts   |  98 +++++++++++++-
+ .../media-backend/livekit/Publisher.test.ts   | 106 +++++++++++++--
  sdk/src/media-backend/livekit/Publisher.ts    |  27 ++++
- 4 files changed, 327 insertions(+), 5 deletions(-)
+ 4 files changed, 331 insertions(+), 9 deletions(-)
 
 diff --git a/sdk/src/media-backend/livekit/Connection.test.ts b/sdk/src/media-backend/livekit/Connection.test.ts
 index c148bdcc..7574ed58 100644
@@ -319,7 +321,7 @@ index d5bff092..cec7a58e 100644
      try {
        return await getSFUConfig({
 diff --git a/sdk/src/media-backend/livekit/Publisher.test.ts b/sdk/src/media-backend/livekit/Publisher.test.ts
-index ffc8c2b5..7a14c980 100644
+index ffc8c2b5..448dec07 100644
 --- a/sdk/src/media-backend/livekit/Publisher.test.ts
 +++ b/sdk/src/media-backend/livekit/Publisher.test.ts
 @@ -14,6 +14,7 @@ import {
@@ -456,6 +458,34 @@ index ffc8c2b5..7a14c980 100644
 +  }) as unknown as LivekitRoom;
    return { room, switchActiveDevice };
  }
+ 
+@@ -380,11 +470,11 @@ describe("adopting a lobby's tracks", () => {
+     handed: HandedOverTrack,
+   ): { participant: LocalParticipant; publisher: Publisher } {
+     const participant = fakeLocalParticipant(async () => Promise.resolve());
+-    const room = {
++    const room = Object.assign(new EventEmitter(), {
+       options: {},
+       setE2EEEnabled: () => undefined,
+       localParticipant: participant,
+-    } as unknown as LivekitRoom;
++    }) as unknown as LivekitRoom;
+     const desired: DesiredMedia = new Map([
+       [source, { request: { source }, enabled: true }],
+     ]);
+@@ -442,11 +532,11 @@ describe("adopting a lobby's tracks", () => {
+   // publisher must not have taken the tracks the second one needs
+   it("leaves the lobby's tracks alone until it starts", async () => {
+     const participant = fakeLocalParticipant(async () => Promise.resolve());
+-    const room = {
++    const room = Object.assign(new EventEmitter(), {
+       options: {},
+       setE2EEEnabled: () => undefined,
+       localParticipant: participant,
+-    } as unknown as LivekitRoom;
++    }) as unknown as LivekitRoom;
+     const takeTracks = vi.fn(() => new Map());
+     const media = { takeTracks } as unknown as LocalMedia;
  
 diff --git a/sdk/src/media-backend/livekit/Publisher.ts b/sdk/src/media-backend/livekit/Publisher.ts
 index 247b1256..4922c5e0 100644

@@ -19,12 +19,12 @@ so the new test asserts the reason ("probablyLeft", then null).
 Rebased onto v0.30.1: the test's client mock is passed as
 client.asClient, as upstream's own tests now do.
 ---
- sdk/src/matrixrtc/HomeserverConnected.test.ts | 15 +++++++++++++++
- sdk/src/matrixrtc/HomeserverConnected.ts      | 12 +++++++++---
- 2 files changed, 24 insertions(+), 3 deletions(-)
+ sdk/src/matrixrtc/HomeserverConnected.test.ts | 20 +++++++++++++++++++
+ sdk/src/matrixrtc/HomeserverConnected.ts      | 12 ++++++++---
+ 2 files changed, 29 insertions(+), 3 deletions(-)
 
 diff --git a/sdk/src/matrixrtc/HomeserverConnected.test.ts b/sdk/src/matrixrtc/HomeserverConnected.test.ts
-index a9555285..e064f90f 100644
+index a9555285..ac7eac85 100644
 --- a/sdk/src/matrixrtc/HomeserverConnected.test.ts
 +++ b/sdk/src/matrixrtc/HomeserverConnected.test.ts
 @@ -218,6 +218,26 @@ describe("createHomeserverConnected$", () => {
