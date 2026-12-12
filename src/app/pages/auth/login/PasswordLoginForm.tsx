@@ -29,6 +29,7 @@ import { useClientConfig } from '../../../hooks/useClientConfig';
 import {
   CustomLoginResponse,
   LoginError,
+  getAccountStateMessage,
   factoryGetBaseUrl,
   login,
   useLoginComplete,
@@ -169,6 +170,10 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
     evt.preventDefault();
+    // Enter still submits from the focused field while the spinner covers the form.
+    if (loginState.status === AsyncStatus.Loading || loginState.status === AsyncStatus.Success) {
+      return;
+    }
     const { usernameInput, passwordInput } = evt.target as HTMLFormElement & {
       usernameInput: HTMLInputElement;
       passwordInput: HTMLInputElement;
@@ -248,8 +253,8 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
               {loginState.error.errcode === LoginError.Forbidden && (
                 <FieldError message="Invalid Username or Password." />
               )}
-              {loginState.error.errcode === LoginError.UserDeactivated && (
-                <FieldError message="This account has been deactivated." />
+              {getAccountStateMessage(loginState.error.errcode) && (
+                <FieldError message={getAccountStateMessage(loginState.error.errcode) ?? ''} />
               )}
               {loginState.error.errcode === LoginError.InvalidRequest && (
                 <FieldError message="Failed to login. Part of your request data is invalid." />

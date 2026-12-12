@@ -14,7 +14,13 @@ import { useCallback, useEffect } from 'react';
 import { MatrixError } from 'matrix-js-sdk';
 import { useAutoDiscoveryInfo } from '../../../hooks/useAutoDiscoveryInfo';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
-import { CustomLoginResponse, LoginError, login, useLoginComplete } from './loginUtil';
+import {
+  CustomLoginResponse,
+  LoginError,
+  getAccountStateMessage,
+  login,
+  useLoginComplete,
+} from './loginUtil';
 
 function LoginTokenError({ message }: { message: string }) {
   return (
@@ -70,8 +76,8 @@ export function TokenLogin({ token }: TokenLoginProps) {
           {loginState.error.errcode === LoginError.Forbidden && (
             <LoginTokenError message="Invalid login token." />
           )}
-          {loginState.error.errcode === LoginError.UserDeactivated && (
-            <LoginTokenError message="This account has been deactivated." />
+          {getAccountStateMessage(loginState.error.errcode) && (
+            <LoginTokenError message={getAccountStateMessage(loginState.error.errcode) ?? ''} />
           )}
           {loginState.error.errcode === LoginError.InvalidRequest && (
             <LoginTokenError message="Failed to login. Part of your request data is invalid." />

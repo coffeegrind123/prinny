@@ -68,10 +68,45 @@ export enum LoginError {
   InvalidServer = 'InvalidServer',
   Forbidden = 'Forbidden',
   UserDeactivated = 'UserDeactivated',
+  UserLocked = 'UserLocked',
+  UserSuspended = 'UserSuspended',
+  AwaitingApproval = 'AwaitingApproval',
+  ConsentRequired = 'ConsentRequired',
   InvalidRequest = 'InvalidRequest',
   RateLimited = 'RateLimited',
   Unknown = 'Unknown',
 }
+
+/** Accounts the server holds back, which a wrong password does not explain. */
+const ACCOUNT_STATE_MESSAGES: Record<string, string> = {
+  [LoginError.UserDeactivated]: 'This account has been deactivated.',
+  [LoginError.UserLocked]: 'This account has been locked by the server.',
+  [LoginError.UserSuspended]: 'This account has been suspended by the server.',
+  [LoginError.AwaitingApproval]: 'This account is waiting for approval by a server administrator.',
+  [LoginError.ConsentRequired]:
+    "This account has to accept the server's terms before it can sign in.",
+};
+
+export const getAccountStateMessage = (errcode?: string): string | undefined =>
+  errcode && Object.prototype.hasOwnProperty.call(ACCOUNT_STATE_MESSAGES, errcode)
+    ? ACCOUNT_STATE_MESSAGES[errcode]
+    : undefined;
+
+// These errcodes outrank the HTTP status: servers answer them with 401 or 403, which otherwise
+// reads as a wrong password.
+const ACCOUNT_STATE_ERRORS: Record<string, LoginError> = {
+  [ErrorCode.M_USER_DEACTIVATED]: LoginError.UserDeactivated,
+  [ErrorCode.M_USER_LOCKED]: LoginError.UserLocked,
+  [ErrorCode.M_USER_SUSPENDED]: LoginError.UserSuspended,
+  [ErrorCode.ORG_MATRIX_MSC3866_USER_AWAITING_APPROVAL]: LoginError.AwaitingApproval,
+  [ErrorCode.M_CONSENT_NOT_GIVEN]: LoginError.ConsentRequired,
+};
+
+/** The account-state login error for a server errcode, if it is one. */
+export const accountStateLoginError = (errcode?: string): LoginError | undefined =>
+  errcode && Object.prototype.hasOwnProperty.call(ACCOUNT_STATE_ERRORS, errcode)
+    ? ACCOUNT_STATE_ERRORS[errcode]
+    : undefined;
 
 export type CustomLoginResponse = {
   baseUrl: string;
@@ -106,9 +141,10 @@ export const login = async (
         errcode: LoginError.RateLimited,
       });
     }
-    if (err.errcode === ErrorCode.M_USER_DEACTIVATED) {
+    const accountState = accountStateLoginError(err.errcode);
+    if (accountState) {
       throw new MatrixError({
-        errcode: LoginError.UserDeactivated,
+        errcode: accountState,
       });
     }
 

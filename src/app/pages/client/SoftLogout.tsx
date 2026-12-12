@@ -6,7 +6,12 @@ import { SplashScreen } from '../../components/splash-screen';
 import { PasswordInput } from '../../components/password-input';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { getPasswordFlow, getSSOFlow, getTokenFlow } from '../../hooks/useParsedLoginFlows';
-import { CustomLoginResponse, login, LoginError } from '../auth/login/loginUtil';
+import {
+  CustomLoginResponse,
+  getAccountStateMessage,
+  login,
+  LoginError,
+} from '../auth/login/loginUtil';
 import { setFallbackSession } from '../../state/sessions';
 import { clearClientStores, logoutClient } from '../../../client/initMatrix';
 
@@ -15,11 +20,13 @@ const LOGIN_TOKEN_PARAM = 'loginToken';
 const appRootUrl = () => `${window.location.origin}${window.location.pathname}`;
 
 const loginErrorMessage = (error: MatrixError): string => {
+  const accountState = getAccountStateMessage(error.errcode);
+  if (accountState) {
+    return accountState;
+  }
   switch (error.errcode) {
     case LoginError.Forbidden:
       return 'Invalid password.';
-    case LoginError.UserDeactivated:
-      return 'This account has been deactivated.';
     case LoginError.RateLimited:
       return 'Too many attempts. Wait a moment and try again.';
     case LoginError.InvalidRequest:
