@@ -294,13 +294,15 @@ export const getDMRoomFor = (mx: MatrixClient, userId: string): Room | undefined
     );
   }
 
+  // The server's joined count, not the members loaded: with lazy loading a big room has only the
+  // few members seen so far loaded, and looked like a two-person room.
   const dmLikeRooms = mx
     .getRooms()
     .filter(
       (room) =>
         room.getMyMembership() === Membership.Join &&
         room.hasEncryptionStateEvent() &&
-        room.getMembers().length <= 2,
+        room.getJoinedMemberCount() <= 2,
     );
 
   return dmLikeRooms.find((room) => room.getMember(userId));
@@ -339,16 +341,30 @@ export const guessDmRoomUserId = (room: Room, myUserId: string): string => {
   return member1?.userId ?? myUserId;
 };
 
+/**
+ * A copy of m.direct with only well-formed entries: lists of room IDs. Any client can write the
+ * account data, and a value that is not a list was copied back as it was.
+ */
+const directRoomLists = (mx: MatrixClient): Record<string, string[]> => {
+  const content: unknown = mx.getAccountData(AccountDataEvent.Direct as any)?.getContent();
+  const lists: Record<string, string[]> = {};
+  if (typeof content !== 'object' || content === null) {
+    return lists;
+  }
+  Object.entries(content).forEach(([userId, roomIds]) => {
+    if (Array.isArray(roomIds)) {
+      lists[userId] = roomIds.filter((roomId): roomId is string => typeof roomId === 'string');
+    }
+  });
+  return lists;
+};
+
 export const addRoomIdToMDirect = async (
   mx: MatrixClient,
   roomId: string,
   userId: string,
 ): Promise<void> => {
-  const mDirectsEvent = mx.getAccountData(AccountDataEvent.Direct as any);
-  let userIdToRoomIds: Record<string, string[]> = {};
-
-  if (typeof mDirectsEvent !== 'undefined')
-    userIdToRoomIds = structuredClone(mDirectsEvent.getContent());
+  const userIdToRoomIds = directRoomLists(mx);
 
   // remove it from the lists of any others users
   // (it can only be a DM room for one person)
@@ -373,11 +389,7 @@ export const addRoomIdToMDirect = async (
 };
 
 export const removeRoomIdFromMDirect = async (mx: MatrixClient, roomId: string): Promise<void> => {
-  const mDirectsEvent = mx.getAccountData(AccountDataEvent.Direct as any);
-  let userIdToRoomIds: Record<string, string[]> = {};
-
-  if (typeof mDirectsEvent !== 'undefined')
-    userIdToRoomIds = structuredClone(mDirectsEvent.getContent());
+  const userIdToRoomIds = directRoomLists(mx);
 
   Object.keys(userIdToRoomIds).forEach((targetUserId) => {
     const roomIds = userIdToRoomIds[targetUserId];
