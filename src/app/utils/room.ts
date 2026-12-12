@@ -223,6 +223,13 @@ export const roomHaveNotification = (room: Room): boolean => {
   return total > 0 || highlight > 0;
 };
 
+/** When the user's latest read receipt, public or private, was sent; 0 without one. */
+export const getReadReceiptTs = (room: Room, userId: string): number =>
+  Math.max(
+    room.getReadReceiptForUserId(userId, false, ReceiptType.Read)?.data.ts ?? 0,
+    room.getReadReceiptForUserId(userId, false, ReceiptType.ReadPrivate)?.data.ts ?? 0,
+  );
+
 export const roomHaveUnread = (mx: MatrixClient, room: Room) => {
   const userId = mx.getUserId();
   if (!userId) return false;
