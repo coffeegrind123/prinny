@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MatrixClient } from 'matrix-js-sdk';
-import { publishProfileStatus, saveChosenPresence, setShareStatus } from './ownPresence';
+import { MatrixClient, MatrixError } from 'matrix-js-sdk';
+import {
+  publishProfileStatus,
+  saveChosenPresence,
+  sendPresence,
+  setShareStatus,
+} from './ownPresence';
 import { Presence } from '../hooks/useUserPresence';
 import { MSC4426_STATUS, MSC4532_PERSISTENT } from '../utils/profileStatus';
 import { AccountDataEvent } from '../../types/matrix/accountData';
@@ -106,5 +111,40 @@ describe('profile status on a homeserver without profile fields', () => {
         Presence.Online,
       ),
     ).toBe('unsupported');
+  });
+});
+
+describe('sendPresence when rate-limited', () => {
+  const limited = () => new MatrixError({ errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: 1000 }, 429);
+
+  it('sends again after the wait the server asked for', async () => {
+    vi.useFakeTimers();
+    const mx = fakeClient({});
+    mx.setPresence.mockReset().mockRejectedValueOnce(limited()).mockResolvedValue({});
+
+    const sent = sendPresence(mx as unknown as MatrixClient, Presence.Unavailable, '');
+    await vi.advanceTimersByTimeAsync(1000);
+    await sent;
+
+    expect(mx.setPresence).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('gives way to a newer choice made while it waits', async () => {
+    vi.useFakeTimers();
+    const mx = fakeClient({});
+    mx.setPresence.mockReset().mockRejectedValueOnce(limited()).mockResolvedValue({});
+
+    const first = sendPresence(mx as unknown as MatrixClient, Presence.Unavailable, '');
+    await vi.advanceTimersByTimeAsync(0);
+    const second = sendPresence(mx as unknown as MatrixClient, Presence.Offline, '');
+    await vi.advanceTimersByTimeAsync(1000);
+    await Promise.all([first, second]);
+
+    expect(mx.setPresence.mock.calls.map(([arg]) => arg.presence)).toEqual([
+      'unavailable',
+      'offline',
+    ]);
+    vi.useRealTimers();
   });
 });

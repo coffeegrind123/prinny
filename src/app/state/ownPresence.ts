@@ -1,4 +1,4 @@
-import { MatrixClient, SetPresence } from 'matrix-js-sdk';
+import { MatrixClient, MatrixError, SetPresence } from 'matrix-js-sdk';
 import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData } from '../utils/room';
 import { useAccountData } from '../hooks/useAccountData';
@@ -56,11 +56,39 @@ const getContent = (mx: MatrixClient): OwnPresenceContent =>
 // kept in account data and re-sent with every presence change.
 export const getRememberedStatus = (mx: MatrixClient): string => getContent(mx).status ?? '';
 
-export const sendPresence = (
+// Synapse allows one presence update every few seconds and says how long to wait; a 429 is
+// common when the picker is used twice quickly.
+const MAX_RATE_LIMIT_RETRIES = 3;
+
+// The newest update per client: one still waiting out a rate limit gives way to it.
+const latestUpdates = new WeakMap<MatrixClient, object>();
+
+export const sendPresence = async (
   mx: MatrixClient,
   presence: Presence,
   statusMsg: string = getRememberedStatus(mx),
-): Promise<void> => mx.setPresence({ presence, status_msg: statusMsg });
+): Promise<void> => {
+  const update = {};
+  latestUpdates.set(mx, update);
+  for (let retry = 0; ; retry += 1) {
+    try {
+      await mx.setPresence({ presence, status_msg: statusMsg });
+      return;
+    } catch (err) {
+      const wait =
+        err instanceof MatrixError && err.isRateLimitError() ? err.getRetryAfterMs() : null;
+      if (wait === null || retry >= MAX_RATE_LIMIT_RETRIES) {
+        throw err;
+      }
+      await new Promise((resolve) => {
+        setTimeout(resolve, wait);
+      });
+      if (latestUpdates.get(mx) !== update) {
+        return;
+      }
+    }
+  }
+};
 
 const SYNC_PRESENCE: Record<Presence, SetPresence | undefined> = {
   // Left unset, /sync marks the user online, which is what online wants.
