@@ -3,6 +3,7 @@ import { Text, Box, Icon, Icons, config, Spinner, IconButton, Line, Button } fro
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useScrollElement } from '../../hooks/useScrollElement';
+import { useScrollMargin } from '../../hooks/useScrollMargin';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { SearchOrderBy } from 'matrix-js-sdk';
@@ -14,7 +15,7 @@ import { settingsAtom } from '../../state/settings';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { ScrollTopContainer } from '../../components/scroll-top-container';
 import { decodeSearchParamValueArray, encodeSearchParamValueArray } from '../../pages/pathUtils';
-import { useRooms } from '../../state/hooks/roomList';
+import { useDirects, useRooms } from '../../state/hooks/roomList';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import { mDirectAtom } from '../../state/mDirectList';
 import { MessageSearchParams, useMessageSearch } from './useMessageSearch';
@@ -99,7 +100,10 @@ export function MessageSearch({
 }: MessageSearchProps) {
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
-  const allRooms = useRooms(mx, allRoomsAtom, mDirects);
+  // DMs are searched, picked and named in `in:` like every other room.
+  const groupRooms = useRooms(mx, allRoomsAtom, mDirects);
+  const directRooms = useDirects(mx, allRoomsAtom, mDirects);
+  const allRooms = useMemo(() => [...groupRooms, ...directRooms], [groupRooms, directRooms]);
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
@@ -119,7 +123,9 @@ export function MessageSearch({
       const joinedRoomIds = decodeSearchParamValueArray(searchPathSearchParams.rooms).filter(
         (rId) => allRooms.includes(rId),
       );
-      return joinedRoomIds;
+      // None of them is joined any more (left since the link was made): search the default scope
+      // rather than no room at all.
+      return joinedRoomIds.length > 0 ? joinedRoomIds : undefined;
     }
     return undefined;
   }, [allRooms, searchPathSearchParams.rooms]);
@@ -267,6 +273,8 @@ export function MessageSearch({
   })();
 
   const scrollElement = useScrollElement(scrollRef);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const scrollMargin = useScrollMargin(scrollRef, resultsRef);
 
   const virtualizer = useVirtualizer({
     count: groups.length,
@@ -279,6 +287,8 @@ export function MessageSearch({
     // virtualizer believe every group is on screen and fetch every page at once
     estimateSize: () => 240,
     overscan: 1,
+    // The results start below the search form, not at the top of the scroll container.
+    scrollMargin,
   });
   const vItems = virtualizer.getVirtualItems();
 
@@ -503,6 +513,7 @@ export function MessageSearch({
             <Line size="300" variant="Surface" />
           </Box>
           <div
+            ref={resultsRef}
             style={{
               position: 'relative',
               height: virtualizer.getTotalSize(),
@@ -517,6 +528,7 @@ export function MessageSearch({
               return (
                 <VirtualTile
                   virtualItem={vItem}
+                  scrollMargin={scrollMargin}
                   style={{ paddingBottom: config.space.S500 }}
                   ref={virtualizer.measureElement}
                   key={group.key}

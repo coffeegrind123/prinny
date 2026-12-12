@@ -166,7 +166,8 @@ export function SearchResultGroup({
         return (
           <RenderMessageContent
             displayName={displayName}
-            msgType={event.content.msgtype ?? ''}
+            // An edit is shown as its new content, whose type can differ (text edited to a notice).
+            msgType={getContent<{ msgtype?: string }>().msgtype ?? event.content.msgtype ?? ''}
             ts={event.origin_server_ts}
             getContent={getContent}
             mediaAutoLoad={mediaAutoLoad}
