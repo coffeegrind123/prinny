@@ -2644,8 +2644,33 @@ export function RoomTimeline({
       const end = Number(endAttr);
       if (Number.isNaN(start) || Number.isNaN(end)) return;
 
-      const itemFrom = Math.min(start, end);
-      const itemTo = Math.max(start, end);
+      // A range can touch a row without taking in any of its text: a double-click on the blank
+      // space after a short message selects the line break, which ends at the start of the next
+      // row, and the copy became a transcript of both. A row only touched like that is left out.
+      let first = start;
+      let last = end;
+      if (startEl !== endEl) {
+        const step = Math.sign(end - start);
+        const startText = document.createRange();
+        startText.setStart(range.startContainer, range.startOffset);
+        startText.setEnd(startEl, startEl.childNodes.length);
+        if (startText.toString() === '') {
+          first += step;
+        }
+        const endText = document.createRange();
+        endText.setStart(endEl, 0);
+        endText.setEnd(range.endContainer, range.endOffset);
+        if (endText.toString() === '') {
+          last -= step;
+        }
+        // Nothing but the break between rows is selected: native copy.
+        if (Math.sign(last - first) === -step) {
+          return;
+        }
+      }
+
+      const itemFrom = Math.min(first, last);
+      const itemTo = Math.max(first, last);
 
       // Selecting inside a single message keeps native copy unless the whole
       // message row is covered, so raw text snippets stay copyable. Selections
