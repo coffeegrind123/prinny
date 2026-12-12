@@ -58,6 +58,7 @@ User-facing changes per commit. Most recent at the top.
 - `11f81a6` Improved **privacy of photos you send** — HEIC photos (the iPhone default) and AVIF images now have their location, camera details and timestamps removed before upload, as JPEG, PNG and WebP already did. The picture itself, including which way up it is, is not touched. From the meow fork.
 - `278cc36` Improved **privacy of GIFs you send** — comments and hidden XMP data inside GIFs are now removed before upload, and favourite GIFs you send again are cleaned the same way as files you pick. Animation, timing and looping are untouched. From the meow fork.
 - `a499bb0` Improved **sending photos and videos** — preparing the blurred placeholder shown while a picture loads is now about fifteen times quicker, so sending several images at once no longer stalls before the upload starts. From the meow fork.
+- `bb35af9` Fixed **videos Prinny cannot play showing a black picture** — a video in a format this device cannot decode (such as H.265 on Linux) played only its sound over a black frame. It now says it cannot be played here and offers a Download button. Sending such a video also no longer tells other apps it is 0×0 pixels. From the meow fork.
 
 ## 22.11.2026
 
