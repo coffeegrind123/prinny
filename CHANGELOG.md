@@ -48,6 +48,7 @@ User-facing changes per commit. Most recent at the top.
 - `a834707` Fixed **a cancelled encryption reset losing your recovery key** — resetting your encryption identity replaced your recovery first and asked for your password second, so cancelling or mistyping the password left your old recovery key useless and the new one never shown. The password step now comes first, and cancelling it keeps your old recovery key working. The reset dialog also keeps its Close button until the reset actually runs. From the meow fork.
 - `4a2ae1b` Fixed **the new recovery key never showing after a reset at sign-in** — resetting your encryption identity from the sign-in verification screen closed the screen as soon as this device counted as verified, before your new recovery key was shown, so it was lost. The reset now stays open until you close it. From the meow fork.
 - `669056e` Improved **importing an identity key file** — a file whose message-backup part is damaged is now refused before anything is imported, instead of being handed to the encryption library unchecked. From the meow fork.
+- `9660b52` Fixed **new messages stopping until a reload** — if one particular server check failed while Prinny was starting (a dropped connection or a busy server), syncing stopped for good and no new messages arrived until you reloaded. Prinny now waits and tries again. From the meow fork.
 
 ## 22.11.2026
 
