@@ -274,7 +274,11 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
       const senderTs =
         content.sender_ts - event.getTs() > 20000 ? event.getTs() : content.sender_ts;
       const lifetime = Math.min(content.lifetime, 120000);
-      const notificationType = content.notification_type;
+      // MSC4075 dropped `notification_type`: presentation is the receiver's
+      // call, and newer senders omit it. Honour it when an older sender sets
+      // it, otherwise ring for a DM and notify quietly in a group.
+      const notificationType: RTCNotificationType =
+        content.notification_type ?? (directs.has(room.roomId) ? 'ring' : 'notification');
       const relation =
         event.getRelation()?.rel_type === RelationType.Reference ? event.getRelation() : undefined;
       const refEventId = relation?.event_id;
@@ -312,7 +316,7 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
 
       setCallInfo(info);
     },
-    [mx],
+    [mx, directs],
   );
 
   useEffect(() => {

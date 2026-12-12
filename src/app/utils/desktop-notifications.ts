@@ -527,8 +527,10 @@ export async function onNotificationAction(
   const mod = await getTauriNotif();
   if (mod) {
     try {
-      const listener = await mod.onAction((notification) => {
-        const extra = notification.extra as NotificationExtra | undefined;
+      // The payload is `{ actionId, inputValue, notification }`; our extra
+      // rides on the notification it reports, which can be absent.
+      const listener = await mod.onAction((performed) => {
+        const extra = performed.notification?.extra as NotificationExtra | undefined;
         if (extra?.roomId || extra?.kind) {
           callback(extra);
         }

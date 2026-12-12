@@ -44,14 +44,14 @@ The 2026-05-15 report is obsolete in most of its specifics. Corrections:
 Fourteen open alerts, checked against the lockfile (all real, none stale) and fixed or
 decided:
 
-| Package                | Was                    | Now                                | Alerts                    | Scope   |
-| ---------------------- | ---------------------- | ---------------------------------- | ------------------------- | ------- |
-| `vite`                 | 8.2.1                  | **8.3.6**                          | 6 (1 high, launch-editor) | dev     |
-| `fast-uri`             | 3.1.8                  | **3.1.9** (override `^3.1.9`)      | 4 (2 medium)              | dev     |
-| `serialize-javascript` | 7.0.5                  | **7.1.4**                          | 1 low                     | dev     |
-| `i18next-http-backend` | 4.0.3                  | **4.0.4**                          | 1 low                     | runtime |
-| `minimatch`            | 10.2.x under eslint    | **11.0.5** (nested overrides)      | 1 medium (#167)           | dev     |
-| `js-yaml`              | override `^4.3.1`      | override `^4.3.2` (lock was 4.3.2) | Dependabot PR #9          | dev     |
+| Package                | Was                 | Now                                | Alerts                    | Scope   |
+| ---------------------- | ------------------- | ---------------------------------- | ------------------------- | ------- |
+| `vite`                 | 8.2.1               | **8.3.6**                          | 6 (1 high, launch-editor) | dev     |
+| `fast-uri`             | 3.1.8               | **3.1.9** (override `^3.1.9`)      | 4 (2 medium)              | dev     |
+| `serialize-javascript` | 7.0.5               | **7.1.4**                          | 1 low                     | dev     |
+| `i18next-http-backend` | 4.0.3               | **4.0.4**                          | 1 low                     | runtime |
+| `minimatch`            | 10.2.x under eslint | **11.0.5** (nested overrides)      | 1 medium (#167)           | dev     |
+| `js-yaml`              | override `^4.3.1`   | override `^4.3.2` (lock was 4.3.2) | Dependabot PR #9          | dev     |
 
 **`minimatch` is overridden for three consumers only:** `eslint`,
 `@eslint/config-array` and `@typescript-eslint/typescript-estree`. They call
@@ -67,6 +67,28 @@ advisory's range (`>= 7.0.0`).
 `@vanilla-extract/css` uses it, in `style([...])` composition, merging the style
 objects of our own `.css.ts` files when they are evaluated at build time. The
 prototype-poisoning needs an attacker-supplied source object; there is none.
+
+---
+
+## 1b. Full refresh — **2026-12-12**
+
+Every dependency moved to its newest release at least 7 days old (the
+`min-release-age=7` cooldown), majors included: matrix-js-sdk 45, jotai 3,
+i18next 27 / react-i18next 18, slate 0.147, emojibase 18, vite-plugin-pwa 2,
+`@babel/core` 8, pragmatic-drag-and-drop 4, katex 0.19, Tauri JS 2.13.
+`npm audit`: 0. Overrides added for nested packages with no fixed parent:
+
+| Package       | Was                     | Now (override)    | Why                                                                                                                                                                                                                                                                           |
+| ------------- | ----------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cross-spawn` | 7.0.6 (eslint, glob)    | `^7.1.2`          | critical, argument/command injection on Windows                                                                                                                                                                                                                               |
+| `zod`         | 4.5.4 (react-hooks)     | `^4.6.7`          | high, memory exhaustion                                                                                                                                                                                                                                                       |
+| `terser`      | 5.47.1 (vite)           | `^5.51.4`         | sourcemap `sourcesContent` leak                                                                                                                                                                                                                                               |
+| `css-what`    | 6.2.2 (vanilla-extract) | `^8.1.0`          | selector injection; ESM-only, loaded via `require(esm)` (Node ≥22.12)                                                                                                                                                                                                         |
+| `glob`        | 11.1.0 (workbox-build)  | `^14.0.9`         | ReDoS / ignore bypass; 14 is built on minimatch 11, so the §1a reason for keeping workbox on minimatch 10 is gone. `globSync(pattern, {cwd, follow, ignore})`, the only call, is unchanged, and our `injectManifest` has no injection point, so its result is not used anyway |
+| `minimatch`   | nested `^11.0.1`        | nested `^11.0.12` | advisories up to 11.0.7                                                                                                                                                                                                                                                       |
+
+Not moved: **TypeScript 7.** Every typescript-eslint release (8.75.0, canary
+8.75.1-alpha.12, rc-v8) requires `typescript <6.1`, so it stays on 6.0.3.
 
 ---
 
@@ -387,10 +409,6 @@ bots are allowed to move the pins. See §1.
    clear today only because the two root causes (`@babel/core`, `esbuild`) are
    overridden. Re-check when vanilla-extract publishes a release that unpins
    them.
-8. `@matrix-org/matrix-sdk-crypto-wasm` is pinned to **18.4.0** in `overrides`
-   (31.10.2026). With 18.5.0+, matrix-js-sdk below 42.4.0 reports a zero
-   one-time-key count on nearly every sync, so the account republishes 50 OTKs
-   per sync and new Olm sessions break (matrix-js-sdk#5501, fixed by #5503 in
-   42.4.0). js-sdk 42.2.0 asks for `^18.4.0`, so without the pin a lockfile
-   refresh pulls the bad wasm. Drop the override in the same change that moves
-   js-sdk to 42.4.0 or later.
+8. ~~`@matrix-org/matrix-sdk-crypto-wasm` pinned to 18.4.0~~ — **override
+   removed 2026-12-12** with the move to matrix-js-sdk 45.2.0 (which carries the
+   42.4.0 fix for matrix-js-sdk#5501 and requires crypto-wasm 18.9.2 exactly).
