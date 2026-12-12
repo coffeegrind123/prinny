@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
+import { isUnstableLivekitTransport } from 'matrix-js-sdk/lib/matrixrtc/LivekitTransport';
 import { AutoDiscoveryInfo } from '../cs-api';
 import { useAutoDiscoveryInfo } from './useAutoDiscoveryInfo';
 import { useMatrixClient } from './useMatrixClient';
 
-type TransportLike = { type: string; livekit_service_url?: unknown };
+type TransportLike = { type: string; livekit_service_url?: unknown; url?: unknown };
 
-const isLivekit = (transport: TransportLike): boolean =>
-  transport.type === 'livekit' && typeof transport.livekit_service_url === 'string';
+/**
+ * A LiveKit focus in any form MSC4195 allows: the legacy `livekit` type or the
+ * stable `m.livekit`, with a JWT service (`livekit_service_url`), an SFU
+ * WebSocket `url`, or both. A homeserver that issues LiveKit tokens itself
+ * advertises only the `url`, and Element Call gets its token through the
+ * widget API (MSC4533, CallWidgetDriver.getRtcLivekitToken); checking for
+ * the service URL alone greyed out calls there (upstream cb72a2a5).
+ */
+const isLivekit = (transport: unknown): boolean => isUnstableLivekitTransport(transport);
 
 /**
  * Whether the homeserver advertises a LiveKit focus, from either place the
@@ -23,9 +31,7 @@ export const livekitSupport = (
   if (rtcTransports?.some(isLivekit)) return true;
 
   const rtcFoci = autoDiscoveryInfo['org.matrix.msc4143.rtc_foci'];
-  return (
-    Array.isArray(rtcFoci) && rtcFoci.some((info) => typeof info.livekit_service_url === 'string')
-  );
+  return Array.isArray(rtcFoci) && rtcFoci.some(isLivekit);
 };
 
 /** The homeserver's MSC4143 transports, as the client has cached them. */

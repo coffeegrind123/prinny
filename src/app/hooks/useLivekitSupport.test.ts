@@ -25,6 +25,20 @@ describe('livekitSupport', () => {
     ).toBe(true);
   });
 
+  it('sees a homeserver that issues LiveKit tokens itself (MSC4195 `url`)', () => {
+    // Such a server advertises only the SFU's WebSocket URL: there is no JWT
+    // service, because the token comes from its own /rtc/livekit/get_token.
+    const sfu = { url: 'wss://sfu.example.org' };
+    expect(livekitSupport(homeserver, [{ type: 'livekit', ...sfu }])).toBe(true);
+    expect(livekitSupport(homeserver, [{ type: 'm.livekit', ...sfu }])).toBe(true);
+    expect(
+      livekitSupport({
+        ...homeserver,
+        'org.matrix.msc4143.rtc_foci': [{ type: 'livekit', ...sfu }],
+      }),
+    ).toBe(true);
+  });
+
   it('is false with neither, or with only non-LiveKit transports', () => {
     expect(livekitSupport(homeserver)).toBe(false);
     expect(livekitSupport(homeserver, [])).toBe(false);

@@ -24,12 +24,14 @@ export type AutoDiscoveryInfo = Record<string, unknown> & {
     account?: string;
     issuer?: string;
   };
-  'org.matrix.msc4143.rtc_foci'?: [
-    {
-      livekit_service_url: string;
-      type: 'livekit';
-    },
-  ];
+  // MSC4195: a JWT service URL, an SFU `url` (the homeserver issues the
+  // token), or both; `m.livekit` is the stable type.
+  'org.matrix.msc4143.rtc_foci'?: Array<{
+    type: string;
+    livekit_service_url?: string;
+    url?: string;
+    server_name?: string;
+  }>;
 };
 
 export const autoDiscovery = async (

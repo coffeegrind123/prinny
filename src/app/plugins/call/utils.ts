@@ -19,6 +19,10 @@ export function getCallCapabilities(
   capabilities.add(MatrixCapabilities.MSC4039DownloadFile);
   capabilities.add(MatrixCapabilities.MSC3846TurnServers);
   capabilities.add(MatrixCapabilities.MSC4515RtcTransports);
+  // A homeserver that issues LiveKit tokens itself (MSC4195) is reached
+  // through the host: see CallWidgetDriver.getRtcLivekitToken.
+  capabilities.add(MatrixCapabilities.MSC4533RtcLivekitGetToken);
+  capabilities.add(MatrixCapabilities.MSC4533RtcLivekitDelegateDelayedLeave);
   capabilities.add(MatrixCapabilities.MSC4157SendDelayedEvent);
   capabilities.add(MatrixCapabilities.MSC4157UpdateDelayedEvent);
   capabilities.add(MatrixCapabilities.MSC4407SendStickyEvent);

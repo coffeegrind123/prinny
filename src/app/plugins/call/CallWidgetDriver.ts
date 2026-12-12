@@ -1,6 +1,10 @@
 import {
   type Capability,
   type IRoomEvent,
+  type IRtcLivekitDelegateDelayedLeaveFromWidgetRequestData,
+  type IRtcLivekitDelegateDelayedLeaveFromWidgetResponseData,
+  type IRtcLivekitGetTokenFromWidgetRequestData,
+  type IRtcLivekitGetTokenFromWidgetResponseData,
   type IRtcTransport,
   type IRtcTransportsResult,
   type ISendDelayedEventDetails,
@@ -79,6 +83,31 @@ export class CallWidgetDriver extends BaseWidgetDriver {
 
     if (endpointError) throw endpointError;
     return { rtc_transports: [] };
+  }
+
+  /**
+   * MSC4533: Element Call 0.28+ asks the host for a LiveKit token instead of
+   * calling a JWT service, when the homeserver issues tokens itself (MSC4195,
+   * a transport with an SFU `url` and no `livekit_service_url`). The SDK
+   * picks the stable or unstable endpoint from the server's /versions.
+   */
+  public async getRtcLivekitToken(
+    data: IRtcLivekitGetTokenFromWidgetRequestData,
+  ): Promise<IRtcLivekitGetTokenFromWidgetResponseData> {
+    const { jwt } = await this.mx.getLivekitToken(data);
+    return { jwt };
+  }
+
+  /**
+   * MSC4533: lets the homeserver keep our delayed leave event alive for as
+   * long as it sees us on the SFU, instead of the call restarting it from
+   * the client, which fails exactly when the client's network does.
+   */
+  public async delegateRtcLivekitDelayedLeave(
+    data: IRtcLivekitDelegateDelayedLeaveFromWidgetRequestData,
+  ): Promise<IRtcLivekitDelegateDelayedLeaveFromWidgetResponseData> {
+    await this.mx.delegateDelayedLeave(data);
+    return {};
   }
 
   // MSC4354 sticky events, exposed to the widget by MSC4407. Clients in
