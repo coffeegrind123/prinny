@@ -25,6 +25,7 @@ User-facing changes per commit. Most recent at the top.
 - `cbb49e1` Fixed **logging out hanging with Prinny open in another tab** — logging out (or deactivating your account) waited forever while a second tab still had Prinny open. It now finishes within a few seconds. From the meow fork.
 - `6e6128a` Improved **being signed out by the server** — when your homeserver ends your session (for example after you remove this device elsewhere), the login page now says so and gives the server's reason, instead of just appearing. From the meow fork.
 - `62aafc4` Fixed **images and files not loading after a rough start** — if Prinny could not reach your homeserver when it opened and you pressed Continue, some features (such as loading media on servers that require signing in for it) stayed off until you restarted. Prinny now keeps checking in the background and turns them on once the server answers. The connection error screen also offers to log out and delete local data. From the meow fork.
+- `92bb37b` Fixed **an accepted DM invite opening in the wrong place** — accepting a direct message invite from the inbox opened the chat under Home or Rooms instead of Direct Messages. From the meow fork.
 
 ## 12.12.2026
 
