@@ -24,16 +24,16 @@ property:
 
 A Generated Emoticon object has these properties:
 
-| Property    | Type             | Required | Description |
-| ----------- | ---------------- | -------- | ----------- |
+| Property    | Type             | Required | Description                                                                                                                                                                   |
+| ----------- | ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `generator` | string           | yes      | Identifier of the generator, a [Common Namespaced Identifier](https://spec.matrix.org/v1.19/appendices/#common-namespaced-identifier-grammar). See [Generators](#generators). |
-| `inputs`    | array of strings | yes      | The generator's inputs in the generator's canonical form. Together with `generator`, this is the cache key. |
-| `mxc`       | string           | yes      | The `mxc://` URI of the uploaded image. |
-| `shortcode` | string           | yes      | A shortcode following the [MSC2545 shortcode grammar](https://spec.matrix.org/v1.19/client-server-api/#image-packs) (`[a-zA-Z0-9-_]+`, at most 100 bytes). |
-| `body`      | string           | yes      | Textual description, used as alt text and as the image `body`. |
-| `info`      | ImageInfo        | no       | The [`ImageInfo`](https://spec.matrix.org/v1.19/client-server-api/#msticker_imageinfo) of the upload. `w`, `h` and `mimetype` SHOULD be present. |
-| `revision`  | string           | no       | Generator-specific identifier of the artwork version the upload was made from. Informational. |
-| `used_at`   | integer          | yes      | Last time the user used the emoticon, in milliseconds since the Unix epoch. |
+| `inputs`    | array of strings | yes      | The generator's inputs in the generator's canonical form. Together with `generator`, this is the cache key.                                                                   |
+| `mxc`       | string           | yes      | The `mxc://` URI of the uploaded image.                                                                                                                                       |
+| `shortcode` | string           | yes      | A shortcode following the [MSC2545 shortcode grammar](https://spec.matrix.org/v1.19/client-server-api/#image-packs) (`[a-zA-Z0-9-_]+`, at most 100 bytes).                    |
+| `body`      | string           | yes      | Textual description, used as alt text and as the image `body`.                                                                                                                |
+| `info`      | ImageInfo        | no       | The [`ImageInfo`](https://spec.matrix.org/v1.19/client-server-api/#msticker_imageinfo) of the upload. `w`, `h` and `mimetype` SHOULD be present.                              |
+| `revision`  | string           | no       | Generator-specific identifier of the artwork version the upload was made from. Informational.                                                                                 |
+| `used_at`   | integer          | yes      | Last time the user used the emoticon, in milliseconds since the Unix epoch.                                                                                                   |
 
 Example:
 
@@ -284,9 +284,9 @@ for display.
 
 ## Unstable prefix
 
-| Stable identifier | Unstable identifier |
-| ----------------- | ------------------- |
-| `m.generated_emoticons` (account data event type) | `app.prinny.generated_emoticons` |
+| Stable identifier                                 | Unstable identifier                 |
+| ------------------------------------------------- | ----------------------------------- |
+| `m.generated_emoticons` (account data event type) | `app.prinny.generated_emoticons`    |
 | `com.google.emoji_kitchen` (generator identifier) | unchanged; it is already namespaced |
 
 The unstable name is a new key, not Prinny's shipped `app.prinny.emoji_mashups`. Shipped Prinny parses

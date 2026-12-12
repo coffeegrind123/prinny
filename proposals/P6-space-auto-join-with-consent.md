@@ -45,11 +45,11 @@ A state event in the space room, with an empty state key:
 
 ```json5
 {
-  "type": "m.space.auto_join",
-  "state_key": "",
-  "content": {
-    "auto_join": true
-  }
+  type: 'm.space.auto_join',
+  state_key: '',
+  content: {
+    auto_join: true,
+  },
 }
 ```
 
@@ -72,21 +72,21 @@ Global account data:
 
 ```json5
 {
-  "type": "m.auto_join",
-  "content": {
-    "mode": "requested",
-    "spaces": {
-      "!gaming:example.org": true,     // always, even though it does not ask
-      "!work:example.org": false       // never, even though it asks
-    }
-  }
+  type: 'm.auto_join',
+  content: {
+    mode: 'requested',
+    spaces: {
+      '!gaming:example.org': true, // always, even though it does not ask
+      '!work:example.org': false, // never, even though it asks
+    },
+  },
 }
 ```
 
-| Key | Type | Description |
-| --- | --- | --- |
-| `mode` | `"off"`, `"requested"` or `"all"` | `off`: never auto-join. `requested`: auto-join spaces whose `m.space.auto_join` asks. `all`: auto-join every joined space. |
-| `spaces` | object, room ID → boolean | Per-space overrides that beat `mode`: `true` always auto-joins that space, `false` never does. |
+| Key      | Type                              | Description                                                                                                                |
+| -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `mode`   | `"off"`, `"requested"` or `"all"` | `off`: never auto-join. `requested`: auto-join spaces whose `m.space.auto_join` asks. `all`: auto-join every joined space. |
+| `spaces` | object, room ID → boolean         | Per-space overrides that beat `mode`: `true` always auto-joins that space, `false` never does.                             |
 
 The decision for a joined space `S`:
 
@@ -118,13 +118,13 @@ Global account data:
 
 ```json5
 {
-  "type": "m.auto_join.left_rooms",
-  "content": {
-    "rooms": {
-      "!offtopic:example.org": 1770140640000,   // ms, when the leave was recorded
-      "!memes:example.org": 1770000000000
-    }
-  }
+  type: 'm.auto_join.left_rooms',
+  content: {
+    rooms: {
+      '!offtopic:example.org': 1770140640000, // ms, when the leave was recorded
+      '!memes:example.org': 1770000000000,
+    },
+  },
 }
 ```
 
@@ -283,11 +283,11 @@ Prinny, a Cinny fork, ships all three pieces under its own namespace:
 
 ## Unstable prefix
 
-| Stable | Unstable |
-| --- | --- |
-| `m.space.auto_join` (state event) | `app.prinny.space.auto_join` |
-| `m.auto_join` (global account data) | `app.prinny.auto_join` |
-| `m.auto_join.left_rooms` (global account data) | `app.prinny.left_rooms` |
+| Stable                                         | Unstable                     |
+| ---------------------------------------------- | ---------------------------- |
+| `m.space.auto_join` (state event)              | `app.prinny.space.auto_join` |
+| `m.auto_join` (global account data)            | `app.prinny.auto_join`       |
+| `m.auto_join.left_rooms` (global account data) | `app.prinny.left_rooms`      |
 
 The unstable content shapes are identical to the stable ones, so these are the
 identifiers Prinny already reads and writes, and its users' data needs no

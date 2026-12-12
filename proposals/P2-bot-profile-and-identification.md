@@ -23,28 +23,28 @@ A state event, `state_key` set to the bot's own user ID:
 
 ```json5
 {
-  "type": "m.bot.profile",
-  "state_key": "@deploybot:example.org",
-  "sender": "@deploybot:example.org",
-  "content": {
-    "name": "Deploy Bot",
-    "short_description": "Ships builds from chat",
-    "description": "Runs deployments for this team. Send /deploy to start.",
-    "commands": ["deploy", "status", "rollback"],
-    "menu_button": { "type": "commands" },
-    "privacy_mode": true
-  }
+  type: 'm.bot.profile',
+  state_key: '@deploybot:example.org',
+  sender: '@deploybot:example.org',
+  content: {
+    name: 'Deploy Bot',
+    short_description: 'Ships builds from chat',
+    description: 'Runs deployments for this team. Send /deploy to start.',
+    commands: ['deploy', 'status', 'rollback'],
+    menu_button: { type: 'commands' },
+    privacy_mode: true,
+  },
 }
 ```
 
-| Field | Type | Meaning |
-|---|---|---|
-| `name` | string | Name for the bot's card. Falls back to the member display name. |
-| `short_description` | string, at most 120 characters | One line, e.g. under the name in a member list. |
-| `description` | string, at most 512 characters | Longer text for the profile card, or shown in an empty DM with the bot. |
-| `commands` | array of strings | The order to show the bot's MSC4391 commands in. Each entry is the `command` of one of the bot's descriptions. |
-| `menu_button` | object | What the button next to the composer does (below). |
-| `privacy_mode` | boolean | The bot says it only reads messages addressed to it. Advisory. |
+| Field               | Type                           | Meaning                                                                                                        |
+| ------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `name`              | string                         | Name for the bot's card. Falls back to the member display name.                                                |
+| `short_description` | string, at most 120 characters | One line, e.g. under the name in a member list.                                                                |
+| `description`       | string, at most 512 characters | Longer text for the profile card, or shown in an empty DM with the bot.                                        |
+| `commands`          | array of strings               | The order to show the bot's MSC4391 commands in. Each entry is the `command` of one of the bot's descriptions. |
+| `menu_button`       | object                         | What the button next to the composer does (below).                                                             |
+| `privacy_mode`      | boolean                        | The bot says it only reads messages addressed to it. Advisory.                                                 |
 
 All fields are optional. Clients MUST ignore the event when its `state_key` is
 not its `sender`: a profile only speaks for the account that sent it.
@@ -86,13 +86,11 @@ this case:
 
 ```json5
 {
-  "type": "m.bot.profile",
-  "content": {
-    "name": "Deploy Bot",
-    "command_fallback": [
-      { "command": "deploy", "description": "Deploy a build", "args": "<env> [build]" }
-    ]
-  }
+  type: 'm.bot.profile',
+  content: {
+    name: 'Deploy Bot',
+    command_fallback: [{ command: 'deploy', description: 'Deploy a build', args: '<env> [build]' }],
+  },
 }
 ```
 
@@ -169,12 +167,12 @@ MUST NOT offer the commands or menu button of a user whose membership is not
 
 ## Unstable prefix
 
-| Stable | Unstable (as shipped) |
-|---|---|
-| `m.bot.profile` | `app.prinny.bot.info`, with `"version": 1` |
+| Stable             | Unstable (as shipped)                                                           |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `m.bot.profile`    | `app.prinny.bot.info`, with `"version": 1`                                      |
 | `commands` (order) | `commands` (array of `{command, description, args?}`; the order is the array's) |
-| `command_fallback` | the same `commands` array, used when the bot has no MSC4391 descriptions |
-| `bot` member flag | `app.prinny.bot`, and MSC4015's `dev.nordgedanken.msc4015`, both read |
+| `command_fallback` | the same `commands` array, used when the bot has no MSC4391 descriptions        |
+| `bot` member flag  | `app.prinny.bot`, and MSC4015's `dev.nordgedanken.msc4015`, both read           |
 
 The shipped format combines ordering and the fallback list in one `commands`
 array of full command entries, because it predates MSC4391. Implementations of

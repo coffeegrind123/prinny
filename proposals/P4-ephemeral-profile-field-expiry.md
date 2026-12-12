@@ -35,30 +35,30 @@ still alive keep pushing it forward.
 Any profile field whose value is a JSON object MAY contain the key
 `expires_at`:
 
-| Key | Type | Description |
-| --- | --- | --- |
+| Key          | Type    | Description                                                                                            |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------ |
 | `expires_at` | integer | Absolute Unix timestamp in **milliseconds**, by the publisher's clock, after which the field is stale. |
 
 ```json5
 // GET /_matrix/client/v3/profile/@alice:example.org
 {
-  "displayname": "Alice",
-  "m.call": {
-    "call_joined_ts": 1770140640,      // seconds, as MSC4426 defines it
-    "expires_at": 1770141240000        // milliseconds
+  displayname: 'Alice',
+  'm.call': {
+    call_joined_ts: 1770140640, // seconds, as MSC4426 defines it
+    expires_at: 1770141240000, // milliseconds
   },
-  "m.status": {
-    "text": "On holiday",
-    "emoji": "🌴",
-    "expires_at": 1771200000000        // "clear my status on the 16th"
+  'm.status': {
+    text: 'On holiday',
+    emoji: '🌴',
+    expires_at: 1771200000000, // "clear my status on the 16th"
   },
-  "m.rpc": {
-    "type": "m.rpc.media",
-    "artist": "ari melody",
-    "album": "free2play",
-    "track": "FTL (Faster Than Light)",
-    "expires_at": 1770140940000
-  }
+  'm.rpc': {
+    type: 'm.rpc.media',
+    artist: 'ari melody',
+    album: 'free2play',
+    track: 'FTL (Faster Than Light)',
+    expires_at: 1770140940000,
+  },
 }
 ```
 
@@ -126,11 +126,11 @@ fast.
 
   ```json5
   {
-    "users": {
-      "@alice:example.org": {
-        "profile_updates": { "m.call": null }
-      }
-    }
+    users: {
+      '@alice:example.org': {
+        profile_updates: { 'm.call': null },
+      },
+    },
   }
   ```
 
@@ -269,19 +269,19 @@ Until this proposal is accepted, implementations use
 `app.prinny.expires_at` in place of `expires_at`, inside whatever key the
 field itself currently uses:
 
-| Stable | Unstable |
-| --- | --- |
+| Stable                                              | Unstable                |
+| --------------------------------------------------- | ----------------------- |
 | `expires_at` inside any object-valued profile field | `app.prinny.expires_at` |
 
 So an MSC4320 object in its unstable field reads:
 
 ```json5
 {
-  "com.ip-logger.msc4320.rpc": {
-    "type": "com.ip-logger.msc4320.rpc.activity",
-    "name": "SuperTuxKart",
-    "app.prinny.expires_at": 1770140940000
-  }
+  'com.ip-logger.msc4320.rpc': {
+    type: 'com.ip-logger.msc4320.rpc.activity',
+    name: 'SuperTuxKart',
+    'app.prinny.expires_at': 1770140940000,
+  },
 }
 ```
 

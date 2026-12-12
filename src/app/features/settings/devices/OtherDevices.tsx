@@ -35,9 +35,11 @@ export function OtherDevices({ devices, refreshDeviceList, showVerification }: O
     const authUrl = authMetadata?.account_management_uri ?? authMetadata?.issuer;
     if (!authUrl) return;
 
-    openWebUrl(withSearchParam(authUrl, {
+    openWebUrl(
+      withSearchParam(authUrl, {
         action: accountManagementActions.sessionsList,
-      }));
+      }),
+    );
   }, [authMetadata, accountManagementActions]);
 
   const handleDeleteOIDC = useCallback(
@@ -45,10 +47,12 @@ export function OtherDevices({ devices, refreshDeviceList, showVerification }: O
       const authUrl = authMetadata?.account_management_uri ?? authMetadata?.issuer;
       if (!authUrl) return;
 
-      openWebUrl(withSearchParam(authUrl, {
+      openWebUrl(
+        withSearchParam(authUrl, {
           action: accountManagementActions.sessionEnd,
           device_id: deviceId,
-        }));
+        }),
+      );
     },
     [authMetadata, accountManagementActions],
   );

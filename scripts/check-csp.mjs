@@ -35,8 +35,9 @@ for (const name of readdirSync(DIST)) {
   const html = readFileSync(join(DIST, name), 'utf8');
 
   // An inline <script> is any <script> without a src attribute that has a body.
-  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-    .filter((m) => m[1].trim().length > 0);
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].filter(
+    (m) => m[1].trim().length > 0,
+  );
   for (const m of inline) {
     problems.push(
       `${name}: inline <script> (${m[1].trim().slice(0, 60)}...) - blocked without 'unsafe-inline'`,

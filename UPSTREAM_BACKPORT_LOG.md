@@ -129,45 +129,44 @@ Range: `33f4ba36..upstream/dev` (`8967c138`) — 18 commits.
 | `c143b300` | `[-]`  | fix(deps): update react-router-dom to v6.30.6 [security] (#3099)         | Not applicable — the fix is for the 6.x line and we are on 7.18.2; `npm audit --omit=dev` reports 0 vulnerabilities. **Security fix: checked, not skipped**                                                                                                                                                                                           |
 | `fcca7c21` | `[~]`  | fix(deps): update folds to v2.7.2 (#3103)                                | Adapted — we vendor folds (`vendor/folds`), so our `5143346d` applies the release's only source change by hand: cinnyapp/folds `7d6d627` drops `flexWrap: "wrap"` from `Input` and `TextArea`. Reproduced live first: an input at its default size dropped its trailing icon below itself at 240px. Also vendors the `NOTICE.md` the release added    |
 | `6578bdf9` | `[-]`  | chore: Update actionable issues note in CONTRIBUTING.md (#3104)          | Docs                                                                                                                                                                                                                                                                                                                                                  |
-| `8967c138` | `[-]`  | chore: Release v4.12.7 (#3105)                                           | Release/version stamp                                                                                                                                                                                                                                                                                                      |
+| `8967c138` | `[-]`  | chore: Release v4.12.7 (#3105)                                           | Release/version stamp                                                                                                                                                                                                                                                                                                                                 |
 
 ### 2026-10-18 sync session
 
 Range: `8967c138..upstream/dev` (`eff1f48e`) — 2 commits. Nothing to apply.
 
-| SHA        | Status | Description                                                             | Notes |
-| ---------- | ------ | ----------------------------------------------------------------------- | ----- |
+| SHA        | Status | Description                                                              | Notes                                                                                           |
+| ---------- | ------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `8788f0cf` | `[-]`  | fix(deps): update dependency i18next-http-backend 2.5.2 to 4.0.3 (#3127) | Already satisfied — our `e4bba77` took 4.0.3 the same day for the incomplete URL check advisory |
-| `eff1f48e` | `[-]`  | chore(deps): bump actions/setup-node from 7.0.0 to 7.1.0 (#3128)          | CI dep |
+| `eff1f48e` | `[-]`  | chore(deps): bump actions/setup-node from 7.0.0 to 7.1.0 (#3128)         | CI dep                                                                                          |
 
 ### 2026-10-31 sync session
 
 Range: `eff1f48e..upstream/dev` (`7170a0fc`) — 4 commits.
 
-| SHA        | Status | Description                                                              | Notes |
-| ---------- | ------ | ------------------------------------------------------------------------ | ----- |
-| `14e490c8` | `[x]`  | fix(deps): update dependency sanitize-html v2.17.7 to v2.18.1 (#3133)    | Our `a7f8e9b`. **Security:** we list `noscript` in `nonTextTags`, so GHSA-x3q4-9hxx-gx8m applies — verified 2.18.1 drops a `<noscript>` region that 2.17.7 let leak. Also removes `deepmerge` (GHSA-gcqx-w48m-w2h4) |
-| `1e6412ed` | `[-]`  | chore: Release v4.12.8 (#3135)                                           | Release/version stamp |
-| `e58468ca` | `[-]`  | chore: fix typo in CONTRIBUTING.md (#3138)                               | Docs — we removed CONTRIBUTING |
-| `7170a0fc` | `[~]`  | chore: update existing community alias and add server (#3130)            | Our `7a0be22`: took the three alias renames; not the `servers` list, ours is empty on purpose (`publicServersUrl`) |
-
+| SHA        | Status | Description                                                           | Notes                                                                                                                                                                                                               |
+| ---------- | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `14e490c8` | `[x]`  | fix(deps): update dependency sanitize-html v2.17.7 to v2.18.1 (#3133) | Our `a7f8e9b`. **Security:** we list `noscript` in `nonTextTags`, so GHSA-x3q4-9hxx-gx8m applies — verified 2.18.1 drops a `<noscript>` region that 2.17.7 let leak. Also removes `deepmerge` (GHSA-gcqx-w48m-w2h4) |
+| `1e6412ed` | `[-]`  | chore: Release v4.12.8 (#3135)                                        | Release/version stamp                                                                                                                                                                                               |
+| `e58468ca` | `[-]`  | chore: fix typo in CONTRIBUTING.md (#3138)                            | Docs — we removed CONTRIBUTING                                                                                                                                                                                      |
+| `7170a0fc` | `[~]`  | chore: update existing community alias and add server (#3130)         | Our `7a0be22`: took the three alias renames; not the `servers` list, ours is empty on purpose (`publicServersUrl`)                                                                                                  |
 
 ### 2026-11-10 sync session
 
 Range: `7170a0fc..upstream/dev` (`474400ce`) — 10 commits.
 
-| SHA        | Status | Description                                                                         | Notes |
-| ---------- | ------ | ----------------------------------------------------------------------------------- | ----- |
-| `bbf4f0cb` | `[x]`  | fix: Check m.room.encrypted permission for composer in encrypted rooms (#3092)      | Our `ef6be3e`. Reads the room's `m.room.encryption` state event instead of the deprecated `MatrixClient.isRoomEncrypted` (not supported under rust crypto); also re-renders when encryption is turned on |
-| `ae734fc6` | `[~]`  | chore(deps): bump nginx from 1.31.5-alpine to 1.31.8-alpine (#3140)                 | Our `9350faf`: same version, keeping our digest pin (Docker Hub index digest for 1.31.8-alpine) |
-| `c9e00530` | `[-]`  | chore(deps): bump actions/upload-artifact from 7.0.1 to 7.0.2 (#3131)               | CI dep |
-| `ddddce73` | `[x]`  | fix(deps): update dependency i18next-http-backend to v4.0.4 [security] (#3143)      | Already satisfied — our `f533c95` took 4.0.4 the same day (Dependabot alert) |
-| `e12adce0` | `[-]`  | chore(deps): bump docker/build-push-action from 7.3.0 to 7.4.0 (#3111)              | CI dep |
-| `5006dba6` | `[-]`  | chore(deps): bump docker/setup-buildx-action from 4.3.0 to 4.4.1 (#3114)            | CI dep |
-| `e83fc7d1` | `[-]`  | chore(deps): bump docker/setup-qemu-action from 4.3.0 to 4.4.0 (#3112)              | CI dep |
-| `8441aa6a` | `[-]`  | chore(deps): bump docker/login-action from 4.6.0 to 4.7.0 (#3144)                   | CI dep |
-| `76bbdc61` | `[-]`  | chore: add workflow for file headers (#3145)                                        | Upstream's licence-header check; not our convention |
-| `474400ce` | `[-]`  | chore: use block format for comments in headers                                     | Follow-up to the header workflow — **START HERE next sync** |
+| SHA        | Status | Description                                                                    | Notes                                                                                                                                                                                                    |
+| ---------- | ------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bbf4f0cb` | `[x]`  | fix: Check m.room.encrypted permission for composer in encrypted rooms (#3092) | Our `ef6be3e`. Reads the room's `m.room.encryption` state event instead of the deprecated `MatrixClient.isRoomEncrypted` (not supported under rust crypto); also re-renders when encryption is turned on |
+| `ae734fc6` | `[~]`  | chore(deps): bump nginx from 1.31.5-alpine to 1.31.8-alpine (#3140)            | Our `9350faf`: same version, keeping our digest pin (Docker Hub index digest for 1.31.8-alpine)                                                                                                          |
+| `c9e00530` | `[-]`  | chore(deps): bump actions/upload-artifact from 7.0.1 to 7.0.2 (#3131)          | CI dep                                                                                                                                                                                                   |
+| `ddddce73` | `[x]`  | fix(deps): update dependency i18next-http-backend to v4.0.4 [security] (#3143) | Already satisfied — our `f533c95` took 4.0.4 the same day (Dependabot alert)                                                                                                                             |
+| `e12adce0` | `[-]`  | chore(deps): bump docker/build-push-action from 7.3.0 to 7.4.0 (#3111)         | CI dep                                                                                                                                                                                                   |
+| `5006dba6` | `[-]`  | chore(deps): bump docker/setup-buildx-action from 4.3.0 to 4.4.1 (#3114)       | CI dep                                                                                                                                                                                                   |
+| `e83fc7d1` | `[-]`  | chore(deps): bump docker/setup-qemu-action from 4.3.0 to 4.4.0 (#3112)         | CI dep                                                                                                                                                                                                   |
+| `8441aa6a` | `[-]`  | chore(deps): bump docker/login-action from 4.6.0 to 4.7.0 (#3144)              | CI dep                                                                                                                                                                                                   |
+| `76bbdc61` | `[-]`  | chore: add workflow for file headers (#3145)                                   | Upstream's licence-header check; not our convention                                                                                                                                                      |
+| `474400ce` | `[-]`  | chore: use block format for comments in headers                                | Follow-up to the header workflow — **START HERE next sync**                                                                                                                                              |
 
 ---
 

@@ -28,22 +28,18 @@ space room (`PUT /_matrix/client/v3/user/{userId}/rooms/{spaceId}/account_data/m
 
 ```json5
 {
-  "type": "m.space_child_order",
-  "content": {
-    "mode": "custom",
-    "order": [
-      "!announcements:example.org",
-      "!general:example.org",
-      "!offtopic:example.org"
-    ]
-  }
+  type: 'm.space_child_order',
+  content: {
+    mode: 'custom',
+    order: ['!announcements:example.org', '!general:example.org', '!offtopic:example.org'],
+  },
 }
 ```
 
-| Key | Type | Description |
-| --- | --- | --- |
-| `mode` | `"default"` or `"custom"` | Optional. `default` (or absent) means the client uses the space's shared order from `m.space.child`. `custom` means it uses `order`. |
-| `order` | array of room IDs | Optional. The user's order of this space's child rooms, first to last. |
+| Key     | Type                      | Description                                                                                                                          |
+| ------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `mode`  | `"default"` or `"custom"` | Optional. `default` (or absent) means the client uses the space's shared order from `m.space.child`. `custom` means it uses `order`. |
+| `order` | array of room IDs         | Optional. The user's order of this space's child rooms, first to last.                                                               |
 
 Rules:
 
@@ -102,16 +98,16 @@ Prinny, a Cinny fork, ships this today in a different shape: a single
 
 ```json5
 {
-  "type": "app.prinny.room_order",
-  "content": {
+  type: 'app.prinny.room_order',
+  content: {
     // keyed by the ROOT space the nav is showing
-    "sortModes": { "!root:example.org": "custom" },
+    sortModes: { '!root:example.org': 'custom' },
     // keyed by each PARENT space, root or subspace
-    "orders": {
-      "!root:example.org": ["!a:example.org", "!b:example.org"],
-      "!sub:example.org": ["!c:example.org", "!d:example.org"]
-    }
-  }
+    orders: {
+      '!root:example.org': ['!a:example.org', '!b:example.org'],
+      '!sub:example.org': ['!c:example.org', '!d:example.org'],
+    },
+  },
 }
 ```
 
@@ -210,8 +206,8 @@ space's state.
 
 ## Unstable prefix
 
-| Stable | Unstable |
-| --- | --- |
+| Stable                                                 | Unstable                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------- |
 | `m.space_child_order` (room account data on the space) | `app.prinny.room_order` (room account data on the space) |
 
 The unstable type reuses the name of Prinny's existing global event, now in

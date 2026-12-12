@@ -24,13 +24,13 @@ client and the `@prinny/bot` library, under the unstable prefix below.
 
 ### Overview
 
-| Piece | Kind | Sent by |
-|---|---|---|
-| `m.bot.reply_markup` | content key on any event | bot |
-| `m.bot.plain_body`, `m.bot.plain_formatted_body` | content keys | bot |
-| `m.bot.callback` | room event, custom relation | client |
-| `m.bot.callback_answer` | room event, custom relation | bot |
-| `m.bot.keyboard` | room account data | client |
+| Piece                                            | Kind                        | Sent by |
+| ------------------------------------------------ | --------------------------- | ------- |
+| `m.bot.reply_markup`                             | content key on any event    | bot     |
+| `m.bot.plain_body`, `m.bot.plain_formatted_body` | content keys                | bot     |
+| `m.bot.callback`                                 | room event, custom relation | client  |
+| `m.bot.callback_answer`                          | room event, custom relation | bot     |
+| `m.bot.keyboard`                                 | room account data           | client  |
 
 ### Keyboards: `m.bot.reply_markup`
 
@@ -45,31 +45,31 @@ MUST ignore it entirely rather than apply part of it.
 
 ```json5
 {
-  "msgtype": "m.text",
-  "body": "Deploy to production?\n\n[1] Deploy\n[2] Cancel\n[3] Docs - https://example.org/docs",
-  "m.bot.plain_body": "Deploy to production?",
-  "m.bot.reply_markup": {
-    "inline_keyboard": [
+  msgtype: 'm.text',
+  body: 'Deploy to production?\n\n[1] Deploy\n[2] Cancel\n[3] Docs - https://example.org/docs',
+  'm.bot.plain_body': 'Deploy to production?',
+  'm.bot.reply_markup': {
+    inline_keyboard: [
       [
-        { "text": "Deploy", "callback_data": "deploy:prod", "style": "primary" },
-        { "text": "Cancel", "callback_data": "cancel", "style": "danger" }
+        { text: 'Deploy', callback_data: 'deploy:prod', style: 'primary' },
+        { text: 'Cancel', callback_data: 'cancel', style: 'danger' },
       ],
-      [{ "text": "Docs", "url": "https://example.org/docs" }]
-    ]
-  }
+      [{ text: 'Docs', url: 'https://example.org/docs' }],
+    ],
+  },
 }
 ```
 
 `inline_keyboard` is an array of rows, each an array of buttons. A button has a
 `text` label, an optional `style`, and **exactly one** action:
 
-| Action field | Type | Behaviour |
-|---|---|---|
-| `callback_data` | string, at most 512 bytes UTF-8 | Sends an `m.bot.callback` (below). |
-| `url` | string | Opens a URL after confirmation. Schemes `https:`, `http:` and `matrix:` only. |
-| `copy_text` | `{ "text": string }` | Copies the text to the clipboard. |
-| `switch_inline_query_current_chat` | string | Puts this text in the composer of the current room, without sending it. |
-| `command` | MSC4391 invocation | Sends the command (below). |
+| Action field                       | Type                            | Behaviour                                                                     |
+| ---------------------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| `callback_data`                    | string, at most 512 bytes UTF-8 | Sends an `m.bot.callback` (below).                                            |
+| `url`                              | string                          | Opens a URL after confirmation. Schemes `https:`, `http:` and `matrix:` only. |
+| `copy_text`                        | `{ "text": string }`            | Copies the text to the clipboard.                                             |
+| `switch_inline_query_current_chat` | string                          | Puts this text in the composer of the current room, without sending it.       |
+| `command`                          | MSC4391 invocation              | Sends the command (below).                                                    |
 
 `style` is `"default"`, `"primary"` or `"danger"`. Unknown values render as
 `default`.
@@ -83,11 +83,11 @@ bot intended survives.
 
 ```json5
 {
-  "text": "Ban spammer",
-  "command": {
-    "command": "ban",
-    "arguments": { "user": "@spam:example.org", "reason": "spam" }
-  }
+  text: 'Ban spammer',
+  command: {
+    command: 'ban',
+    arguments: { user: '@spam:example.org', reason: 'spam' },
+  },
 }
 ```
 
@@ -110,14 +110,14 @@ behalf, unless the command and arguments are visible on the button itself.
 
 ```json5
 {
-  "m.bot.reply_markup": {
-    "keyboard": [[{ "text": "Status" }, { "text": "Help" }], [{ "text": "Stop" }]],
-    "is_persistent": false,
-    "resize_keyboard": true,
-    "one_time_keyboard": true,
-    "input_field_placeholder": "Pick an action",
-    "selective": false
-  }
+  'm.bot.reply_markup': {
+    keyboard: [[{ text: 'Status' }, { text: 'Help' }], [{ text: 'Stop' }]],
+    is_persistent: false,
+    resize_keyboard: true,
+    one_time_keyboard: true,
+    input_field_placeholder: 'Pick an action',
+    selective: false,
+  },
 }
 ```
 
@@ -130,18 +130,18 @@ one key is used.
 #### Removing a reply keyboard, and forcing a reply
 
 ```json5
-{ "m.bot.reply_markup": { "remove_keyboard": true, "selective": false } }
+{ 'm.bot.reply_markup': { remove_keyboard: true, selective: false } }
 ```
 
 clears the sender's reply keyboard in this room.
 
 ```json5
 {
-  "m.bot.reply_markup": {
-    "force_reply": true,
-    "input_field_placeholder": "Enter the absolute path",
-    "selective": false
-  }
+  'm.bot.reply_markup': {
+    force_reply: true,
+    input_field_placeholder: 'Enter the absolute path',
+    selective: false,
+  },
 }
 ```
 
@@ -158,13 +158,13 @@ account data, keyed by the bot's user ID:
 ```json5
 // room account data, type m.bot.keyboard
 {
-  "@deploybot:example.org": {
-    "event_id": "$abc",   // the event carrying the markup
-    "ts": 1730000000000,  // its origin_server_ts
-    "kind": "keyboard",   // or "remove"
-    "dismissed": true,    // optional: the user closed it
-    "used": true          // optional: a one_time_keyboard key was pressed
-  }
+  '@deploybot:example.org': {
+    event_id: '$abc', // the event carrying the markup
+    ts: 1730000000000, // its origin_server_ts
+    kind: 'keyboard', // or "remove"
+    dismissed: true, // optional: the user closed it
+    used: true, // optional: a one_time_keyboard key was pressed
+  },
 }
 ```
 
@@ -184,14 +184,14 @@ ordinary `m.replace` edit:
 
 ```json5
 {
-  "msgtype": "m.text",
-  "body": "* Deploying...",
-  "m.new_content": {
-    "msgtype": "m.text",
-    "body": "Deploying...",
-    "m.bot.reply_markup": { "inline_keyboard": [[{ "text": "Cancel", "callback_data": "abort" }]] }
+  msgtype: 'm.text',
+  body: '* Deploying...',
+  'm.new_content': {
+    msgtype: 'm.text',
+    body: 'Deploying...',
+    'm.bot.reply_markup': { inline_keyboard: [[{ text: 'Cancel', callback_data: 'abort' }]] },
   },
-  "m.relates_to": { "rel_type": "m.replace", "event_id": "$original" }
+  'm.relates_to': { rel_type: 'm.replace', event_id: '$original' },
 }
 ```
 
@@ -206,20 +206,20 @@ removes the keyboard.
 
 ```json5
 {
-  "type": "m.bot.callback",
-  "content": {
-    "m.relates_to": { "rel_type": "m.bot.callback", "event_id": "$message_with_keyboard" },
-    "id": "c8a1f0e2-5b7d-4f3e-9a51-0e7c8d2b6f14",
-    "data": "deploy:prod",
-    "button": [0, 0]
-  }
+  type: 'm.bot.callback',
+  content: {
+    'm.relates_to': { rel_type: 'm.bot.callback', event_id: '$message_with_keyboard' },
+    id: 'c8a1f0e2-5b7d-4f3e-9a51-0e7c8d2b6f14',
+    data: 'deploy:prod',
+    button: [0, 0],
+  },
 }
 ```
 
-| Field | Notes |
-|---|---|
-| `id` | Generated by the client, unique per press. The answer refers to it. |
-| `data` | The pressed button's `callback_data`, verbatim. |
+| Field    | Notes                                                                             |
+| -------- | --------------------------------------------------------------------------------- |
+| `id`     | Generated by the client, unique per press. The answer refers to it.               |
+| `data`   | The pressed button's `callback_data`, verbatim.                                   |
 | `button` | Zero-based `[row, column]`, so a bot can tell identically labelled buttons apart. |
 
 The relation uses its own `rel_type` instead of `m.reference`, so that callback
@@ -231,14 +231,14 @@ is encrypted like any other event.
 
 ```json5
 {
-  "type": "m.bot.callback_answer",
-  "content": {
-    "m.relates_to": { "rel_type": "m.bot.callback_answer", "event_id": "$the_callback" },
-    "id": "c8a1f0e2-5b7d-4f3e-9a51-0e7c8d2b6f14",
-    "text": "Deploying to production...",
-    "show_alert": false,
-    "url": "https://ci.example.org/run/42"
-  }
+  type: 'm.bot.callback_answer',
+  content: {
+    'm.relates_to': { rel_type: 'm.bot.callback_answer', event_id: '$the_callback' },
+    id: 'c8a1f0e2-5b7d-4f3e-9a51-0e7c8d2b6f14',
+    text: 'Deploying to production...',
+    show_alert: false,
+    url: 'https://ci.example.org/run/42',
+  },
 }
 ```
 
@@ -291,14 +291,14 @@ no way for the client to notice.
 
 ### Limits
 
-| Limit | Value |
-|---|---|
-| `callback_data` | 512 bytes UTF-8 |
-| Button `text` | 64 characters |
-| Rows per keyboard | 10 |
-| Buttons per row | 8 |
-| `input_field_placeholder` | 64 characters |
-| Answer `text` | 200 characters |
+| Limit                     | Value           |
+| ------------------------- | --------------- |
+| `callback_data`           | 512 bytes UTF-8 |
+| Button `text`             | 64 characters   |
+| Rows per keyboard         | 10              |
+| Buttons per row           | 8               |
+| `input_field_placeholder` | 64 characters   |
+| Answer `text`             | 200 characters  |
 
 Clients MUST enforce these by truncating (excess rows, buttons and characters),
 not by refusing the whole keyboard, except for the ambiguous markup case above.
@@ -390,14 +390,14 @@ A client that renders keyboards MUST:
 Until this proposal is accepted, implementations use the identifiers Prinny
 already ships:
 
-| Stable | Unstable |
-|---|---|
-| `m.bot.reply_markup` | `app.prinny.bot.reply_markup` |
-| `m.bot.plain_body` | `app.prinny.bot.plain_body` |
-| `m.bot.plain_formatted_body` | `app.prinny.bot.plain_formatted_body` |
-| `m.bot.callback` (event type and `rel_type`) | `app.prinny.bot.callback` |
-| `m.bot.callback_answer` (event type and `rel_type`) | `app.prinny.bot.callback_answer` |
-| `m.bot.keyboard` | `app.prinny.bot.keyboard` |
+| Stable                                              | Unstable                              |
+| --------------------------------------------------- | ------------------------------------- |
+| `m.bot.reply_markup`                                | `app.prinny.bot.reply_markup`         |
+| `m.bot.plain_body`                                  | `app.prinny.bot.plain_body`           |
+| `m.bot.plain_formatted_body`                        | `app.prinny.bot.plain_formatted_body` |
+| `m.bot.callback` (event type and `rel_type`)        | `app.prinny.bot.callback`             |
+| `m.bot.callback_answer` (event type and `rel_type`) | `app.prinny.bot.callback_answer`      |
+| `m.bot.keyboard`                                    | `app.prinny.bot.keyboard`             |
 
 The `command` button action uses MSC4391's unstable block,
 `org.matrix.msc4391.command`, until that proposal is stable. The current

@@ -24,17 +24,17 @@ property:
 
 A Favourite object has these properties:
 
-| Property     | Type          | Required                  | Description |
-| ------------ | ------------- | ------------------------- | ----------- |
-| `id`         | string        | yes                       | Identifier of the entry, used for deduplication. See [Identity and deduplication](#identity-and-deduplication). |
-| `added_at`   | integer       | yes                       | When the entry was added, in milliseconds since the Unix epoch. |
-| `kind`       | string        | yes                       | `"mxc"` or `"url"`. |
-| `body`       | string        | yes                       | A textual description of the media, used as alt text and as the `body` when the media is sent. |
-| `mxc`        | string        | when `kind` is `"mxc"`    | The `mxc://` URI of the media. |
-| `file`       | EncryptedFile | no, only for `"mxc"`      | The [`EncryptedFile`](https://spec.matrix.org/v1.19/client-server-api/#extensions-to-mroommessage-msgtypes) object needed to decrypt the media, for media that came from an encrypted room. |
-| `url`        | string        | when `kind` is `"url"`    | An `https://` URL of the media file itself. |
-| `page_url`   | string        | no, only for `"url"`      | An `https://` URL of a web page about the media, for example the GIF host's page for it. |
-| `info`       | ImageInfo     | no                        | The [`ImageInfo`](https://spec.matrix.org/v1.19/client-server-api/#msticker_imageinfo) object as used by `m.image` and `m.sticker`. `mimetype` SHOULD be present. A `video/*` mimetype means the entry is a short looping video ("GIF as video"). |
+| Property   | Type          | Required               | Description                                                                                                                                                                                                                                       |
+| ---------- | ------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | string        | yes                    | Identifier of the entry, used for deduplication. See [Identity and deduplication](#identity-and-deduplication).                                                                                                                                   |
+| `added_at` | integer       | yes                    | When the entry was added, in milliseconds since the Unix epoch.                                                                                                                                                                                   |
+| `kind`     | string        | yes                    | `"mxc"` or `"url"`.                                                                                                                                                                                                                               |
+| `body`     | string        | yes                    | A textual description of the media, used as alt text and as the `body` when the media is sent.                                                                                                                                                    |
+| `mxc`      | string        | when `kind` is `"mxc"` | The `mxc://` URI of the media.                                                                                                                                                                                                                    |
+| `file`     | EncryptedFile | no, only for `"mxc"`   | The [`EncryptedFile`](https://spec.matrix.org/v1.19/client-server-api/#extensions-to-mroommessage-msgtypes) object needed to decrypt the media, for media that came from an encrypted room.                                                       |
+| `url`      | string        | when `kind` is `"url"` | An `https://` URL of the media file itself.                                                                                                                                                                                                       |
+| `page_url` | string        | no, only for `"url"`   | An `https://` URL of a web page about the media, for example the GIF host's page for it.                                                                                                                                                          |
+| `info`     | ImageInfo     | no                     | The [`ImageInfo`](https://spec.matrix.org/v1.19/client-server-api/#msticker_imageinfo) object as used by `m.image` and `m.sticker`. `mimetype` SHOULD be present. A `video/*` mimetype means the entry is a short looping video ("GIF as video"). |
 
 Clients MUST NOT add properties holding provider-specific objects (for example a GIF API's response
 item) to a Favourite. Clients MAY add namespaced properties using the
@@ -231,7 +231,15 @@ one. The old content is:
     {
       "id": "<provider id, mxc URI or video URL>",
       "addedAt": 1762500000000,
-      "fav": { "kind": "klipy", "gif": { "id": "...", "title": "...", "media_formats": { "mp4": { "url": "...", "dims": [498, 280], "size": 123456 } }, "itemurl": "..." } }
+      "fav": {
+        "kind": "klipy",
+        "gif": {
+          "id": "...",
+          "title": "...",
+          "media_formats": { "mp4": { "url": "...", "dims": [498, 280], "size": 123456 } },
+          "itemurl": "..."
+        }
+      }
     }
   ]
 }
@@ -365,8 +373,8 @@ remote media, and MUST reject `url` and `page_url` values that are not `https://
 
 ## Unstable prefix
 
-| Stable identifier          | Unstable identifier            |
-| -------------------------- | ------------------------------ |
+| Stable identifier                             | Unstable identifier          |
+| --------------------------------------------- | ---------------------------- |
 | `m.favourite_media` (account data event type) | `app.prinny.media_favorites` |
 
 The unstable name is a new key, not Prinny's shipped `app.prinny.gif_favorites`. The shipped event's
