@@ -52,6 +52,7 @@ import { EMOJI_PATTERN, sanitizeForRegex, URL_NEG_LB } from '../utils/regex';
 import { MESSAGE_LINK_SCHEMES } from '../utils/safeUrl';
 import { getHexcodeForEmoji, getShortcodeFor } from './emoji';
 import { findAndReplace } from '../utils/findAndReplace';
+import { shortcodeLabel } from '../utils/shortcode';
 import {
   parseMentionRoom,
   parseMentionRoomEvent,
@@ -253,7 +254,7 @@ function EmoticonTooltip({ shortcode, children }: { shortcode?: string; children
       position="Top"
       tooltip={
         <Tooltip style={{ maxWidth: toRem(200) }}>
-          <Text size="T300">:{shortcode || 'unknown'}:</Text>
+          <Text size="T300">{shortcodeLabel(shortcode)}</Text>
         </Tooltip>
       }
     >
