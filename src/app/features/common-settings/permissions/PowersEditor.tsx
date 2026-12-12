@@ -29,8 +29,9 @@ import {
   getPowers,
   getUsedPowers,
   PowerLevelTags,
-  usePowerLevelTags,
+  resolvePowerLevelTags,
 } from '../../../hooks/usePowerLevelTags';
+import { useStateEvent } from '../../../hooks/useStateEvent';
 import { useRoom } from '../../../hooks/useRoom';
 import { HexColorPickerPopOut } from '../../../components/HexColorPickerPopOut';
 import { PowerColorBadge, PowerIcon } from '../../../components/power';
@@ -298,7 +299,11 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
     return [up, Math.max(...Array.from(up))];
   }, [powerLevels]);
 
-  const powerLevelTags = usePowerLevelTags(room, powerLevels);
+  // Only what the room stores is edited and sent. Built-in and generated tags are resolved for
+  // display only: sending them wrote a "Team N" tag for every power in use into the room on the
+  // first edit of any tag.
+  const tagsEvent = useStateEvent(room, StateEvent.PowerLevelTags);
+  const storedTags = useMemo(() => tagsEvent?.getContent<PowerLevelTags>() ?? {}, [tagsEvent]);
   const [editedPowerTags, setEditedPowerTags] = useState<PowerLevelTags>();
   const [deleted, setDeleted] = useState<Set<number>>(new Set());
 
@@ -319,22 +324,22 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
   const handleSaveTag = useCallback(
     (power: number, tag: MemberPowerTag) => {
       setEditedPowerTags((tags) => {
-        const editedTags = { ...(tags ?? powerLevelTags) };
+        const editedTags = { ...(tags ?? storedTags) };
         editedTags[power] = tag;
         return editedTags;
       });
     },
-    [powerLevelTags],
+    [storedTags],
   );
 
   const [applyState, applyChanges] = useAsyncCallback(
     useCallback(async () => {
-      const content: PowerLevelTags = { ...(editedPowerTags ?? powerLevelTags) };
+      const content: PowerLevelTags = { ...(editedPowerTags ?? storedTags) };
       deleted.forEach((power) => {
         delete content[power];
       });
       await mx.sendStateEvent(room.roomId, StateEvent.PowerLevelTags as any, content);
-    }, [mx, room, powerLevelTags, editedPowerTags, deleted]),
+    }, [mx, room, storedTags, editedPowerTags, deleted]),
   );
 
   const resetChanges = useCallback(() => {
@@ -353,7 +358,10 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
   const applyingChanges = applyState.status === AsyncStatus.Loading;
   const hasChanges = editedPowerTags || deleted.size > 0;
 
-  const powerTags = editedPowerTags ?? powerLevelTags;
+  const powerTags = useMemo(
+    () => resolvePowerLevelTags(editedPowerTags ?? storedTags, powerLevels),
+    [editedPowerTags, storedTags, powerLevels],
+  );
   return (
     <Page>
       <PageHeader outlined={false} balance>

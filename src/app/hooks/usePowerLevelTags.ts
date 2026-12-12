@@ -87,24 +87,33 @@ const generateFallbackTag = (powerLevelTags: PowerLevelTags, power: number): Mem
   };
 };
 
+/**
+ * The tags to show: the room's stored ones, plus a built-in or generated tag for every power in
+ * use that has none. For display only: what the room stores is `stored` alone.
+ */
+export const resolvePowerLevelTags = (
+  stored: PowerLevelTags | undefined,
+  powerLevels: IPowerLevels,
+): PowerLevelTags => {
+  const powerToTags: PowerLevelTags = { ...stored };
+
+  const powers = getUsedPowers(powerLevels);
+  Array.from(powers).forEach((power) => {
+    if (powerToTags[power]?.name === undefined) {
+      powerToTags[power] = DEFAULT_TAGS[power] ?? generateFallbackTag(DEFAULT_TAGS, power);
+    }
+  });
+
+  return powerToTags;
+};
+
 export const usePowerLevelTags = (room: Room, powerLevels: IPowerLevels): PowerLevelTags => {
   const tagsEvent = useStateEvent(room, StateEvent.PowerLevelTags);
 
-  const powerLevelTags: PowerLevelTags = useMemo(() => {
-    const content = tagsEvent?.getContent<PowerLevelTags>();
-    const powerToTags: PowerLevelTags = { ...content };
-
-    const powers = getUsedPowers(powerLevels);
-    Array.from(powers).forEach((power) => {
-      if (powerToTags[power]?.name === undefined) {
-        powerToTags[power] = DEFAULT_TAGS[power] ?? generateFallbackTag(DEFAULT_TAGS, power);
-      }
-    });
-
-    return powerToTags;
-  }, [powerLevels, tagsEvent]);
-
-  return powerLevelTags;
+  return useMemo(
+    () => resolvePowerLevelTags(tagsEvent?.getContent<PowerLevelTags>(), powerLevels),
+    [powerLevels, tagsEvent],
+  );
 };
 
 export const getPowerLevelTag = (
