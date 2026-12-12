@@ -41,6 +41,7 @@ export function MicrophoneButton({ enabled, onToggle, critical }: MicrophoneButt
           radii="400"
           size="400"
           onClick={toggleMic}
+          aria-label={enabled ? 'Turn off microphone' : 'Turn on microphone'}
           outlined
           disabled={loading}
         >
@@ -76,6 +77,7 @@ export function SoundButton({ enabled, onToggle, critical }: SoundButtonProps) {
           radii="400"
           size="400"
           onClick={() => onToggle()}
+          aria-label={enabled ? 'Turn off sound' : 'Turn on sound'}
           outlined
         >
           <Icon
@@ -119,6 +121,9 @@ export function VideoButton({ enabled, onToggle }: VideoButtonProps) {
           radii="400"
           size="400"
           onClick={toggleVideo}
+          aria-label={
+            cameraMissing ? 'Camera unavailable' : enabled ? 'Stop camera' : 'Start camera'
+          }
           outlined
           disabled={loading || cameraMissing}
         >
@@ -156,6 +161,7 @@ export function ScreenShareButton({ enabled, onToggle }: ScreenShareButtonProps)
           radii="400"
           size="400"
           onClick={() => onToggle()}
+          aria-label={enabled ? 'Stop screenshare' : 'Start screenshare'}
           outlined
         >
           <Icon size="400" src={Icons.ScreenShare} filled={enabled} />
