@@ -2,6 +2,10 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 13.12.2026
+
+- `3b840f8` Fixed **thin images sitting in a tall empty box** — a wide, thin picture (a banner, a one-line screenshot) was framed in a box at least 3rem tall. Once it has loaded, the box is now exactly as tall as the image. From the meow fork.
+
 ## 12.12.2026
 
 - `ac2f0c4` Improved **link previews** — text typed after a link now shows below the link's preview card instead of running on after the link, so the link, its card and your comment read top to bottom. Text before the link stays above it, and a message that is only a link looks the same as before.
