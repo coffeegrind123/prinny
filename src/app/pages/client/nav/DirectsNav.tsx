@@ -30,6 +30,7 @@ import { factoryRoomIdByActivity, factoryRoomIdByPinned } from '../../../utils/s
 import { useScrollElement } from '../../../hooks/useScrollElement';
 import { useScrollMargin } from '../../../hooks/useScrollMargin';
 import { useRegisterNavRoomOrder } from '../../../state/hooks/navRoomOrder';
+import { useRoomsByActivity } from '../../../hooks/useRoomsByActivity';
 
 /**
  * Create Chat. Direct messages keep their own `/direct` route tree whichever
@@ -78,8 +79,14 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   const scrollElement = useScrollElement(scrollRef);
   const scrollMargin = useScrollMargin(scrollRef, containerRef);
 
+  // Follows the rooms' live timelines: a sort read only when the list or the unread state changed
+  // left a DM where it was after a message that changes neither (your own, sent from another
+  // device; one in a muted chat).
+  const directIds = useMemo(() => Array.from(directs), [directs]);
+  const directsByActivity = useRoomsByActivity(mx, directIds);
+
   const sortedDirects = useMemo(() => {
-    const items = Array.from(directs).sort(
+    const items = [...directsByActivity].sort(
       factoryRoomIdByPinned(pinned, factoryRoomIdByActivity(mx)),
     );
     if (unreadOnly) {
@@ -91,7 +98,7 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
       );
     }
     return items;
-  }, [mx, directs, pinned, roomToUnread, selectedRoomId, unreadOnly]);
+  }, [mx, directsByActivity, pinned, roomToUnread, selectedRoomId, unreadOnly]);
 
   // Publish the rendered order so keyboard navigation moves through this list
   // rather than an internal one. Chats sit below rooms wherever both are shown.
