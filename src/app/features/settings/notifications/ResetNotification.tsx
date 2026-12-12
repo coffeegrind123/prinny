@@ -136,6 +136,11 @@ function ResetPrompt({ onDone, onCancel }: ResetPromptProps) {
     useCallback(() => resetPushRules(mx), [mx]),
   );
 
+  const handleReset = () => {
+    // The failure is shown from resetState; without the catch it also rejects unhandled.
+    reset().catch(() => undefined);
+  };
+
   useEffect(() => {
     if (resetState.status === AsyncStatus.Success) {
       onDone();
@@ -184,13 +189,13 @@ function ResetPrompt({ onDone, onCancel }: ResetPromptProps) {
               <Button
                 type="submit"
                 variant="Critical"
-                onClick={reset}
+                onClick={handleReset}
                 before={
                   resetState.status === AsyncStatus.Loading ? (
                     <Spinner fill="Solid" variant="Critical" size="200" />
                   ) : undefined
                 }
-                aria-disabled={
+                disabled={
                   resetState.status === AsyncStatus.Loading ||
                   resetState.status === AsyncStatus.Success
                 }
