@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 13.12.2026
 
+- `4fdc568` Fixed **Unarchive leaving a chat archived** — on Conduit-based homeservers (Conduit, conduwuit, continuwuity), unarchiving a chat that had also been archived in the meow fork's client could leave it in Archived. The two archive markers are now removed one after the other.
 - `19c43f8` Added **archived direct messages** — choose Archive in a chat's menu (in the chat list or the room header) to move it out of your Chats list into a new Archived page, reached from the link under Create Chat. Archived chats don't notify you or add to unread badges; the Archived link shows their own unread count, and Unarchive brings a chat back. A new message doesn't unarchive it. The archive syncs to your other devices, and chats archived in the meow fork's client show as archived here too. From the meow fork.
 - `5d454ff` `a99f44c` Fixed **Android notifying about archived chats** — push notifications that arrive while Prinny is in the background are skipped for archived chats too, not only the ones shown while it is open.
 - `181e0a2` Added **private bookmarks** — choose Bookmark Message in a message's menu to save it, and open the new Bookmarks button in the room header to see and jump to the ones you saved in that room. Only you can see them, and they sync to your other devices. For encrypted messages nothing from the message text is stored on the server. From the meow fork.
