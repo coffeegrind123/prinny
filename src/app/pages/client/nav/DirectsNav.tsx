@@ -19,6 +19,8 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { VirtualTile } from '../../../components/virtualizer';
 import { RoomNavCategoryLabel, RoomNavItem } from '../../../features/room-nav';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { archivedDirectsAtom } from '../../../state/archivedDirects';
+import { ArchivedNavItem } from '../../../features/direct-archive';
 import { useRoomFavourites } from '../../../hooks/useRoomFavourites';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
@@ -42,22 +44,25 @@ export function DirectsNavActions() {
   const createDirectSelected = useDirectCreateSelected();
 
   return (
-    <NavItem variant="Background" radii="400" aria-selected={createDirectSelected}>
-      <NavButton onClick={() => navigate(getDirectCreatePath())}>
-        <NavItemContent>
-          <Box as="span" grow="Yes" alignItems="Center" gap="200">
-            <Avatar size="200" radii="400">
-              <Icon src={Icons.Plus} size="100" />
-            </Avatar>
-            <Box as="span" grow="Yes">
-              <Text as="span" size="Inherit" truncate>
-                Create Chat
-              </Text>
+    <>
+      <NavItem variant="Background" radii="400" aria-selected={createDirectSelected}>
+        <NavButton onClick={() => navigate(getDirectCreatePath())}>
+          <NavItemContent>
+            <Box as="span" grow="Yes" alignItems="Center" gap="200">
+              <Avatar size="200" radii="400">
+                <Icon src={Icons.Plus} size="100" />
+              </Avatar>
+              <Box as="span" grow="Yes">
+                <Text as="span" size="Inherit" truncate>
+                  Create Chat
+                </Text>
+              </Box>
             </Box>
-          </Box>
-        </NavItemContent>
-      </NavButton>
-    </NavItem>
+          </NavItemContent>
+        </NavButton>
+      </NavItem>
+      <ArchivedNavItem />
+    </>
   );
 }
 
@@ -65,12 +70,13 @@ type DirectsNavListProps = {
   scrollRef: RefObject<HTMLDivElement | null>;
 };
 
-/** The "Chats" category: every direct message room. */
+/** The "Chats" category: every direct message room except archived ones. */
 export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   const mx = useMatrixClient();
   const directs = useDirectRooms();
   const notificationPreferences = useRoomsNotificationPreferencesContext();
   const roomToUnread = useAtomValue(roomToUnreadAtom);
+  const archivedDirects = useAtomValue(archivedDirectsAtom);
   const selectedRoomId = useSelectedRoom();
   const [unreadOnly] = useSetting(settingsAtom, 'unreadDirectsOnly');
   const pinned = useRoomFavourites();
@@ -82,7 +88,10 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   // Follows the rooms' live timelines: a sort read only when the list or the unread state changed
   // left a DM where it was after a message that changes neither (your own, sent from another
   // device; one in a muted chat).
-  const directIds = useMemo(() => Array.from(directs), [directs]);
+  const directIds = useMemo(
+    () => Array.from(directs).filter((roomId) => !archivedDirects.has(roomId)),
+    [directs, archivedDirects],
+  );
   const directsByActivity = useRoomsByActivity(mx, directIds);
 
   const sortedDirects = useMemo(() => {

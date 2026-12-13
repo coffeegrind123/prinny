@@ -1,5 +1,6 @@
 import { generatePath, Path } from 'react-router-dom';
 import {
+  DIRECT_ARCHIVED_PATH,
   DIRECT_CREATE_PATH,
   DIRECT_PATH,
   DIRECT_ROOM_PATH,
@@ -121,6 +122,7 @@ export const getRoomsRoomPath = (roomIdOrAlias: string, eventId?: string): strin
 
 export const getDirectPath = (): string => DIRECT_PATH;
 export const getDirectCreatePath = (): string => DIRECT_CREATE_PATH;
+export const getDirectArchivedPath = (): string => DIRECT_ARCHIVED_PATH;
 export const getDirectRoomPath = (roomIdOrAlias: string, eventId?: string): string => {
   const params = {
     roomIdOrAlias,

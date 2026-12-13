@@ -1,5 +1,6 @@
 import { useAtomValue } from 'jotai';
 import { mDirectAtom } from '../../state/mDirectList';
+import { archivedDirectsAtom } from '../../state/archivedDirects';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -279,6 +280,7 @@ function MessageNotifications() {
   const notificationSelected = useInboxNotificationsSelected();
   const selectedRoomId = useSelectedRoom();
   const mDirects = useAtomValue(mDirectAtom);
+  const archivedDirects = useAtomValue(archivedDirectsAtom);
   const roomToParents = useAtomValue(roomToParentsAtom);
 
   const notify = useCallback(
@@ -481,6 +483,7 @@ function MessageNotifications() {
       if (
         room.isSpaceRoom() ||
         !isNotificationEvent(mEvent) ||
+        archivedDirects.has(room.roomId) ||
         getNotificationType(mx, room.roomId) === NotificationType.Mute
       ) {
         return;
@@ -565,6 +568,7 @@ function MessageNotifications() {
     useAuthentication,
     windowFocusedRef,
     mDirects,
+    archivedDirects,
     roomToParents,
   ]);
 

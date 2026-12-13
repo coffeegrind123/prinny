@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { atom, useSetAtom } from 'jotai';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import {
   IRoomTimelineData,
   MatrixClient,
@@ -29,6 +29,7 @@ import {
   isNotificationEvent,
 } from '../../utils/room';
 import { roomToParentsAtom } from './roomToParents';
+import { archivedDirectsAtom } from '../archivedDirects';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
 import { useSyncState } from '../../hooks/useSyncState';
 import { useRoomsNotificationPreferencesContext } from '../../hooks/useRoomsNotificationPreferences';
@@ -150,12 +151,28 @@ export const unreadEqual = (u1: Unread, u2: Unread): boolean => {
 };
 
 const baseRoomToUnread = atom<RoomToUnread>(new Map());
+const baseArchivedToUnread = atom<RoomToUnread>(new Map());
+
+/**
+ * Unread of archived DMs, kept out of roomToUnreadAtom so that nothing summing
+ * that (badges, the favicon, the tray, spaces) counts them. The Archived link
+ * and page show it.
+ */
+export const archivedToUnreadAtom = atom((get) => get(baseArchivedToUnread));
+
+/** Unread of the joined rooms except archived DMs, whose unread is in archivedToUnreadAtom. */
 export const roomToUnreadAtom = atom<RoomToUnread, [RoomToUnreadAction], undefined>(
   (get) => get(baseRoomToUnread),
   (get, set, action) => {
+    const archived = get(archivedDirectsAtom);
     if (action.type === 'RESET') {
       const draftRoomToUnread: RoomToUnread = new Map();
+      const archivedToUnread: RoomToUnread = new Map();
       action.unreadInfos.forEach((unreadInfo) => {
+        if (archived.has(unreadInfo.roomId)) {
+          archivedToUnread.set(unreadInfo.roomId, unreadInfoToUnread(unreadInfo));
+          return;
+        }
         putUnreadInfo(
           draftRoomToUnread,
           getAllParents(get(roomToParentsAtom), unreadInfo.roomId),
@@ -163,10 +180,23 @@ export const roomToUnreadAtom = atom<RoomToUnread, [RoomToUnreadAction], undefin
         );
       });
       set(baseRoomToUnread, draftRoomToUnread);
+      set(baseArchivedToUnread, archivedToUnread);
       return;
     }
     if (action.type === 'PUT') {
       const { unreadInfo } = action;
+      if (archived.has(unreadInfo.roomId)) {
+        const unread = unreadInfoToUnread(unreadInfo);
+        const current = get(baseArchivedToUnread).get(unreadInfo.roomId);
+        if (current && unreadEqual(current, unread)) {
+          return;
+        }
+        set(
+          baseArchivedToUnread,
+          new Map(get(baseArchivedToUnread)).set(unreadInfo.roomId, unread),
+        );
+        return;
+      }
       const currentUnread = get(baseRoomToUnread).get(unreadInfo.roomId);
       if (currentUnread && unreadEqual(currentUnread, unreadInfoToUnread(unreadInfo))) {
         // Do not update if unread data has not changes
@@ -185,7 +215,12 @@ export const roomToUnreadAtom = atom<RoomToUnread, [RoomToUnreadAction], undefin
       );
       return;
     }
-    if (action.type === 'DELETE' && get(baseRoomToUnread).has(action.roomId)) {
+    if (get(baseArchivedToUnread).has(action.roomId)) {
+      const archivedToUnread = new Map(get(baseArchivedToUnread));
+      archivedToUnread.delete(action.roomId);
+      set(baseArchivedToUnread, archivedToUnread);
+    }
+    if (get(baseRoomToUnread).has(action.roomId)) {
       set(
         baseRoomToUnread,
         produce(get(baseRoomToUnread), (draftRoomToUnread) =>
@@ -203,13 +238,15 @@ export const roomToUnreadAtom = atom<RoomToUnread, [RoomToUnreadAction], undefin
 export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roomToUnreadAtom) => {
   const setUnreadAtom = useSetAtom(unreadAtom);
   const roomsNotificationPreferences = useRoomsNotificationPreferencesContext();
+  const archivedDirects = useAtomValue(archivedDirectsAtom);
 
+  // Archiving or unarchiving a DM moves its unread between the two maps.
   useEffect(() => {
     setUnreadAtom({
       type: 'RESET',
       unreadInfos: getUnreadInfos(mx),
     });
-  }, [mx, setUnreadAtom]);
+  }, [mx, setUnreadAtom, archivedDirects]);
 
   useSyncState(
     mx,

@@ -20,6 +20,7 @@ import {
   RESET_PASSWORD_PATH,
   ROOMS_PATH,
   SPACE_PATH,
+  _ARCHIVED_PATH,
   _CREATE_PATH,
   _FEATURED_PATH,
   _INVITES_PATH,
@@ -43,6 +44,7 @@ import {
 import { ClientBindAtoms, ClientLayout, ClientRoot } from './client';
 import { Home, HomeRouteRoomProvider, HomeSearch } from './client/home';
 import { Direct, DirectCreate, DirectRouteRoomProvider } from './client/direct';
+import { ArchivedDirectsPage } from '../features/direct-archive';
 import { Rooms, RoomsRouteRoomProvider, RoomsSearch } from './client/rooms';
 import { RouteSpaceProvider, Space, SpaceRouteRoomProvider, SpaceSearch } from './client/space';
 import { Explore, FeaturedRooms, PublicRooms } from './client/explore';
@@ -303,6 +305,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           */}
           <Route index element={mobile ? <MobileRoomBackdrop /> : <WelcomePage />} />
           <Route path={_CREATE_PATH} element={<DirectCreate />} />
+          <Route path={_ARCHIVED_PATH} element={<ArchivedDirectsPage />} />
           <Route
             path={_ROOM_PATH}
             errorElement={<RoomRouteError />}

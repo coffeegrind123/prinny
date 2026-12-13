@@ -67,6 +67,7 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomPinnedEvents } from '../../hooks/useRoomPinnedEvents';
 import { RoomPinMenu } from './room-pin-menu';
 import { RoomBookmarkMenu } from './room-bookmark-menu';
+import { ArchiveDirectMenuItem } from '../direct-archive';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { RoomNotificationModeSwitcher } from '../../components/RoomNotificationSwitcher';
 import {
@@ -196,6 +197,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
             </MenuItem>
           )}
         </RoomNotificationModeSwitcher>
+        <ArchiveDirectMenuItem roomId={room.roomId} requestClose={requestClose} />
         <RoomMediaPreviewSwitcher room={room}>
           {(handleOpen, opened, changing) => (
             <MenuItem

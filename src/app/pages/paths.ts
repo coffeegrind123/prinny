@@ -62,6 +62,8 @@ export type DirectCreateSearchParams = {
   userId?: string;
 };
 export const DIRECT_CREATE_PATH = `/direct/${_CREATE_PATH}`;
+export const _ARCHIVED_PATH = 'archived/';
+export const DIRECT_ARCHIVED_PATH = `/direct/${_ARCHIVED_PATH}`;
 export const DIRECT_ROOM_PATH = `/direct/${_ROOM_PATH}`;
 
 export const SPACE_PATH = '/:spaceIdOrAlias/';
