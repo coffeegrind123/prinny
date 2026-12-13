@@ -86,9 +86,10 @@ export const unarchiveDirect = async (mx: MatrixClient, roomId: string): Promise
   const present = ALL_ARCHIVED_TAGS.filter((tag) =>
     Object.prototype.hasOwnProperty.call(tags, tag),
   );
-  await Promise.all(
-    (present.length > 0 ? present : [ARCHIVED_ROOM_TAG]).map((tag) =>
-      mx.deleteRoomTag(roomId, tag),
-    ),
+  // One at a time: Conduit and its forks delete a tag by rewriting the whole
+  // m.tag object, so two deletes in flight each write back the other's tag.
+  await (present.length > 0 ? present : [ARCHIVED_ROOM_TAG]).reduce<Promise<unknown>>(
+    (previous, tag) => previous.then(() => mx.deleteRoomTag(roomId, tag)),
+    Promise.resolve(),
   );
 };

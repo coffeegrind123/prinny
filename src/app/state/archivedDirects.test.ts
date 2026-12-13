@@ -158,4 +158,28 @@ describe('archiveDirect / unarchiveDirect', () => {
     await unarchiveDirect(mx, '!dm');
     expect(deleteRoomTag.mock.calls).toEqual([['!dm', MEOW_TAG]]);
   });
+
+  // Conduit and its forks keep a room's tags as one m.tag object and delete a
+  // tag by reading it, dropping the key and writing it back. Two deletes in
+  // flight together each write back the other's tag, so one survives.
+  it('leaves no tag behind on a server that rewrites the whole tag object', async () => {
+    const stored: Record<string, unknown> = { [ARCHIVED_ROOM_TAG]: {}, [MEOW_TAG]: {} };
+    const deleteRoomTag = vi.fn(async (_roomId: string, tag: string) => {
+      const { [tag]: _removed, ...rest } = { ...stored };
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      Object.keys(stored).forEach((key) => delete stored[key]);
+      Object.assign(stored, rest);
+      return {};
+    });
+    const mx = {
+      getRoom: () => room('!dm', { ...stored }),
+      deleteRoomTag,
+    } as unknown as MatrixClient;
+
+    await unarchiveDirect(mx, '!dm');
+
+    expect(stored).toEqual({});
+  });
 });
