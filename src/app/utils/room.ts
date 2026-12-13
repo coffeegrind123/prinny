@@ -35,6 +35,7 @@ import {
 } from '../../types/matrix/room';
 import { sanitizeText } from './sanitize';
 import { stripUnsafeTextChars } from './unsafeText';
+import { isMediaMsgType } from './mediaCaption';
 
 export const getStateEvent = (
   room: Room,
@@ -669,7 +670,8 @@ export const canEditEvent = (mx: MatrixClient, mEvent: MatrixEvent) => {
     mEvent.getType() === MessageEvent.RoomMessage &&
     (content.msgtype === MsgType.Text ||
       content.msgtype === MsgType.Emote ||
-      content.msgtype === MsgType.Notice)
+      content.msgtype === MsgType.Notice ||
+      isMediaMsgType(content.msgtype))
   );
 };
 
