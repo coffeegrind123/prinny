@@ -95,6 +95,8 @@ export interface Settings {
   bubbleOwnRight: boolean;
   /** Text colours others set in messages are adjusted to stay readable on the theme. */
   readableColors: boolean;
+  /** A call's Full Screen fills the app window instead of the whole screen. */
+  callWindowedFullscreen: boolean;
   messageSpacing: MessageSpacing;
   hideMembershipEvents: boolean;
   hideNickAvatarEvents: boolean;
@@ -371,6 +373,7 @@ const defaultSettings: Settings = {
   messageLayout: 0,
   bubbleOwnRight: false,
   readableColors: false,
+  callWindowedFullscreen: false,
   messageSpacing: '400',
   hideMembershipEvents: false,
   hideNickAvatarEvents: true,
