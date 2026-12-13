@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 13.12.2026
 
+- `181e0a2` Added **private bookmarks** — choose Bookmark Message in a message's menu to save it, and open the new Bookmarks button in the room header to see and jump to the ones you saved in that room. Only you can see them, and they sync to your other devices. For encrypted messages nothing from the message text is stored on the server. From the meow fork.
 - `c90663d` Improved **signing up** — the form now tells you while you type whether a username is free and whether your registration token is valid, and won't submit a taken name or a bad token. If the verification email can't be sent, you get a plain explanation (usually a typo in the address) with the address filled in, and a suggestion when it looks like a slip of a common provider (`gmial.com` → `gmail.com`). Once you open the link in the email, sign-up continues on its own. Cancel now takes you back to your filled-in form instead of reloading the page. From the meow fork.
 - `3b840f8` Fixed **thin images sitting in a tall empty box** — a wide, thin picture (a banner, a one-line screenshot) was framed in a box at least 3rem tall. Once it has loaded, the box is now exactly as tall as the image. From the meow fork.
 - `a7ae20a` Improved **low animation mode** — animated images (GIF, WebP, PNG) now hold still too, showing their first frame and a "GIF" badge, and play while you point at them. Before, only GIFs sent as video were paused. From the meow fork.
