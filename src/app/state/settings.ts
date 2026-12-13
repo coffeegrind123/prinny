@@ -107,6 +107,13 @@ export interface Settings {
    * `hideMembershipEvents` is on.
    */
   groupMembershipEvents: boolean;
+  /**
+   * Show replies inside threads in the room's main timeline as well as in the
+   * thread. Off hides them there, as Element does: the root keeps its "N
+   * replies" summary and the replies are read in the thread, whose unread
+   * count then stays separate (receipts carry `thread_id: "main"`).
+   */
+  threadRepliesInTimeline: boolean;
   mediaAutoLoad: boolean;
   mediaFeedViewer: boolean;
   urlPreview: boolean;
@@ -378,6 +385,7 @@ const defaultSettings: Settings = {
   hideMembershipEvents: false,
   hideNickAvatarEvents: true,
   groupMembershipEvents: true,
+  threadRepliesInTimeline: true,
   mediaAutoLoad: true,
   // Tapping a photo in the timeline opens the room's media feed at that photo
   // rather than a single-image lightbox — the same list the gallery shows, so

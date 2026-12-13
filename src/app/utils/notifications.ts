@@ -1,6 +1,18 @@
 import { EventType, MatrixClient, MatrixEvent, ReceiptType, Room } from 'matrix-js-sdk';
+import { Feature, ServerSupport } from 'matrix-js-sdk/lib/feature';
 import { getRoomMarkedUnread } from './room';
 import { rememberLocalReadTs, rewindLocalReadTs } from '../state/readMarkers';
+import { getSettings } from '../state/settings';
+import { isThreadReply, receiptThreadId } from './threads';
+
+/**
+ * Whether the server takes `thread_id` on receipts (MSC3771, spec v1.4). The
+ * same feature flag the sdk uses to ask sync for per-thread counts, so the two
+ * are always on together. Unknown (versions not fetched yet) counts as
+ * supported, as it does for the sdk's sync filter.
+ */
+export const supportsThreadedReceipts = (mx: MatrixClient): boolean =>
+  mx.canSupport.get(Feature.ThreadUnreadNotifications) !== ServerSupport.Unsupported;
 
 /**
  * MSC2867: flag a room unread, or clear the flag.
@@ -97,6 +109,44 @@ const shouldAdvanceFullyRead = (room: Room, target: MatrixEvent): boolean => {
   return !marker || marker.getTs() <= target.getTs();
 };
 
+const sentThreadReceipts = new Map<string, string>();
+
+/**
+ * Marks a thread read up to `latestEvent`, its newest reply on screen.
+ *
+ * Threaded where the server supports it, so only this thread's count clears.
+ * On a server without threaded receipts it is unthreaded, which also clears
+ * the main timeline up to that point: the only receipt such a server has.
+ * Repeats for the same reply are dropped, since the thread view reports on
+ * every render.
+ */
+export async function markThreadAsRead(
+  mx: MatrixClient,
+  rootId: string,
+  latestEvent: MatrixEvent,
+  privateReceipt: boolean,
+) {
+  const eventId = latestEvent.getId();
+  if (!eventId || latestEvent.isSending()) return;
+  const key = `${latestEvent.getRoomId()}|${rootId}`;
+  if (sentThreadReceipts.get(key) === eventId) return;
+
+  const threadId = receiptThreadId({
+    serverSupportsThreadedReceipts: supportsThreadedReceipts(mx),
+    threadRootId: rootId,
+    threadRepliesInTimeline: getSettings().threadRepliesInTimeline,
+  });
+  const receiptType = privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read;
+
+  sentThreadReceipts.set(key, eventId);
+  try {
+    await mx.sendReceipt(latestEvent, receiptType, threadId ? { thread_id: threadId } : {});
+  } catch (err) {
+    sentThreadReceipts.delete(key);
+    console.warn('[unread] failed to send thread receipt', key, eventId, err);
+  }
+}
+
 export type MarkAsReadOptions = {
   /**
    * Set by the timeline's own "you are looking at the bottom of this room"
@@ -132,6 +182,14 @@ export async function markAsRead(
   const timeline = room.getLiveTimeline().getEvents();
   const readEventId = room.getEventReadUpTo(mx.getUserId()!);
 
+  // With thread replies hidden from the timeline, reading the room reads only
+  // its main timeline: the receipt goes on the latest event that is not a
+  // thread reply, and carries `thread_id: "main"`. See `receiptThreadId`.
+  const threadId = receiptThreadId({
+    serverSupportsThreadedReceipts: supportsThreadedReceipts(mx),
+    threadRepliesInTimeline: getSettings().threadRepliesInTimeline,
+  });
+
   const getLatestValidEvent = () => {
     for (let i = timeline.length - 1; i >= 0; i -= 1) {
       const latestEvent = timeline[i];
@@ -143,7 +201,8 @@ export async function markAsRead(
       ) {
         return null;
       }
-      if (!latestEvent.isSending()) return latestEvent;
+      const skipped = !!threadId && isThreadReply(latestEvent);
+      if (!skipped && !latestEvent.isSending()) return latestEvent;
     }
     return null;
   };
@@ -155,7 +214,18 @@ export async function markAsRead(
   try {
     // One /read_markers call moves the receipt and m.fully_read together; the
     // private receipt goes in its own slot, so hidden receipts stay hidden.
-    if (!shouldAdvanceFullyRead(room, latestEvent)) {
+    if (threadId) {
+      // /read_markers has no thread_id, so the threaded receipt goes on its
+      // own and the fully-read marker, when it moves, separately.
+      await mx.sendReceipt(
+        latestEvent,
+        privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read,
+        { thread_id: threadId },
+      );
+      if (shouldAdvanceFullyRead(room, latestEvent)) {
+        await mx.setRoomReadMarkers(roomId, eventId);
+      }
+    } else if (!shouldAdvanceFullyRead(room, latestEvent)) {
       await mx.sendReadReceipt(
         latestEvent,
         privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read,

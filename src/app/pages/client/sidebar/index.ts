@@ -4,6 +4,7 @@ export * from './DirectRailButtons';
 export * from './RoomsTab';
 export * from './SpaceTabs';
 export * from './InboxTab';
+export * from './ThreadsTab';
 export * from './ExploreTab';
 export * from './SettingsTab';
 export * from './UnverifiedTab';

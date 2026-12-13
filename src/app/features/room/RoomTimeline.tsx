@@ -145,6 +145,7 @@ import {
 import { MapView } from '../../components/map';
 import { useMapStyleUrl, useMapsEnabled } from '../../hooks/useMapStyleUrl';
 import { ThreadSummary } from './thread/ThreadSummary';
+import { isThreadReply } from '../../utils/threads';
 import { threadViewAtom } from '../../state/threadView';
 import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
@@ -745,6 +746,7 @@ export function RoomTimeline({
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
   const showUrlPreview = room.hasEncryptionStateEvent() ? encUrlPreview : urlPreview;
   const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
+  const [threadRepliesInTimeline] = useSetting(settingsAtom, 'threadRepliesInTimeline');
   const [showDeveloperTools] = useSetting(settingsAtom, 'developerTools');
   const [scrollOnSend] = useSetting(settingsAtom, 'scrollOnSend');
   const scrollOnSendRef = useRef(scrollOnSend);
@@ -2789,6 +2791,10 @@ export function RoomTimeline({
       return undefined;
     }
     if (mEvent.isRedacted() && !showHiddenEvents) {
+      return undefined;
+    }
+    // Read in the thread instead; the root's summary leads there.
+    if (!threadRepliesInTimeline && isThreadReply(mEvent)) {
       return undefined;
     }
 

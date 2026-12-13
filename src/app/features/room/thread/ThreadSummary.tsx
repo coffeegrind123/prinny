@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge, Box, Icon, Icons, Text, color, config } from 'folds';
-import { MatrixEvent, Room } from 'matrix-js-sdk';
+import { MatrixEvent, Room, RoomEvent } from 'matrix-js-sdk';
 import { THREAD_RELATION_TYPE } from 'matrix-js-sdk/lib/models/thread';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart } from '../../../utils/matrix';
+import { useThreadUnread } from '../../../state/threadUnreads';
+import { ThreadBundle } from '../../../utils/threads';
 
 type ThreadSummaryProps = {
   room: Room;
@@ -21,30 +23,54 @@ type ThreadSummaryProps = {
  *
  * Counts come from the server's bundled aggregation where available, and fall
  * back to counting what the local timeline holds. The two can disagree while a
- * room is still loading; the bundle is the more truthful of the two, so it wins.
+ * room is still loading; the bundle is the more truthful of the two, so it wins
+ * for everything up to its own latest reply. Replies newer than that are added
+ * on top: the bundle is a snapshot taken when the root was fetched, and a root
+ * kept from an earlier session (the sync cache) still carries the old one.
  */
 export function ThreadSummary({ room, mEvent, onClick }: ThreadSummaryProps) {
   const mx = useMatrixClient();
   const rootId = mEvent.getId();
+  const unread = useThreadUnread(room.roomId, rootId ?? '');
+
+  // The root's row does not re-render when a reply arrives (with replies
+  // hidden from the timeline nothing near it changes), so the count listens
+  // for its own thread's replies.
+  const [liveRevision, setLiveRevision] = useState(0);
+  useEffect(() => {
+    if (!rootId) return undefined;
+    const handleTimeline = (event: MatrixEvent) => {
+      if (event.threadRootId === rootId && event.getId() !== rootId) {
+        setLiveRevision((n) => n + 1);
+      }
+    };
+    room.on(RoomEvent.Timeline, handleTimeline);
+    return () => {
+      room.removeListener(RoomEvent.Timeline, handleTimeline);
+    };
+  }, [room, rootId]);
 
   const summary = useMemo(() => {
     if (!rootId) return undefined;
 
     const bundled = mEvent.getServerAggregatedRelation(THREAD_RELATION_TYPE.name) as
-      { count?: number; current_user_participated?: boolean; latest_event?: unknown } | undefined;
+      ThreadBundle | undefined;
 
     let count = typeof bundled?.count === 'number' ? bundled.count : 0;
     let participated = bundled?.current_user_participated === true;
-    let latestTs = 0;
-    let latestSender: string | undefined;
+    const bundleLatestId = bundled?.latest_event?.event_id;
+    const bundleLatestTs = bundled?.latest_event?.origin_server_ts ?? 0;
+    let latestTs = bundleLatestTs;
+    let latestSender = bundled?.latest_event?.sender;
 
     room
       .getUnfilteredTimelineSet()
       .getLiveTimeline()
       .getEvents()
       .forEach((event) => {
-        if (event.threadRootId !== rootId) return;
+        if (event.threadRootId !== rootId || event.getId() === rootId) return;
         if (!bundled) count += 1;
+        else if (event.getTs() > bundleLatestTs && event.getId() !== bundleLatestId) count += 1;
         if (event.getSender() === mx.getUserId()) participated = true;
         if (event.getTs() > latestTs) {
           latestTs = event.getTs();
@@ -54,7 +80,9 @@ export function ThreadSummary({ room, mEvent, onClick }: ThreadSummaryProps) {
 
     if (count === 0) return undefined;
     return { count, participated, latestSender };
-  }, [room, mEvent, rootId, mx]);
+    // `liveRevision` is the signal that a reply arrived.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room, mEvent, rootId, mx, liveRevision]);
 
   if (!rootId || !summary) return null;
 
@@ -93,8 +121,23 @@ export function ThreadSummary({ room, mEvent, onClick }: ThreadSummaryProps) {
           {`last from ${senderName}`}
         </Text>
       )}
-      {summary.participated && (
-        <Badge as="span" size="200" variant="Primary" fill="Solid" radii="Pill" />
+      {unread && unread.total > 0 ? (
+        <Badge
+          as="span"
+          size="400"
+          variant={unread.highlight > 0 ? 'Success' : 'Secondary'}
+          fill="Solid"
+          radii="Pill"
+          aria-label={`${unread.total} unread`}
+        >
+          <Text as="span" size="L400">
+            {unread.total}
+          </Text>
+        </Badge>
+      ) : (
+        summary.participated && (
+          <Badge as="span" size="200" variant="Primary" fill="Solid" radii="Pill" />
+        )
       )}
     </Box>
   );

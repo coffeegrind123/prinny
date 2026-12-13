@@ -1591,6 +1591,10 @@ function Messages() {
     settingsAtom,
     'groupMembershipEvents',
   );
+  const [threadRepliesInTimeline, setThreadRepliesInTimeline] = useSetting(
+    settingsAtom,
+    'threadRepliesInTimeline',
+  );
   const [mediaAutoLoad, setMediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [mediaFeedViewer, setMediaFeedViewer] = useSetting(settingsAtom, 'mediaFeedViewer');
   const [galleryUploads, setGalleryUploads] = useSetting(settingsAtom, 'galleryUploads');
@@ -1673,6 +1677,19 @@ function Messages() {
               disabled={hideMembershipEvents}
               value={groupMembershipEvents}
               onChange={setGroupMembershipEvents}
+            />
+          }
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Show Thread Replies in the Room"
+          description="Replies inside a thread also appear in the room's timeline. Turn off to see them only in the thread, under the message's reply count; reading the room then leaves those threads unread until you open them."
+          after={
+            <Switch
+              variant="Primary"
+              value={threadRepliesInTimeline}
+              onChange={setThreadRepliesInTimeline}
             />
           }
         />

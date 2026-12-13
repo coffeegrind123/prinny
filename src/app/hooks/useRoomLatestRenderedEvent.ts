@@ -5,11 +5,13 @@ import { settingsAtom } from '../state/settings';
 import { useSetting } from '../state/hooks/settings';
 import { MessageEvent, StateEvent } from '../../types/matrix/room';
 import { isMembershipChanged, reactionOrEditEvent } from '../utils/room';
+import { isThreadReply } from '../utils/threads';
 
 export const useRoomLatestRenderedEvent = (room: Room) => {
   const [hideMembershipEvents] = useSetting(settingsAtom, 'hideMembershipEvents');
   const [hideNickAvatarEvents] = useSetting(settingsAtom, 'hideNickAvatarEvents');
   const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
+  const [threadRepliesInTimeline] = useSetting(settingsAtom, 'threadRepliesInTimeline');
   const [latestEvent, setLatestEvent] = useState<MatrixEvent>();
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export const useRoomLatestRenderedEvent = (room: Room) => {
 
         if (!evt) continue;
         if (reactionOrEditEvent(evt)) continue;
+        if (!threadRepliesInTimeline && isThreadReply(evt)) continue;
         if (evt.getType() === StateEvent.RoomMember) {
           const membershipChanged = isMembershipChanged(evt);
           if (membershipChanged && hideMembershipEvents) continue;
@@ -52,7 +55,7 @@ export const useRoomLatestRenderedEvent = (room: Room) => {
     return () => {
       room.removeListener(RoomEvent.Timeline, handleTimelineEvent);
     };
-  }, [room, hideMembershipEvents, hideNickAvatarEvents, showHiddenEvents]);
+  }, [room, hideMembershipEvents, hideNickAvatarEvents, showHiddenEvents, threadRepliesInTimeline]);
 
   return latestEvent;
 };

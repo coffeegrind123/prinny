@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   Avatar,
   Box,
@@ -49,6 +49,8 @@ import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { contentForDisplay, getPerMessageProfile } from '../../../utils/perMessageProfile';
 import colorMXID from '../../../../util/colorMXID';
+import { markThreadAsRead } from '../../../utils/notifications';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type ThreadMessageProps = {
   room: Room;
@@ -155,9 +157,11 @@ type ThreadViewProps = {
   room: Room;
   rootId: string;
   onClose: () => void;
+  /** Back to the room's thread list. Absent when the thread was opened from the timeline. */
+  onBack?: () => void;
 };
 
-export function ThreadView({ room, rootId, onClose }: ThreadViewProps) {
+export function ThreadView({ room, rootId, onClose, onBack }: ThreadViewProps) {
   const mx = useMatrixClient();
   const editor = useEditor();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -211,7 +215,24 @@ export function ThreadView({ room, rootId, onClose }: ThreadViewProps) {
     ],
   );
 
-  const latestEventId = events.length > 0 ? events[events.length - 1].getId() : undefined;
+  const latestEvent = events.length > 0 ? events[events.length - 1] : undefined;
+  const latestEventId = latestEvent?.getId();
+
+  // An open thread is a read thread: its newest reply gets a receipt, scoped
+  // to the thread where the server allows it. Held back while the window is in
+  // the background, and sent when it comes back, so a thread left open behind
+  // another app does not swallow replies nobody saw.
+  const isPrivateReceipt = usePrivateReceipt();
+  useEffect(() => {
+    if (!latestEvent) return undefined;
+    const send = () => {
+      if (document.visibilityState !== 'visible') return;
+      markThreadAsRead(mx, rootId, latestEvent, isPrivateReceipt(room.roomId));
+    };
+    send();
+    document.addEventListener('visibilitychange', send);
+    return () => document.removeEventListener('visibilitychange', send);
+  }, [mx, room.roomId, rootId, latestEvent, isPrivateReceipt]);
 
   return (
     <Box grow="Yes" direction="Column" ref={containerRef}>
@@ -224,7 +245,19 @@ export function ThreadView({ room, rootId, onClose }: ThreadViewProps) {
         variant="Background"
       >
         <Box grow="Yes" alignItems="Center" gap="200">
-          <Icon size="200" src={Icons.Message} />
+          {onBack ? (
+            <IconButton
+              onClick={onBack}
+              variant="Background"
+              size="300"
+              radii="300"
+              aria-label="All threads"
+            >
+              <Icon src={Icons.ArrowLeft} />
+            </IconButton>
+          ) : (
+            <Icon size="200" src={Icons.Message} />
+          )}
           <Text size="H4" truncate>
             Thread
           </Text>

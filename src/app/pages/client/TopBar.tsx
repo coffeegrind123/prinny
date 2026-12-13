@@ -19,6 +19,62 @@ import { UnreadBadge } from '../../components/unread-badge';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import { TopBarProfile } from './TopBarProfile';
+import { useThreadActivity, useThreadActivityMenu } from '../../features/thread-activity';
+
+function ThreadsButton() {
+  const { unread } = useThreadActivity();
+  const { open, isOpen, menu } = useThreadActivityMenu();
+
+  return (
+    <Box shrink="No" style={{ position: 'relative' }}>
+      <TooltipProvider
+        position="Bottom"
+        offset={4}
+        tooltip={
+          <Tooltip>
+            <Text size="H5">Threads</Text>
+          </Tooltip>
+        }
+      >
+        {(triggerRef) => (
+          <IconButton
+            ref={triggerRef}
+            variant="Background"
+            fill="None"
+            size="300"
+            onClick={open}
+            aria-label={unread.total > 0 ? `Threads, ${unread.total} unread` : 'Threads'}
+            aria-pressed={isOpen}
+          >
+            <Icon
+              size="200"
+              src={unread.total > 0 ? Icons.ThreadUnread : Icons.Thread}
+              filled={isOpen}
+            />
+          </IconButton>
+        )}
+      </TooltipProvider>
+      {unread.total > 0 && (
+        <Box
+          shrink="No"
+          alignItems="Center"
+          justifyContent="Center"
+          style={{
+            position: 'absolute',
+            top: toRem(2),
+            right: toRem(2),
+            pointerEvents: 'none',
+            lineHeight: 0,
+            minWidth: toRem(16),
+          }}
+        >
+          <UnreadBadge highlight={unread.highlight > 0} count={unread.total} />
+        </Box>
+      )}
+      {menu('Bottom')}
+    </Box>
+  );
+}
 
 function InboxButton() {
   const screenSize = useScreenSizeContext();
@@ -94,8 +150,8 @@ type TopBarProps = {
  * The full-width bar above the sidebar, under `topBar`.
  *
  * The fork also parks its message-search field here; that field belongs to the
- * room-search drawer, which is not part of this client, so the bar carries the
- * inbox and — when `topBarProfile` is on — the profile.
+ * room-search drawer, which is not part of this client, so the bar carries
+ * threads activity, the inbox and — when `topBarProfile` is on — the profile.
  */
 export function TopBar({ profile }: TopBarProps) {
   return (
@@ -111,6 +167,7 @@ export function TopBar({ profile }: TopBarProps) {
       <Box alignItems="Center" grow="Yes" gap="200">
         {profile && <TopBarProfile />}
         <Box alignItems="Center" justifyContent="End" grow="Yes" gap="200">
+          <ThreadsButton />
           <InboxButton />
         </Box>
       </Box>

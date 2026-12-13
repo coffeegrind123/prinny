@@ -14,6 +14,7 @@ import {
   RoomsTab,
   SpaceTabs,
   InboxTab,
+  ThreadsTab,
   ExploreTab,
   SettingsTab,
   UnverifiedTab,
@@ -52,6 +53,7 @@ export function SidebarNav() {
               <SearchTab />
               <UnverifiedTab />
               {/* Both move into the top bar when there is one to move into. */}
+              {!layout.topBar && <ThreadsTab />}
               {!layout.topBar && <InboxTab />}
               {!layout.topBarProfile && <SettingsTab />}
             </SidebarStack>

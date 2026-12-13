@@ -67,6 +67,9 @@ import { BackRouteHandler } from '../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomPinnedEvents } from '../../hooks/useRoomPinnedEvents';
 import { RoomPinMenu } from './room-pin-menu';
+import { threadViewAtom } from '../../state/threadView';
+import { useRoomThreadUnreads } from '../../state/threadUnreads';
+import { sumThreadUnreads } from '../../utils/threads';
 import { RoomBookmarkMenu } from './room-bookmark-menu';
 import { ArchiveDirectMenuItem } from '../direct-archive';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
@@ -130,6 +133,12 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
 
   const handleOpenGallery = () => {
     setGalleryOpen(true);
+    requestClose();
+  };
+
+  const setThreadView = useSetAtom(threadViewAtom);
+  const handleOpenThreads = () => {
+    setThreadView({ roomId: room.roomId });
     requestClose();
   };
 
@@ -286,6 +295,16 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           )}
         </UseStateProvider>
         <MenuItem
+          onClick={handleOpenThreads}
+          size="300"
+          after={<Icon size="100" src={Icons.Thread} />}
+          radii="300"
+        >
+          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+            Threads
+          </Text>
+        </MenuItem>
+        <MenuItem
           onClick={handleOpenGallery}
           size="300"
           after={<Icon size="100" src={Icons.Photo} />}
@@ -433,6 +452,51 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
     </Menu>
   );
 });
+
+/**
+ * Opens the room's thread list, or closes the thread panel if it is open.
+ * The badge counts unread thread messages, highlighted when one mentions you.
+ */
+function ThreadsButton({ room }: { room: Room }) {
+  const [threadView, setThreadView] = useAtom(threadViewAtom);
+  const open = threadView?.roomId === room.roomId;
+  const unreads = useRoomThreadUnreads(room.roomId);
+  const { total, highlight } = sumThreadUnreads(unreads.values());
+
+  return (
+    <TooltipProvider
+      position="Bottom"
+      offset={4}
+      tooltip={
+        <Tooltip>
+          <Text>{total > 0 ? `Threads (${total} unread)` : 'Threads'}</Text>
+        </Tooltip>
+      }
+    >
+      {(triggerRef) => (
+        <IconButton
+          fill="None"
+          ref={triggerRef}
+          style={{ position: 'relative' }}
+          onClick={() => setThreadView(open ? undefined : { roomId: room.roomId })}
+          aria-pressed={open}
+          aria-label={total > 0 ? `Threads, ${total} unread` : 'Threads'}
+        >
+          {total > 0 && (
+            <Badge
+              style={{ position: 'absolute', left: toRem(3), top: toRem(3) }}
+              variant={highlight > 0 ? 'Success' : 'Secondary'}
+              size="200"
+              fill="Solid"
+              radii="Pill"
+            />
+          )}
+          <Icon size="400" src={total > 0 ? Icons.ThreadUnread : Icons.Thread} filled={open} />
+        </IconButton>
+      )}
+    </TooltipProvider>
+  );
+}
 
 function CallButton({
   livekitSupported,
@@ -880,6 +944,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
           {/* Pins, bookmarks and a new call do not apply inside the redesigned call view. */}
           {!redesignedCall && (
             <>
+              {/* Phones reach it from More Options, like the gallery. */}
+              {!callView && screenSize !== ScreenSize.Mobile && <ThreadsButton room={room} />}
               <TooltipProvider
                 position="Bottom"
                 offset={4}

@@ -21,6 +21,7 @@ import { RoomViewHeader } from './RoomViewHeader';
 import { RoomKnocksBar } from './RoomKnocksBar';
 import { LiveLocationBanner } from './location/LiveLocationBanner';
 import { ThreadView } from './thread/ThreadView';
+import { ThreadListPanel } from './thread/ThreadListPanel';
 import { threadViewAtom } from '../../state/threadView';
 import { ChatEffects } from './ChatEffects';
 import { callChatAtom } from '../../state/callEmbed';
@@ -32,8 +33,32 @@ import { useIsRoomBackdrop } from '../../hooks/useRoomBackdrop';
 import { ResizeHandle } from '../../components/resize-handle';
 import { useResizablePane } from '../../hooks/useResizablePane';
 import { DmCallSplit } from './DmCallSplit';
-import { BackDismiss } from '../../hooks/useBackDismiss';
+import { BackDismiss, useBackDismiss } from '../../hooks/useBackDismiss';
 import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
+
+/**
+ * Back for the full-screen thread panel: from a thread opened out of the list
+ * it returns to the list and stays open; otherwise it closes the panel.
+ */
+function ThreadPanelBackDismiss({
+  inThreadFromList,
+  onBackToList,
+  onClose,
+}: {
+  inThreadFromList: boolean;
+  onBackToList: () => void;
+  onClose: () => void;
+}): null {
+  useBackDismiss(() => {
+    if (inThreadFromList) {
+      onBackToList();
+      return 'consumed';
+    }
+    onClose();
+    return 'closed';
+  });
+  return null;
+}
 
 export function Room() {
   const { eventId } = useParams();
@@ -76,7 +101,29 @@ export function Room() {
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
   // A thread belonging to a room you have navigated away from must not stay on
   // screen over the new one.
-  const openThreadRootId = threadView?.roomId === room.roomId ? threadView.rootId : undefined;
+  const roomThreadView = threadView?.roomId === room.roomId ? threadView : undefined;
+  const threadPanelOpen = !!roomThreadView;
+  const openThreadFromList = useCallback(
+    (rootId: string) => setThreadView({ roomId: room.roomId, rootId, fromList: true }),
+    [room.roomId, setThreadView],
+  );
+  const backToThreadList = useCallback(
+    () => setThreadView({ roomId: room.roomId }),
+    [room.roomId, setThreadView],
+  );
+  // One element for both placements: the side panel on desktop, full screen
+  // on smaller screens.
+  const threadPanel = roomThreadView?.rootId ? (
+    <ThreadView
+      key={roomThreadView.rootId}
+      room={room}
+      rootId={roomThreadView.rootId}
+      onClose={closeThread}
+      onBack={roomThreadView.fromList ? backToThreadList : undefined}
+    />
+  ) : (
+    <ThreadListPanel key={room.roomId} room={room} onOpen={openThreadFromList} onClose={closeThread} />
+  );
   useEffect(() => {
     if (threadView && threadView.roomId !== room.roomId) setThreadView(undefined);
   }, [room.roomId, threadView, setThreadView]);
@@ -123,17 +170,17 @@ export function Room() {
       {/* On anything narrower than desktop the thread takes over the
         room, matching how search behaves — a 360px panel beside a
         phone-width timeline would leave neither usable. */}
-      {openThreadRootId && screenSize !== ScreenSize.Desktop && (
+      {threadPanelOpen && screenSize !== ScreenSize.Desktop && (
         <Box style={{ position: 'absolute', inset: 0, zIndex: 11 }}>
           {/* Full-screen here, so Android Back must close it rather than
-            pop the room route underneath. */}
-          <BackDismiss onClose={closeThread} />
-          <ThreadView
-            key={openThreadRootId}
-            room={room}
-            rootId={openThreadRootId}
+            pop the room route underneath. From a thread opened out of the
+            list, Back returns to the list first. */}
+          <ThreadPanelBackDismiss
+            inThreadFromList={!!roomThreadView?.rootId && !!roomThreadView.fromList}
+            onBackToList={backToThreadList}
             onClose={closeThread}
           />
+          {threadPanel}
         </Box>
       )}
       {searchOpen && screenSize !== ScreenSize.Desktop && (
@@ -199,20 +246,15 @@ export function Room() {
           {/* A thread takes the side panel when one is open, in preference to
             the member list — both cannot share the space, and the thread is
             what the user just asked for. */}
-          {!roomCallView && screenSize === ScreenSize.Desktop && openThreadRootId && (
+          {!roomCallView && screenSize === ScreenSize.Desktop && threadPanelOpen && (
             <>
               <ResizeHandle paneId="threadPane" side="After" label="thread panel" />
               <Box shrink="No" style={threadPane.style}>
-                <ThreadView
-                  key={openThreadRootId}
-                  room={room}
-                  rootId={openThreadRootId}
-                  onClose={closeThread}
-                />
+                {threadPanel}
               </Box>
             </>
           )}
-          {!roomCallView && screenSize === ScreenSize.Desktop && !openThreadRootId && isDrawer && (
+          {!roomCallView && screenSize === ScreenSize.Desktop && !threadPanelOpen && isDrawer && (
             <>
               <ResizeHandle paneId="membersPane" side="After" label="member list" />
               <MembersDrawer key={room.roomId} room={room} members={members} />

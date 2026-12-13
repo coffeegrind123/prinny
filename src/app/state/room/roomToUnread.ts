@@ -5,6 +5,7 @@ import {
   MatrixClient,
   MatrixEvent,
   MatrixEventEvent,
+  NotificationCountType,
   Room,
   RoomEvent,
   SyncState,
@@ -29,6 +30,8 @@ import {
   isNotificationEvent,
 } from '../../utils/room';
 import { roomToParentsAtom } from './roomToParents';
+import { readRoomThreadUnreads } from '../threadUnreads';
+import { unreadAfterThreadedReceipts } from '../../utils/threads';
 import { archivedDirectsAtom } from '../archivedDirects';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
 import { useSyncState } from '../../hooks/useSyncState';
@@ -343,6 +346,39 @@ export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roo
         if (getRoomMarkedUnread(room)) {
           setUnreadAtom({ type: 'PUT', unreadInfo: getUnreadInfo(room) });
           return;
+        }
+
+        // A threaded receipt (MSC3771) reads one timeline, not the room: with
+        // thread replies hidden, reading the room sends `thread_id: "main"`
+        // and the threads stay unread. Only an all-unthreaded receipt clears.
+        const myThreadIds = Object.values(content).flatMap((byType) =>
+          Object.values(byType).flatMap((byUser) => {
+            const receipt = byUser[myUserId] as { thread_id?: unknown } | undefined;
+            return receipt ? [receipt.thread_id] : [];
+          }),
+        );
+        const threaded = myThreadIds.filter((id): id is string => typeof id === 'string');
+        if (threaded.length > 0 && threaded.length === myThreadIds.length) {
+          const remaining = unreadAfterThreadedReceipts(
+            {
+              total: room.getRoomUnreadNotificationCount(NotificationCountType.Total),
+              highlight: room.getRoomUnreadNotificationCount(NotificationCountType.Highlight),
+            },
+            readRoomThreadUnreads(room),
+            threaded,
+          );
+          if (remaining.total > 0 || remaining.highlight > 0) {
+            setUnreadAtom({
+              type: 'PUT',
+              unreadInfo: {
+                roomId: room.roomId,
+                total: Math.max(remaining.total, remaining.highlight),
+                highlight: remaining.highlight,
+                marked: false,
+              },
+            });
+            return;
+          }
         }
         setUnreadAtom({ type: 'DELETE', roomId: room.roomId });
       }
