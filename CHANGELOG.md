@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 13.12.2026
 
+- `f91ba18` Fixed **the call sitting too far left** — on desktop and web the video call covered part of the room list and left an empty strip on the right. It now fills exactly the space next to the room list, and follows it when you resize the list or switch to full screen.
 - `f038f4c` Fixed **Register needing two clicks after an email typo** — when the address looked like a slip of a common provider, the first click on Register only showed the "Did you mean" line, which pushed the button out from under the pointer. The suggestion now appears while you type.
 - `4fdc568` Fixed **Unarchive leaving a chat archived** — on Conduit-based homeservers (Conduit, conduwuit, continuwuity), unarchiving a chat that had also been archived in the meow fork's client could leave it in Archived. The two archive markers are now removed one after the other.
 - `19c43f8` Added **archived direct messages** — choose Archive in a chat's menu (in the chat list or the room header) to move it out of your Chats list into a new Archived page, reached from the link under Create Chat. Archived chats don't notify you or add to unread badges; the Archived link shows their own unread count, and Unarchive brings a chat back. A new message doesn't unarchive it. The archive syncs to your other devices, and chats archived in the meow fork's client show as archived here too. From the meow fork.
