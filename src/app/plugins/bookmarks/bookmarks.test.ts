@@ -94,7 +94,10 @@ describe('listBookmarks', () => {
       c: { not: 'an item' },
       e: item('e', '$e', { deleted: false }),
     };
-    const list = listBookmarks(index(['e', 'a', 'b', 'c', 'd', 'a']), (id) => items[id]);
+    const list = listBookmarks(
+      parseBookmarksIndex(index(['e', 'a', 'b', 'c', 'd', 'a'])),
+      (id) => items[id],
+    );
     expect(list.map((b) => b.id)).toEqual(['e', 'a']);
     expect(list[1]).toEqual({ id: 'a', roomId: ROOM, eventId: '$a', bookmarkedTs: 900 });
   });
