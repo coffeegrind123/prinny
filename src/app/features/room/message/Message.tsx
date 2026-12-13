@@ -96,6 +96,7 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { EmojiBoard } from '../../../components/emoji-board';
 import { ReactionViewer } from '../reaction-viewer';
 import { MessageEditor } from './MessageEditor';
+import { MessageBookmarkItem } from './MessageBookmarkItem';
 import { UserAvatar } from '../../../components/user-avatar';
 import { AvatarPresence, PresenceBadge } from '../../../components/presence';
 import { useUserPresence } from '../../../hooks/useUserPresence';
@@ -2172,6 +2173,11 @@ export const Message = as<'div', MessageProps>(
                                   Mark Unread
                                 </Text>
                               </MenuItem>
+                              <MessageBookmarkItem
+                                room={room}
+                                mEvent={mEvent}
+                                onClose={closeMenu}
+                              />
                               {canPinEvent && (
                                 <MessagePinItem room={room} mEvent={mEvent} onClose={closeMenu} />
                               )}

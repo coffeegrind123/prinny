@@ -12,6 +12,7 @@ import {
   Icon,
   IconButton,
   Icons,
+  IconSrc,
   Menu,
   Scroll,
   Spinner,
@@ -94,7 +95,9 @@ type PinnedMessageProps = {
   eventId: string;
   renderContent: RenderMatrixEvent<[MatrixEvent, string, GetContentCallback]>;
   onOpen: (roomId: string, eventId: string) => void;
-  canPinEvent: boolean;
+  /** Takes the message off the list; no remove button when absent. */
+  onRemove?: (eventId: string) => Promise<unknown>;
+  removeLabel: string;
   getMemberPowerTag: GetMemberPowerTag;
   accessibleTagColors: Map<string, string>;
   legacyUsernameColor: boolean;
@@ -106,7 +109,8 @@ function PinnedMessage({
   eventId,
   renderContent,
   onOpen,
-  canPinEvent,
+  onRemove,
+  removeLabel,
   getMemberPowerTag,
   accessibleTagColors,
   legacyUsernameColor,
@@ -118,15 +122,9 @@ function PinnedMessage({
   const mx = useMatrixClient();
 
   const [unpinState, unpin] = useAsyncCallback(
-    useCallback(() => {
-      const pinEvent = getStateEvent(room, StateEvent.RoomPinnedEvents);
-      const content = pinEvent?.getContent<RoomPinnedEventsEventContent>() ?? { pinned: [] };
-      const newContent: RoomPinnedEventsEventContent = {
-        pinned: content.pinned.filter((id) => id !== eventId),
-      };
-
-      return mx.sendStateEvent(room.roomId, StateEvent.RoomPinnedEvents as any, newContent);
-    }, [room, eventId, mx]),
+    useCallback(async () => {
+      await onRemove?.(eventId);
+    }, [onRemove, eventId]),
   );
 
   const handleOpenClick: MouseEventHandler = (evt) => {
@@ -146,9 +144,10 @@ function PinnedMessage({
       <Chip data-event-id={eventId} onClick={handleOpenClick} variant="Secondary" radii="Pill">
         <Text size="T200">Open</Text>
       </Chip>
-      {canPinEvent && (
+      {onRemove && (
         <IconButton
           data-event-id={eventId}
+          aria-label={removeLabel}
           variant="Secondary"
           size="300"
           radii="Pill"
@@ -250,19 +249,37 @@ function PinnedMessage({
   );
 }
 
-type RoomPinMenuProps = {
+type MessageListMenuProps = {
   room: Room;
+  title: string;
+  /** Shown in this order. */
+  eventIds: string[];
+  onRemove?: (eventId: string) => Promise<unknown>;
+  removeLabel: string;
+  emptyIcon: IconSrc;
+  emptyTitle: string;
+  emptyDescription: string;
   requestClose: () => void;
 };
-export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
-  ({ room, requestClose }, ref) => {
+/** A popout list of whole messages from one room, each with Open and an optional remove. */
+export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
+  (
+    {
+      room,
+      title,
+      eventIds,
+      onRemove,
+      removeLabel,
+      emptyIcon,
+      emptyTitle,
+      emptyDescription,
+      requestClose,
+    },
+    ref,
+  ) => {
     const mx = useMatrixClient();
-    const userId = mx.getUserId()!;
     const powerLevels = usePowerLevelsContext();
     const creators = useRoomCreators(room);
-
-    const permissions = useRoomPermissions(creators, powerLevels);
-    const canPinEvent = permissions.stateEvent(StateEvent.RoomPinnedEvents, userId);
 
     const creatorsTag = useRoomCreatorsTag();
     const powerLevelTags = usePowerLevelTags(room, powerLevels);
@@ -275,8 +292,6 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
       powerLevelTags,
     );
 
-    const pinnedEvents = useRoomPinnedEvents(room);
-    const sortedPinnedEvent = useMemo(() => Array.from(pinnedEvents).reverse(), [pinnedEvents]);
     const useAuthentication = useMediaAuthentication();
     const mediaAutoLoad = useMediaAutoLoad(room);
     const [globalUrlPreview] = useSetting(settingsAtom, 'urlPreview');
@@ -293,7 +308,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const virtualizer = useVirtualizer({
-      count: sortedPinnedEvent.length,
+      count: eventIds.length,
       getScrollElement: () => scrollRef.current,
       estimateSize: () => 75,
       overscan: 4,
@@ -474,7 +489,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
         <Box grow="Yes" direction="Column">
           <Header className={css.PinMenuHeader} size="500">
             <Box grow="Yes">
-              <Text size="H5">Pinned Messages</Text>
+              <Text size="H5">{title}</Text>
             </Box>
             <Box shrink="No">
               <IconButton size="300" onClick={requestClose} radii="300">
@@ -485,7 +500,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
           <Box grow="Yes">
             <Scroll ref={scrollRef} size="300" hideTrack visibility="Hover">
               <Box className={css.PinMenuContent} direction="Column" gap="100">
-                {sortedPinnedEvent.length > 0 ? (
+                {eventIds.length > 0 ? (
                   <div
                     style={{
                       position: 'relative',
@@ -493,7 +508,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
                     }}
                   >
                     {virtualizer.getVirtualItems().map((vItem) => {
-                      const eventId = sortedPinnedEvent[vItem.index];
+                      const eventId = eventIds[vItem.index];
                       if (!eventId) return null;
 
                       return (
@@ -513,7 +528,8 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
                               eventId={eventId}
                               renderContent={renderMatrixEvent}
                               onOpen={handleOpen}
-                              canPinEvent={canPinEvent}
+                              onRemove={onRemove}
+                              removeLabel={removeLabel}
                               getMemberPowerTag={getMemberPowerTag}
                               accessibleTagColors={accessibleTagColors}
                               legacyUsernameColor={legacyUsernameColor || direct}
@@ -539,7 +555,7 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
                     justifyContent="Center"
                     alignItems="Center"
                   >
-                    <Icon src={Icons.Pin} size="600" />
+                    <Icon src={emptyIcon} size="600" />
                     <Box
                       style={{ maxWidth: toRem(300) }}
                       direction="Column"
@@ -547,10 +563,10 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
                       alignItems="Center"
                     >
                       <Text size="H4" align="Center">
-                        No Pinned Messages
+                        {emptyTitle}
                       </Text>
                       <Text size="T400" align="Center">
-                        Users with sufficient power level can pin a messages from its context menu.
+                        {emptyDescription}
                       </Text>
                     </Box>
                   </Box>
@@ -560,6 +576,51 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
           </Box>
         </Box>
       </Menu>
+    );
+  },
+);
+
+type RoomPinMenuProps = {
+  room: Room;
+  requestClose: () => void;
+};
+export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
+  ({ room, requestClose }, ref) => {
+    const mx = useMatrixClient();
+    const userId = mx.getUserId()!;
+    const powerLevels = usePowerLevelsContext();
+    const creators = useRoomCreators(room);
+    const permissions = useRoomPermissions(creators, powerLevels);
+    const canPinEvent = permissions.stateEvent(StateEvent.RoomPinnedEvents, userId);
+
+    const pinnedEvents = useRoomPinnedEvents(room);
+    const newestFirst = useMemo(() => Array.from(pinnedEvents).reverse(), [pinnedEvents]);
+
+    const unpin = useCallback(
+      (eventId: string) => {
+        const pinEvent = getStateEvent(room, StateEvent.RoomPinnedEvents);
+        const content = pinEvent?.getContent<RoomPinnedEventsEventContent>() ?? { pinned: [] };
+        const newContent: RoomPinnedEventsEventContent = {
+          pinned: content.pinned.filter((id) => id !== eventId),
+        };
+        return mx.sendStateEvent(room.roomId, StateEvent.RoomPinnedEvents as any, newContent);
+      },
+      [room, mx],
+    );
+
+    return (
+      <MessageListMenu
+        ref={ref}
+        room={room}
+        title="Pinned Messages"
+        eventIds={newestFirst}
+        onRemove={canPinEvent ? unpin : undefined}
+        removeLabel="Unpin Message"
+        emptyIcon={Icons.Pin}
+        emptyTitle="No Pinned Messages"
+        emptyDescription="Users with sufficient power level can pin a messages from its context menu."
+        requestClose={requestClose}
+      />
     );
   },
 );

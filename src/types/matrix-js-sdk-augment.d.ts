@@ -20,6 +20,9 @@ declare module 'matrix-js-sdk' {
     'app.prinny.auto_join': unknown;
     'app.prinny.presence': unknown;
     'app.prinny.private_receipt_spaces': unknown;
+    // MSC4438 bookmarks (unstable prefix): an index plus one item per bookmark id
+    'org.matrix.msc4438.bookmarks.index': unknown;
+    [bookmarkItem: `org.matrix.msc4438.bookmark.${string}`]: unknown;
   }
 
   interface StateEvents {

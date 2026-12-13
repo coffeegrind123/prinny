@@ -66,6 +66,7 @@ import { BackRouteHandler } from '../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomPinnedEvents } from '../../hooks/useRoomPinnedEvents';
 import { RoomPinMenu } from './room-pin-menu';
+import { RoomBookmarkMenu } from './room-bookmark-menu';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { RoomNotificationModeSwitcher } from '../../components/RoomNotificationSwitcher';
 import {
@@ -588,6 +589,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const [pinMenuAnchor, setPinMenuAnchor] = useState<RectCords>();
+  const [bookmarkMenuAnchor, setBookmarkMenuAnchor] = useState<RectCords>();
   const direct = useIsDirectRoom();
 
   const [callRedesign] = useSetting(settingsAtom, 'callControlsRedesign');
@@ -668,6 +670,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   const handleOpenPinMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
     setPinMenuAnchor(evt.currentTarget.getBoundingClientRect());
+  };
+
+  const handleOpenBookmarkMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
+    setBookmarkMenuAnchor(evt.currentTarget.getBoundingClientRect());
   };
 
   const openSettings = useOpenRoomSettings();
@@ -861,7 +867,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               )}
             </TooltipProvider>
           )}
-          {/* Pins and a new call do not apply inside the redesigned call view. */}
+          {/* Pins, bookmarks and a new call do not apply inside the redesigned call view. */}
           {!redesignedCall && (
             <>
               <TooltipProvider
@@ -919,6 +925,49 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                     }}
                   >
                     <RoomPinMenu room={room} requestClose={() => setPinMenuAnchor(undefined)} />
+                  </FocusTrap>
+                }
+              />
+              <TooltipProvider
+                position="Bottom"
+                offset={4}
+                tooltip={
+                  <Tooltip>
+                    <Text>Bookmarks</Text>
+                  </Tooltip>
+                }
+              >
+                {(triggerRef) => (
+                  <IconButton
+                    fill="None"
+                    onClick={handleOpenBookmarkMenu}
+                    ref={triggerRef}
+                    aria-pressed={!!bookmarkMenuAnchor}
+                    aria-label="Bookmarks"
+                  >
+                    <Icon size="400" src={Icons.Bookmark} filled={!!bookmarkMenuAnchor} />
+                  </IconButton>
+                )}
+              </TooltipProvider>
+              <PopOut
+                anchor={bookmarkMenuAnchor}
+                position="Bottom"
+                content={
+                  <FocusTrap
+                    focusTrapOptions={{
+                      initialFocus: false,
+                      returnFocusOnDeactivate: false,
+                      onDeactivate: () => setBookmarkMenuAnchor(undefined),
+                      clickOutsideDeactivates: true,
+                      isKeyForward: (evt: KeyboardEvent) => evt.key === 'ArrowDown',
+                      isKeyBackward: (evt: KeyboardEvent) => evt.key === 'ArrowUp',
+                      escapeDeactivates: stopPropagation,
+                    }}
+                  >
+                    <RoomBookmarkMenu
+                      room={room}
+                      requestClose={() => setBookmarkMenuAnchor(undefined)}
+                    />
                   </FocusTrap>
                 }
               />
