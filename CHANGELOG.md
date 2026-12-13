@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 13.12.2026
 
+- `4b92bc9` Fixed **call buttons stacking into three rows** — the call bar and the controls shown before you join a call are back on a single row.
 - `f91ba18` Fixed **the call sitting too far left** — on desktop and web the video call covered part of the room list and left an empty strip on the right. It now fills exactly the space next to the room list, and follows it when you resize the list or switch to full screen.
 - `f038f4c` Fixed **Register needing two clicks after an email typo** — when the address looked like a slip of a common provider, the first click on Register only showed the "Did you mean" line, which pushed the button out from under the pointer. The suggestion now appears while you type.
 - `4fdc568` Fixed **Unarchive leaving a chat archived** — on Conduit-based homeservers (Conduit, conduwuit, continuwuity), unarchiving a chat that had also been archived in the meow fork's client could leave it in Archived. The two archive markers are now removed one after the other.
