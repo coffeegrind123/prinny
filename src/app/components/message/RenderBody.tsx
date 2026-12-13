@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import parse, { HTMLReactParserOptions } from 'html-react-parser';
 import Linkify from 'linkify-react';
 import { Opts } from 'linkifyjs';
@@ -6,6 +7,8 @@ import { sanitizeCustomHtml } from '../../utils/sanitize';
 import { highlightText, scaleSystemEmoji } from '../../plugins/react-custom-html-parser';
 import { unwrapOptOutUrls, unwrapOptOutUrlsHtml } from '../../utils/messageUrls';
 import { stripUnsafeTextChars } from '../../utils/unsafeText';
+import { withReadableTextColors } from '../../plugins/readableHtmlColors';
+import { useReadableColor } from '../../hooks/useReadableColor';
 
 type RenderBodyProps = {
   body: string;
@@ -22,11 +25,17 @@ export function RenderBody({
   htmlReactParserOptions,
   linkifyOpts,
 }: RenderBodyProps) {
+  const readable = useReadableColor();
+  const parserOptions = useMemo(
+    () => withReadableTextColors(htmlReactParserOptions, readable),
+    [htmlReactParserOptions, readable],
+  );
+
   if (body === '' && !customBody) return <MessageEmptyContent />;
   if (customBody) {
     return parse(
       sanitizeCustomHtml(unwrapOptOutUrlsHtml(stripUnsafeTextChars(customBody))),
-      htmlReactParserOptions,
+      parserOptions,
     );
   }
   const shown = unwrapOptOutUrls(stripUnsafeTextChars(body));

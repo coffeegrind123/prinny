@@ -1601,6 +1601,7 @@ function Messages() {
   const [searchOperators, setSearchOperators] = useSetting(settingsAtom, 'searchOperators');
   const [messageLayout] = useSetting(settingsAtom, 'messageLayout');
   const [bubbleOwnRight, setBubbleOwnRight] = useSetting(settingsAtom, 'bubbleOwnRight');
+  const [readableColors, setReadableColors] = useSetting(settingsAtom, 'readableColors');
   const [keepReactionPickerOpen, setKeepReactionPickerOpen] = useSetting(
     settingsAtom,
     'keepReactionPickerOpen',
@@ -1745,6 +1746,13 @@ function Messages() {
           title="Search Operators"
           description="Narrow message search with from:name, in:room, mentions:name, has:link/image/video/audio/file, before:, after: and during: (YYYY-MM-DD, today, yesterday), and pinned:true."
           after={<Switch variant="Primary" value={searchOperators} onChange={setSearchOperators} />}
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Readable Text Colours"
+          description="Adjust coloured text in other people's messages so it stays readable on your theme, as role colours already are. Text with its own background colour is shown as sent."
+          after={<Switch variant="Primary" value={readableColors} onChange={setReadableColors} />}
         />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">

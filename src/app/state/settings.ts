@@ -93,6 +93,8 @@ export interface Settings {
   messageLayout: MessageLayout;
   /** In the bubble layout, your own messages sit on the right in the primary colour. */
   bubbleOwnRight: boolean;
+  /** Text colours others set in messages are adjusted to stay readable on the theme. */
+  readableColors: boolean;
   messageSpacing: MessageSpacing;
   hideMembershipEvents: boolean;
   hideNickAvatarEvents: boolean;
@@ -368,6 +370,7 @@ const defaultSettings: Settings = {
   defaultInboxTab: 'all',
   messageLayout: 0,
   bubbleOwnRight: false,
+  readableColors: false,
   messageSpacing: '400',
   hideMembershipEvents: false,
   hideNickAvatarEvents: true,
