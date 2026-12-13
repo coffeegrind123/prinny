@@ -9,6 +9,10 @@ const spaces = createRoomMarks(AccountDataEvent.PrinnyPrivateReceiptSpaces);
 /** Spaces whose rooms (subspaces included) get private read receipts. Synced via account data. */
 export const usePrivateReceiptSpaces = spaces.useMarks;
 
+/** The marked spaces as they are now; for code that reads them once rather than rendering them. */
+export const getPrivateReceiptSpaces = (mx: MatrixClient): Set<string> =>
+  new Set(Object.keys(spaces.get(mx)));
+
 export const setSpacePrivateReceipts = (
   mx: MatrixClient,
   spaceId: string,

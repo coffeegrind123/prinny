@@ -110,6 +110,7 @@ import { PowerIcon } from '../../../components/power';
 import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { useHighlightForUser } from '../../../hooks/useHighlightForUser';
+import { usePrivateReceiptOnDemand } from '../../../hooks/usePrivateReceipt';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -1024,6 +1025,7 @@ export function MessageShiftOptions({
   onDelete: MouseEventHandler<HTMLButtonElement>;
 }) {
   const mx = useMatrixClient();
+  const isPrivateReceipt = usePrivateReceiptOnDemand();
   const pinnedEvents = useRoomPinnedEvents(room);
   const eventId = mEvent.getId();
   const isPinned = !!eventId && pinnedEvents.includes(eventId);
@@ -1042,7 +1044,7 @@ export function MessageShiftOptions({
   };
 
   const handleMarkUnread = () => {
-    markAsUnread(mx, room.roomId, eventId);
+    markAsUnread(mx, room.roomId, eventId, isPrivateReceipt(room.roomId));
   };
 
   const handlePin = () => {
@@ -1209,6 +1211,7 @@ export const Message = as<'div', MessageProps>(
     ref,
   ) => {
     const mx = useMatrixClient();
+    const isPrivateReceipt = usePrivateReceiptOnDemand();
     const useAuthentication = useMediaAuthentication();
     const senderId = mEvent.getSender() ?? '';
 
@@ -2151,7 +2154,12 @@ export const Message = as<'div', MessageProps>(
                                 after={<Icon size="100" src={Icons.MessageUnread} />}
                                 radii="300"
                                 onClick={() => {
-                                  markAsUnread(mx, room.roomId, mEvent.getId()!);
+                                  markAsUnread(
+                                    mx,
+                                    room.roomId,
+                                    mEvent.getId()!,
+                                    isPrivateReceipt(room.roomId),
+                                  );
                                   closeMenu();
                                 }}
                               >

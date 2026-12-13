@@ -13,6 +13,7 @@ import { MessageEvent, StateEvent } from '../../../types/matrix/room';
 import { canEditEvent, getEditedEvent, redactEventOptimistically } from '../../utils/room';
 import { isEmptyEditor } from '../../components/editor/utils';
 import { hasMessageActionListener, requestMessageAction } from '../../state/messageAction';
+import { usePrivateReceiptOnDemand } from '../../hooks/usePrivateReceipt';
 
 type Props = {
   room: Room;
@@ -81,6 +82,7 @@ const overlayOpen = (): boolean => {
 // hovered event is no longer in this room's timeline).
 export function MessageKeybinds({ room, onSetEditId, editor, canDelete }: Props) {
   const mx = useMatrixClient();
+  const isPrivateReceipt = usePrivateReceiptOnDemand();
   const setReplyDraft = useSetAtom(roomIdToReplyDraftAtomFamily(room.roomId));
   const pinnedEvents = useRoomPinnedEvents(room);
 
@@ -193,7 +195,7 @@ export function MessageKeybinds({ room, onSetEditId, editor, canDelete }: Props)
   useKeybind(
     'mark-unread',
     withHoveredEvent((id) => {
-      markAsUnread(mx, room.roomId, id);
+      markAsUnread(mx, room.roomId, id, isPrivateReceipt(room.roomId));
     }),
   );
 

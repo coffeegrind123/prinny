@@ -190,8 +190,16 @@ export async function markAsRead(
  * the first event held in the live timeline, or the one before it still
  * sending. Doing nothing at all in those cases is worse than flagging the room
  * without moving the divider.
+ *
+ * The rewound receipt goes in the slot `markAsRead` would use: a public one
+ * while the user's receipts are private would tell the room how far they read.
  */
-export async function markAsUnread(mx: MatrixClient, roomId: string, eventId: string) {
+export async function markAsUnread(
+  mx: MatrixClient,
+  roomId: string,
+  eventId: string,
+  privateReceipt: boolean,
+) {
   const room = mx.getRoom(roomId);
   if (!room) return;
 
@@ -212,7 +220,10 @@ export async function markAsUnread(mx: MatrixClient, roomId: string, eventId: st
   const previousEvent = targetIndex > 0 ? timeline[targetIndex - 1] : undefined;
   if (previousEvent && !previousEvent.isSending()) {
     try {
-      await mx.sendReadReceipt(previousEvent, ReceiptType.Read);
+      await mx.sendReadReceipt(
+        previousEvent,
+        privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read,
+      );
       sentReceipts.set(roomId, previousEvent.getId()!);
       rewindLocalReadTs(roomId, previousEvent.getTs());
     } catch {
