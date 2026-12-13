@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { mDirectAtom } from '../../state/mDirectList';
 import { archivedDirectsAtom } from '../../state/archivedDirects';
+import { useArchivedPushSuppression } from '../../features/direct-archive';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -265,6 +266,7 @@ const MAX_SEEN_NOTIFICATION_EVENTS = 1000;
 const MAX_PENDING_NOTIFICATION_EVENTS = 500;
 
 function MessageNotifications() {
+  useArchivedPushSuppression();
   const audioRef = useRef<HTMLAudioElement>(null);
   const seenEventsRef = useRef<Set<string>>(new Set());
   const pendingEventsRef = useRef<Map<MatrixEvent, Room>>(new Map());

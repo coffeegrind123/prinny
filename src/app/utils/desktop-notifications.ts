@@ -656,3 +656,22 @@ export function isNotificationPermissionGrantedSync(): boolean {
   }
   return false;
 }
+
+/**
+ * Tells the Android push receiver which rooms not to post notifications for
+ * (archived DMs). It posts from Kotlin while no JavaScript runs, so it cannot
+ * read the app's state; MessageNotificationPlugin keeps this list in
+ * SharedPreferences. The whole set is sent each time. A no-op off Android.
+ */
+export async function setAndroidSuppressedRooms(roomIds: string[]): Promise<void> {
+  const { getTauriPlatform } = await import('./platform');
+  if ((await getTauriPlatform()) !== 'android') {
+    return;
+  }
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('plugin:message-notification|set_suppressed_rooms', { roomIds });
+  } catch (err) {
+    console.warn('[notif] Android message-notification|set_suppressed_rooms failed:', err);
+  }
+}
