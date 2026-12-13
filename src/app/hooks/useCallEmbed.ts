@@ -25,6 +25,7 @@ import { useCallMembersChange, useCallSession } from './useCall';
 import { CallPreferences } from '../state/callPreferences';
 import { useCallPreferencesAtom } from '../state/hooks/callPreferences';
 import { errorMessage } from '../utils/errorMessage';
+import { callEmbedPlacement } from '../plugins/call/placement';
 
 const CallEmbedContext = createContext<CallEmbed | undefined>(undefined);
 
@@ -188,10 +189,11 @@ export const useCallEmbedPlacementSync = (
     const container = containerViewRef.current;
     if (!embedEl || !container) return;
 
-    embedEl.style.top = `${container.offsetTop}px`;
-    embedEl.style.left = `${container.offsetLeft}px`;
-    embedEl.style.width = `${container.clientWidth}px`;
-    embedEl.style.height = `${container.clientHeight}px`;
+    const { top, left, width, height } = callEmbedPlacement(container);
+    embedEl.style.top = `${top}px`;
+    embedEl.style.left = `${left}px`;
+    embedEl.style.width = `${width}px`;
+    embedEl.style.height = `${height}px`;
   }, [callEmbedRef, containerViewRef]);
 
   useResizeObserver(
