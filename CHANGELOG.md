@@ -52,6 +52,7 @@ User-facing changes per commit. Most recent at the top.
 - `bbd93c3` Added **an option to keep coloured text readable** — Settings → General → Messages → `Readable Text Colours` adjusts coloured text in other people's messages so it stays readable on your theme, as role colours already are. Off by default. From the meow fork.
 - `acfdf0b` Added a windowed Full Screen for calls — right-click the call's Full Screen button and tick `Full Screen in Window` to fill only the app window instead of the whole screen; the choice is remembered (`callWindowedFullscreen`, off by default; from meow `449f48cf`)
 - `463a136` Added private read receipts per space — a space's menu has a `Read Receipts` item that sends `m.read.private` in every room of that space, subspaces included, synced across devices via `app.prinny.private_receipt_spaces`; the global `hideReadReceipts` still wins (from meow `4765ca83`)
+- `2732e9b` Fixed `Mark as Unread` sending a public read receipt while read receipts are private — the rewound receipt now goes out as `m.read.private` when `hideReadReceipts` is on or the room's space is marked private
 
 ## 12.12.2026
 
