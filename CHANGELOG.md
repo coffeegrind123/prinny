@@ -4,6 +4,8 @@ User-facing changes per commit. Most recent at the top.
 
 ## 13.12.2026
 
+- `953161e` Fixed **"Use my location" on Linux, macOS and Android** — the desktop and Android apps refused every location request, so only dropping a pin worked. Linux now allows a request the location dialog itself makes (any other frame is still refused), macOS asks for location access with its system prompt, and Android asks for the location permission. On Linux the position comes from GeoClue; Windows shows its own prompt as before.
+- `9710736` Fixed **live location shares that published nothing** — starting a live share with location turned off or denied used to start the share anyway. It now waits for your first position, shows why if none comes, and sends that first position straight away instead of after 30 seconds.
 - `618c0a1` Fixed **an unreadable header in redesigned calls** — with the redesigned call controls turned on and a light theme, the room name and the buttons at the top of a call were black on black. They are now light on the black header.
 - `4b92bc9` Fixed **call buttons stacking into three rows** — the call bar and the controls shown before you join a call are back on a single row.
 - `f91ba18` Fixed **the call sitting too far left** — on desktop and web the video call covered part of the room list and left an empty strip on the right. It now fills exactly the space next to the room list, and follows it when you resize the list or switch to full screen.
