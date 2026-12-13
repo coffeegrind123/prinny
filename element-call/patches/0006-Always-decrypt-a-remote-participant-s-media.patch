@@ -24,19 +24,19 @@ Co-authored-by: blong <belohnung@protonmail.com>
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- src/e2ee/alwaysDecryptRemote.test.ts | 58 ++++++++++++++++++++++++++++
- src/e2ee/alwaysDecryptRemote.ts      | 48 +++++++++++++++++++++++
- vite.config.ts                       | 35 +++++++++++++++++
- 3 files changed, 141 insertions(+)
+ src/e2ee/alwaysDecryptRemote.test.ts | 55 ++++++++++++++++++++++++++++
+ src/e2ee/alwaysDecryptRemote.ts      | 48 ++++++++++++++++++++++++
+ vite.config.ts                       | 35 ++++++++++++++++++
+ 3 files changed, 138 insertions(+)
  create mode 100644 src/e2ee/alwaysDecryptRemote.test.ts
  create mode 100644 src/e2ee/alwaysDecryptRemote.ts
 
 diff --git a/src/e2ee/alwaysDecryptRemote.test.ts b/src/e2ee/alwaysDecryptRemote.test.ts
 new file mode 100644
-index 00000000..39e3fa35
+index 00000000..cee1ab15
 --- /dev/null
 +++ b/src/e2ee/alwaysDecryptRemote.test.ts
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,55 @@
 +/*
 +Copyright 2026 New Vector Ltd.
 +
@@ -45,20 +45,17 @@ index 00000000..39e3fa35
 +*/
 +
 +import { readFileSync } from "node:fs";
-+import { fileURLToPath } from "node:url";
++import { join } from "node:path";
++import { cwd } from "node:process";
 +import { describe, expect, it } from "vitest";
 +
 +import { alwaysDecryptRemote } from "./alwaysDecryptRemote";
 +
-+// The bundle the build transforms: the installed livekit-client's ESM entry. Resolved from this
-+// file, not the working directory, which is not the checkout under the unit project's jsdom.
++// The bundle the build transforms: the installed livekit-client's ESM entry, in the checkout the
++// tests run from. node:process is the real one; the bare `process` global is the browser shim the
++// Vite config injects, whose cwd() is "/", and import.meta.url is not a file: URL under jsdom.
 +const bundle = readFileSync(
-+  fileURLToPath(
-+    new URL(
-+      "../../node_modules/livekit-client/dist/livekit-client.esm.mjs",
-+      import.meta.url,
-+    ),
-+  ),
++  join(cwd(), "node_modules/livekit-client/dist/livekit-client.esm.mjs"),
 +  "utf-8",
 +);
 +
