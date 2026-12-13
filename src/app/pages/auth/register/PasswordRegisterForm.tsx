@@ -308,7 +308,9 @@ export function PasswordRegisterForm({
   // of after Register.
   const [usernameStatus, setUsernameStatus] = useState<UsernameAvailability>();
   const [tokenStatus, setTokenStatus] = useState<TokenValidity>();
-  const [emailSuggestion, setEmailSuggestion] = useState<string>();
+  const [emailSuggestion, setEmailSuggestion] = useState<string | undefined>(() =>
+    defaultEmail ? suggestEmailFix(defaultEmail.trim()) : undefined,
+  );
   const usernameAbort = useRef<AbortController>(undefined);
   const tokenAbort = useRef<AbortController>(undefined);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -331,6 +333,17 @@ export function PasswordRegisterForm({
       },
       [mx],
     ),
+    { wait: LIVE_CHECK_DEBOUNCE_MS },
+  );
+  // After a pause in typing, not on blur: on blur the line appeared between the
+  // mousedown and mouseup of a click on Register, pushed the button down, and
+  // the click was lost.
+  const checkEmail = useDebounce(
+    // Reads the field, not the typed value: a pick of the suggestion meanwhile
+    // has already replaced it.
+    useCallback(() => {
+      setEmailSuggestion(suggestEmailFix(emailInputRef.current?.value.trim() ?? ''));
+    }, []),
     { wait: LIVE_CHECK_DEBOUNCE_MS },
   );
   const checkToken = useDebounce(
@@ -566,8 +579,7 @@ export function PasswordRegisterForm({
               type="email"
               autoComplete="email"
               size="500"
-              onChange={() => setEmailSuggestion(undefined)}
-              onBlur={(e) => setEmailSuggestion(suggestEmailFix(e.currentTarget.value.trim()))}
+              onChange={() => checkEmail()}
               required={requiredStageInFlows(uiaFlows, AuthType.Email)}
               outlined
             />
