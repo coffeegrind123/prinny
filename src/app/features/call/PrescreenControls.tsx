@@ -38,6 +38,8 @@ export function PrescreenControls({ canJoin }: PrescreenControlsProps) {
       alignItems="Center"
       justifyContent="SpaceBetween"
       wrap="Wrap"
+      // SequenceCard is a column by default (ours, not upstream's); this bar is a row.
+      direction="Row"
     >
       <Box shrink="No" alignItems="Inherit" justifyContent="SpaceBetween" gap="200">
         <MicrophoneButton enabled={microphone} onToggle={handleMicrophoneToggle} />
