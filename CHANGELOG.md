@@ -54,6 +54,7 @@ User-facing changes per commit. Most recent at the top.
 - `463a136` Added private read receipts per space — a space's menu has a `Read Receipts` item that sends `m.read.private` in every room of that space, subspaces included, synced across devices via `app.prinny.private_receipt_spaces`; the global `hideReadReceipts` still wins (from meow `4765ca83`)
 - `2732e9b` Fixed `Mark as Unread` sending a public read receipt while read receipts are private — the rewound receipt now goes out as `m.read.private` when `hideReadReceipts` is on or the room's space is marked private
 - `7a1f5f6` Added caption editing for images, videos, audio and files — `Edit` on your own media message edits only its caption (empty if it had none; clearing it removes the caption), keeping the file itself; `utils/mediaCaption.ts` (from meow `fede5092`)
+- `f80ce45` Fixed the first reaction on a message in an encrypted room appearing only after the next timeline update — the timeline now re-renders once a decrypted reaction or edit is aggregated (`useDecryptedRelation`; from meow `6fd40ed4`)
 
 ## 12.12.2026
 
