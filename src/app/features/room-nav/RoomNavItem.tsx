@@ -93,6 +93,7 @@ import { useRoomFavourite, useToggleRoomFavourite } from '../../hooks/useRoomFav
 import { mDirectAtom } from '../../state/mDirectList';
 import { UnencryptedIcon, useUnencryptedWarning } from '../../components/unencrypted-indicator';
 import * as css from './styles.css';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 type RoomNavItemMenuProps = {
   room: Room;
@@ -103,7 +104,7 @@ type RoomNavItemMenuProps = {
 const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
   ({ room, requestClose, notificationMode, pinnable }, ref) => {
     const mx = useMatrixClient();
-    const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+    const isPrivateReceipt = usePrivateReceipt();
     const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
     const markedUnread = unread?.marked ?? false;
     // The open room used to be excluded here: it auto-marks itself read
@@ -126,7 +127,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
     const [invitePrompt, setInvitePrompt] = useState(false);
 
     const handleMarkAsRead = () => {
-      markAsRead(mx, room.roomId, hideReadReceipts);
+      markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
       requestClose();
     };
 

@@ -21,14 +21,13 @@ import { UnreadBadge } from '../../../components/unread-badge';
 import { useDirectRooms } from '../direct/useDirectRooms';
 import { markAsRead } from '../../../utils/notifications';
 import { stopPropagation } from '../../../utils/keyboard';
-import { useSetting } from '../../../state/hooks/settings';
-import { settingsAtom } from '../../../state/settings';
 import { useSelectedRoom } from '../../../hooks/router/useSelectedRoom';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { getCanonicalAliasOrRoomId, guessDmRoomUserId } from '../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomName } from '../../../utils/room';
 import { nameInitials } from '../../../utils/common';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type DirectRoomMenuProps = {
   room: Room;
@@ -36,11 +35,11 @@ type DirectRoomMenuProps = {
 };
 const DirectRoomMenu = forwardRef<HTMLDivElement, DirectRoomMenuProps>(
   ({ room, requestClose }, ref) => {
-    const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+    const isPrivateReceipt = usePrivateReceipt();
     const mx = useMatrixClient();
 
     const handleMarkAsRead = () => {
-      markAsRead(mx, room.roomId, hideReadReceipts);
+      markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
       requestClose();
     };
 

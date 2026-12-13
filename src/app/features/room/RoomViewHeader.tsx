@@ -100,6 +100,7 @@ import {
 import { callChatAtom, callIdleAtom } from '../../state/callEmbed';
 import { useCallParticipantActivity } from '../../hooks/useCallSpeakers';
 import { CallEmbed } from '../../plugins/call/CallEmbed';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 type RoomMenuProps = {
   room: Room;
@@ -107,7 +108,7 @@ type RoomMenuProps = {
 };
 const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose }, ref) => {
   const mx = useMatrixClient();
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
   const powerLevels = usePowerLevelsContext();
   const creators = useRoomCreators(room);
@@ -128,7 +129,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
   };
 
   const handleMarkAsRead = () => {
-    markAsRead(mx, room.roomId, hideReadReceipts);
+    markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
     requestClose();
   };
 

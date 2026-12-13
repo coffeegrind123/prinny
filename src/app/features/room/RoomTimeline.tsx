@@ -158,6 +158,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { eventToTranscriptLine, TranscriptForm } from '../../utils/copyTranscript';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -721,11 +722,12 @@ export function RoomTimeline({
   const setChatEffect = useSetAtom(chatEffectAtom);
   const setThreadView = useSetAtom(threadViewAtom);
   const useAuthentication = useMediaAuthentication();
-  // Two switches now, and the distinction is the point: `hideReadReceipts` is
-  // about what this client SENDS (it makes `markAsRead` send privately), while
+  // Two switches now, and the distinction is the point: `isPrivateReceipt`
+  // (`hideReadReceipts`, or a space marked private) is about what this client
+  // SENDS (it makes `markAsRead` send privately), while
   // `hideOthersReadReceipts` is about what the timeline SHOWS. They used to be
   // one flag, so choosing not to broadcast also blinded you to everyone else.
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const [hideOthersReadReceipts] = useSetting(settingsAtom, 'hideOthersReadReceipts');
   const [messageLayout] = useSetting(settingsAtom, 'messageLayout');
   const [messageSpacing] = useSetting(settingsAtom, 'messageSpacing');
@@ -1097,7 +1099,9 @@ export function RoomTimeline({
             // and either there are no unread messages or the latest message is from the current user.
             // If either condition is met, trigger the markAsRead function to send a read receipt.
             requestAnimationFrame(() =>
-              markAsRead(mx, mEvt.getRoomId()!, hideReadReceipts, { auto: true }),
+              markAsRead(mx, mEvt.getRoomId()!, isPrivateReceipt(mEvt.getRoomId()!), {
+                auto: true,
+              }),
             );
           }
 
@@ -1177,7 +1181,9 @@ export function RoomTimeline({
           scrollToBottomRef.current.smooth = false;
           if (!isBackdrop && isUserActive()) {
             requestAnimationFrame(() =>
-              markAsRead(mx, mEvt.getRoomId()!, hideReadReceipts, { auto: true }),
+              markAsRead(mx, mEvt.getRoomId()!, isPrivateReceipt(mEvt.getRoomId()!), {
+                auto: true,
+              }),
             );
           }
           return;
@@ -1187,7 +1193,7 @@ export function RoomTimeline({
           setUnreadInfo(getRoomUnreadInfo(room));
         }
       },
-      [mx, room, unreadInfo, hideReadReceipts, isBackdrop, setChatEffect],
+      [mx, room, unreadInfo, isPrivateReceipt, isBackdrop, setChatEffect],
     ),
   );
 
@@ -1448,15 +1454,19 @@ export function RoomTimeline({
     if (isBackdrop) return;
     const readUptoEventId = readUptoEventIdRef.current;
     if (!readUptoEventId) {
-      requestAnimationFrame(() => markAsRead(mx, room.roomId, hideReadReceipts, { auto: true }));
+      requestAnimationFrame(() =>
+        markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId), { auto: true }),
+      );
       return;
     }
     const evtTimeline = getEventTimeline(room, readUptoEventId);
     const latestTimeline = evtTimeline && getFirstLinkedTimeline(evtTimeline, Direction.Forward);
     if (latestTimeline === room.getLiveTimeline()) {
-      requestAnimationFrame(() => markAsRead(mx, room.roomId, hideReadReceipts, { auto: true }));
+      requestAnimationFrame(() =>
+        markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId), { auto: true }),
+      );
     }
-  }, [mx, room, hideReadReceipts, isBackdrop]);
+  }, [mx, room, isPrivateReceipt, isBackdrop]);
 
   const debounceSetAtBottom = useDebounce(
     useCallback((entry: IntersectionObserverEntry) => {
@@ -1661,7 +1671,7 @@ export function RoomTimeline({
   };
 
   const handleMarkAsRead = () => {
-    markAsRead(mx, room.roomId, hideReadReceipts);
+    markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
   };
 
   const handleOpenReply: MouseEventHandler = useCallback(

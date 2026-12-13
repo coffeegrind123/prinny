@@ -9,7 +9,10 @@ type RoomMarksContent = {
   rooms?: Record<string, number>;
 };
 
-type MarkType = AccountDataEvent.PrinnyLeftRooms | AccountDataEvent.PrinnyAutoJoinSettled;
+type MarkType =
+  | AccountDataEvent.PrinnyLeftRooms
+  | AccountDataEvent.PrinnyAutoJoinSettled
+  | AccountDataEvent.PrinnyPrivateReceiptSpaces;
 
 const parseMarks = (content?: RoomMarksContent): Record<string, number> => {
   const rooms = content?.rooms;

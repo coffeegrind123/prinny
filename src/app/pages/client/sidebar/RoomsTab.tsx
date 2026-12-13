@@ -20,21 +20,20 @@ import { useNavToActivePathAtom } from '../../../state/hooks/navToActivePath';
 import { useHomeRooms } from '../home/useHomeRooms';
 import { markAsRead } from '../../../utils/notifications';
 import { stopPropagation } from '../../../utils/keyboard';
-import { useSetting } from '../../../state/hooks/settings';
-import { settingsAtom } from '../../../state/settings';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type RoomsMenuProps = {
   requestClose: () => void;
 };
 const RoomsMenu = forwardRef<HTMLDivElement, RoomsMenuProps>(({ requestClose }, ref) => {
   const orphanRooms = useHomeRooms();
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const unread = useRoomsUnread(orphanRooms, roomToUnreadAtom);
   const mx = useMatrixClient();
 
   const handleMarkAsRead = () => {
     if (!unread) return;
-    orphanRooms.forEach((rId) => markAsRead(mx, rId, hideReadReceipts));
+    orphanRooms.forEach((rId) => markAsRead(mx, rId, isPrivateReceipt(rId)));
     requestClose();
   };
 

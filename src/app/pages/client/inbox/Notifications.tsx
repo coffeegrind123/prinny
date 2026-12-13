@@ -114,6 +114,7 @@ import { useRoomCreatorsTag } from '../../../hooks/useRoomCreatorsTag';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { contentForDisplay, getPerMessageProfile } from '../../../utils/perMessageProfile';
 import { errorMessage } from '../../../utils/errorMessage';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type RoomNotificationsGroup = {
   roomId: string;
@@ -334,7 +335,7 @@ type RoomNotificationsGroupProps = {
   notifications: INotification[];
   mediaAutoLoad?: boolean;
   urlPreview?: boolean;
-  hideReadReceipts: boolean;
+  isPrivateReceipt: (roomId: string) => boolean;
   onOpen: (roomId: string, eventId: string) => void;
   legacyUsernameColor?: boolean;
   hour24Clock: boolean;
@@ -345,7 +346,7 @@ function RoomNotificationsGroupComp({
   notifications,
   mediaAutoLoad: mediaAutoLoadSetting,
   urlPreview,
-  hideReadReceipts,
+  isPrivateReceipt,
   onOpen,
   legacyUsernameColor,
   hour24Clock,
@@ -570,7 +571,7 @@ function RoomNotificationsGroupComp({
     onOpen(room.roomId, eventId);
   };
   const handleMarkAsRead = () => {
-    markAsRead(mx, room.roomId, hideReadReceipts);
+    markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
   };
 
   return (
@@ -749,7 +750,7 @@ type NotificationsProps = {
 };
 export function Notifications({ title = 'Notification Messages', before }: NotificationsProps) {
   const mx = useMatrixClient();
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
@@ -918,7 +919,7 @@ export function Notifications({ title = 'Notification Messages', before }: Notif
                           urlPreview={
                             groupRoom.hasEncryptionStateEvent() ? encUrlPreview : urlPreview
                           }
-                          hideReadReceipts={hideReadReceipts}
+                          isPrivateReceipt={isPrivateReceipt}
                           onOpen={navigateRoom}
                           legacyUsernameColor={
                             legacyUsernameColor || mDirects.has(groupRoom.roomId)

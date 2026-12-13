@@ -22,22 +22,21 @@ import { useHomeRooms } from '../home/useHomeRooms';
 import { useDirectRooms } from '../direct/useDirectRooms';
 import { markAsRead } from '../../../utils/notifications';
 import { stopPropagation } from '../../../utils/keyboard';
-import { useSetting } from '../../../state/hooks/settings';
-import { settingsAtom } from '../../../state/settings';
 import { useShellLayout } from '../../../hooks/useShellLayout';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type HomeMenuProps = {
   rooms: string[];
   requestClose: () => void;
 };
 const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(({ rooms, requestClose }, ref) => {
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const unread = useRoomsUnread(rooms, roomToUnreadAtom);
   const mx = useMatrixClient();
 
   const handleMarkAsRead = () => {
     if (!unread) return;
-    rooms.forEach((rId) => markAsRead(mx, rId, hideReadReceipts));
+    rooms.forEach((rId) => markAsRead(mx, rId, isPrivateReceipt(rId)));
     requestClose();
   };
 

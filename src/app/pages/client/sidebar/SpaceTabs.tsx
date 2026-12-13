@@ -101,6 +101,8 @@ import { InviteUserPrompt } from '../../../components/invite-user-prompt';
 import { useRoomsNotificationPreferencesContext } from '../../../hooks/useRoomsNotificationPreferences';
 import { SpaceNotificationModeSwitcher } from '../../../components/SpaceNotificationSwitcher';
 import { stripOptionalText } from '../../../utils/unsafeText';
+import { SpaceReceiptsMenuItem } from '../../../components/SpaceReceiptsMenuItem';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type SpaceMenuProps = {
   room: Room;
@@ -110,7 +112,7 @@ type SpaceMenuProps = {
 const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
   ({ room, requestClose, onUnpin }, ref) => {
     const mx = useMatrixClient();
-    const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+    const isPrivateReceipt = usePrivateReceipt();
     const roomToParents = useAtomValue(roomToParentsAtom);
     const powerLevels = usePowerLevels(room);
     const creators = useRoomCreators(room);
@@ -130,7 +132,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
     const unread = useRoomsUnread(allChild, roomToUnreadAtom);
 
     const handleMarkAsRead = () => {
-      allChild.forEach((childRoomId) => markAsRead(mx, childRoomId, hideReadReceipts));
+      allChild.forEach((childRoomId) => markAsRead(mx, childRoomId, isPrivateReceipt(childRoomId)));
       requestClose();
     };
 
@@ -199,6 +201,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
               </MenuItem>
             )}
           </SpaceNotificationModeSwitcher>
+          <SpaceReceiptsMenuItem space={room} />
           {onUnpin && (
             <MenuItem
               size="300"

@@ -25,6 +25,7 @@ import { EventReaders } from '../../components/event-readers';
 import { stopPropagation } from '../../utils/keyboard';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 export function RoomViewFollowingPlaceholder() {
   return <div className={css.RoomViewFollowingPlaceholder} />;
@@ -37,7 +38,7 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
   ({ className, room, ...props }, ref) => {
     const mx = useMatrixClient();
     const [readReceiptStyle] = useSetting(settingsAtom, 'readReceiptStyle');
-    const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+    const isPrivateReceipt = usePrivateReceipt();
     const [open, setOpen] = useState(false);
     const latestEvent = useRoomLatestRenderedEvent(room);
     const latestEventReaders = useRoomEventReaders(room, latestEvent?.getId());
@@ -49,7 +50,8 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
       );
     // Name yourself only when your receipt is public; a private one is seen by
     // no one else, so "you" would claim something the others can't see.
-    const selfFollowing = !hideReadReceipts && latestEventReaders.includes(mx.getUserId() ?? '');
+    const selfFollowing =
+      !isPrivateReceipt(room.roomId) && latestEventReaders.includes(mx.getUserId() ?? '');
     const parts = names.slice(0, 3);
     if (names.length > 3) parts.push(`${names.length - 3} others`);
     if (names.length > 0 && selfFollowing) parts.push('you');

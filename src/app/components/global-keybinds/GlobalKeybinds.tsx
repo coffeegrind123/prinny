@@ -9,7 +9,7 @@ import { useSelectedSpace } from '../../hooks/router/useSelectedSpace';
 import { useDirectSelected } from '../../hooks/router/useDirectSelected';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { settingsAtom } from '../../state/settings';
-import { useSetSetting, useSetting } from '../../state/hooks/settings';
+import { useSetSetting } from '../../state/hooks/settings';
 import { keyboardShortcutsAtom } from '../../state/keybinds';
 import { searchModalAtom } from '../../state/searchModal';
 import { allRoomsAtom } from '../../state/room-list/roomList';
@@ -20,6 +20,7 @@ import { useSpaces } from '../../state/hooks/roomList';
 import { useNavRoomOrder } from '../../state/hooks/navRoomOrder';
 import { markAsRead } from '../../utils/notifications';
 import { isSpace } from '../../utils/room';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 // True when an editable element is focused (text input, textarea, or any
 // contenteditable). Used to suppress global keybinds that would otherwise
@@ -54,7 +55,7 @@ export function GlobalKeybinds() {
   const setKeyboardShortcutsOpen = useSetAtom(keyboardShortcutsAtom);
   const setSearchOpen = useSetAtom(searchModalAtom);
   const setSettings = useSetSetting(settingsAtom, 'isPeopleDrawer');
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const allRooms = useAtomValue(allRoomsAtom);
   const roomToUnread = useAtomValue(roomToUnreadAtom);
   const roomToParents = useAtomValue(roomToParentsAtom);
@@ -209,7 +210,7 @@ export function GlobalKeybinds() {
   useKeybind('mark-channel-read', () => {
     if (isEditableElementFocused()) return;
     if (selectedRoomId) {
-      markAsRead(mx, selectedRoomId, hideReadReceipts);
+      markAsRead(mx, selectedRoomId, isPrivateReceipt(selectedRoomId));
     }
   });
   useKeybind('mark-server-read', () => {
@@ -221,7 +222,7 @@ export function GlobalKeybinds() {
         if (!room || isSpace(room)) return;
         const parents = roomToParents.get(rid);
         if (!parents?.has(selectedSpaceId)) return;
-        markAsRead(mx, rid, hideReadReceipts);
+        markAsRead(mx, rid, isPrivateReceipt(rid));
       });
     } else {
       // Top-level Home: clear every non-space room + DMs.
@@ -229,7 +230,7 @@ export function GlobalKeybinds() {
         const room = mx.getRoom(rid);
         if (!room || isSpace(room)) return;
         if (mDirects.has(rid) || !roomToParents.has(rid)) {
-          markAsRead(mx, rid, hideReadReceipts);
+          markAsRead(mx, rid, isPrivateReceipt(rid));
         }
       });
     }

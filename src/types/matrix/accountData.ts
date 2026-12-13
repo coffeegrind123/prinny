@@ -22,6 +22,8 @@ export enum AccountDataEvent {
   PrinnyAutoJoin = 'app.prinny.auto_join',
   /** The user's own status message (and chosen presence), kept across presence changes. */
   PrinnyPresence = 'app.prinny.presence',
+  /** Spaces whose rooms (subspaces included) get private read receipts; a set like left_rooms. */
+  PrinnyPrivateReceiptSpaces = 'app.prinny.private_receipt_spaces',
 
   /**
    * MSC4356, stable since Matrix 1.18. Content is

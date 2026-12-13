@@ -33,6 +33,7 @@ import { ResizeHandle } from '../../components/resize-handle';
 import { useResizablePane } from '../../hooks/useResizablePane';
 import { DmCallSplit } from './DmCallSplit';
 import { BackDismiss } from '../../hooks/useBackDismiss';
+import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 export function Room() {
   const { eventId } = useParams();
@@ -44,7 +45,7 @@ export function Room() {
   const callEmbed = useCallEmbed();
 
   const [isDrawer] = useSetting(settingsAtom, 'isPeopleDrawer');
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const [dmCallSplit] = useSetting(settingsAtom, 'dmCallSplit');
   const direct = useIsDirectRoom();
   const [searchOpen, setSearchOpen] = useAtom(roomSearchOpenAtom);
@@ -98,10 +99,10 @@ export function Room() {
       (evt) => {
         if (isBackdrop) return;
         if (isKeyHotkey('escape', evt)) {
-          markAsRead(mx, room.roomId, hideReadReceipts);
+          markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
         }
       },
-      [mx, room.roomId, hideReadReceipts, isBackdrop],
+      [mx, room.roomId, isPrivateReceipt, isBackdrop],
     ),
   );
 

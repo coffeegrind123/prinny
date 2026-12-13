@@ -19,6 +19,7 @@ declare module 'matrix-js-sdk' {
     'app.prinny.auto_join_settled': unknown;
     'app.prinny.auto_join': unknown;
     'app.prinny.presence': unknown;
+    'app.prinny.private_receipt_spaces': unknown;
   }
 
   interface StateEvents {

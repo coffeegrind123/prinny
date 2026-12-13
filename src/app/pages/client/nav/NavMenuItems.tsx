@@ -5,6 +5,7 @@ import { settingsAtom, Settings } from '../../../state/settings';
 import { useRoomsUnread } from '../../../state/hooks/unread';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { markAsRead } from '../../../utils/notifications';
+import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
 
 type UnreadOnlyMenuItemProps = {
   /** Which of the two unread filters this item drives. */
@@ -42,12 +43,12 @@ type MarkAsReadMenuItemProps = {
 /** Marks every room the surrounding nav lists as read. */
 export function MarkAsReadMenuItem({ rooms, requestClose }: MarkAsReadMenuItemProps) {
   const mx = useMatrixClient();
-  const [hideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
+  const isPrivateReceipt = usePrivateReceipt();
   const unread = useRoomsUnread(rooms, roomToUnreadAtom);
 
   const handleMarkAsRead = () => {
     if (!unread) return;
-    rooms.forEach((rId) => markAsRead(mx, rId, hideReadReceipts));
+    rooms.forEach((rId) => markAsRead(mx, rId, isPrivateReceipt(rId)));
     requestClose();
   };
 
