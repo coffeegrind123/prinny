@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import { MouseEventHandler, forwardRef, useEffect, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { FocusTrap } from 'focus-trap-react';
@@ -90,6 +91,8 @@ import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { InviteUserPrompt } from '../../components/invite-user-prompt';
 import { ContainerColor } from '../../styles/ContainerColor.css';
+import { darkTheme } from '../../../colors.css';
+import { onDarkFontWeight } from '../../../config.css';
 import { RoomSettingsPage } from '../../state/roomSettings';
 import { useCallEmbed, useCallStart, useCallStartPreferences } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
@@ -690,7 +693,12 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   return (
     <PageHeader
-      className={ContainerColor({ variant: 'Surface' })}
+      // The redesigned call header is black in every theme, so it takes the dark
+      // theme's colours: under a light theme its title and icons were black on black.
+      className={classNames(
+        ContainerColor({ variant: 'Surface' }),
+        redesignedCall && [darkTheme, onDarkFontWeight],
+      )}
       style={
         redesignedCall
           ? {
