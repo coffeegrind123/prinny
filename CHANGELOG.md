@@ -49,6 +49,7 @@ User-facing changes per commit. Most recent at the top.
 - `12d7341` Added **highlighting of messages that mention you** — a message that pings you (your name, an @mention, @room or one of your keywords) is now tinted in the timeline like replies to you are, in encrypted rooms too. From the meow fork.
 - `2def557` Fixed **a call server being able to fake someone's video or audio** — in an encrypted call, the media server could tell your app that one person's stream was unencrypted, which switched off decryption for them and let it play anything under their name. Prinny now always decrypts everyone else's media, so such frames are dropped. From the meow fork.
 - `28010fc` Fixed **emoji drawn as boxes on macOS and Linux** — with Twitter emoji turned on, the desktop apps there showed emoji as overlapping squares. They now use the system emoji on those platforms. From the meow fork.
+- `bbd93c3` Added **an option to keep coloured text readable** — Settings → General → Messages → `Readable Text Colours` adjusts coloured text in other people's messages so it stays readable on your theme, as role colours already are. Off by default. From the meow fork.
 
 ## 12.12.2026
 
