@@ -21,7 +21,7 @@ import { ContainerColor } from '../../styles/ContainerColor.css';
 import { TopBarProfile } from './TopBarProfile';
 import { useThreadActivity, useThreadActivityMenu } from '../../features/thread-activity';
 
-function ThreadsButton() {
+function ThreadActivityButton() {
   const { unread } = useThreadActivity();
   const { open, isOpen, menu } = useThreadActivityMenu();
 
@@ -167,7 +167,7 @@ export function TopBar({ profile }: TopBarProps) {
       <Box alignItems="Center" grow="Yes" gap="200">
         {profile && <TopBarProfile />}
         <Box alignItems="Center" justifyContent="End" grow="Yes" gap="200">
-          <ThreadsButton />
+          <ThreadActivityButton />
           <InboxButton />
         </Box>
       </Box>

@@ -457,7 +457,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
  * Opens the room's thread list, or closes the thread panel if it is open.
  * The badge counts unread thread messages, highlighted when one mentions you.
  */
-function ThreadsButton({ room }: { room: Room }) {
+function RoomThreadsButton({ room }: { room: Room }) {
   const [threadView, setThreadView] = useAtom(threadViewAtom);
   const open = threadView?.roomId === room.roomId;
   const unreads = useRoomThreadUnreads(room.roomId);
@@ -945,7 +945,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
           {!redesignedCall && (
             <>
               {/* Phones reach it from More Options, like the gallery. */}
-              {!callView && screenSize !== ScreenSize.Mobile && <ThreadsButton room={room} />}
+              {!callView && screenSize !== ScreenSize.Mobile && <RoomThreadsButton room={room} />}
               <TooltipProvider
                 position="Bottom"
                 offset={4}

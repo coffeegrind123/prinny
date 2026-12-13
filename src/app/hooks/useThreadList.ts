@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Direction, EventTimelineSetHandlerMap, MatrixEvent, Room, RoomEvent } from 'matrix-js-sdk';
 import {
-  Direction,
-  EventTimelineSetHandlerMap,
-  MatrixEvent,
-  Room,
-  RoomEvent,
-} from 'matrix-js-sdk';
-import { FeatureSupport, THREAD_RELATION_TYPE, Thread, ThreadFilterType } from 'matrix-js-sdk/lib/models/thread';
+  FeatureSupport,
+  THREAD_RELATION_TYPE,
+  Thread,
+  ThreadFilterType,
+} from 'matrix-js-sdk/lib/models/thread';
 import { useMatrixClient } from './useMatrixClient';
 import {
   ThreadBundle,

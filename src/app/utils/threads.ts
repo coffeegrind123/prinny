@@ -147,7 +147,9 @@ export const unreadAfterThreadedReceipts = (
 ): ThreadUnread => {
   const read = new Set(readThreadIds);
   const remaining = sumThreadUnreads(
-    Array.from(threads).filter(([threadId]) => !read.has(threadId)).map(([, count]) => count),
+    Array.from(threads)
+      .filter(([threadId]) => !read.has(threadId))
+      .map(([, count]) => count),
   );
   if (read.has(MAIN_THREAD_ID)) return remaining;
   return { total: remaining.total + main.total, highlight: remaining.highlight + main.highlight };

@@ -237,10 +237,7 @@ export function ThreadListPanel({ room, onOpen, onClose }: ThreadListPanelProps)
             )}
 
             {error && (
-              <Text
-                size="T200"
-                style={{ padding: config.space.S400, color: color.Critical.Main }}
-              >
+              <Text size="T200" style={{ padding: config.space.S400, color: color.Critical.Main }}>
                 Threads could not be loaded.
               </Text>
             )}

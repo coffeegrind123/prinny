@@ -135,7 +135,9 @@ describe('threadRootPreview', () => {
   });
 
   it('bounds long bodies', () => {
-    const preview = threadRootPreview(root({ content: { msgtype: 'm.text', body: 'x'.repeat(500) } }));
+    const preview = threadRootPreview(
+      root({ content: { msgtype: 'm.text', body: 'x'.repeat(500) } }),
+    );
     expect(preview.length).toBe(201);
   });
 });
@@ -148,7 +150,10 @@ describe('unreadAfterThreadedReceipts', () => {
   const main = { total: 4, highlight: 0 };
 
   it('keeps every thread after a main-timeline receipt', () => {
-    expect(unreadAfterThreadedReceipts(main, threads, ['main'])).toEqual({ total: 3, highlight: 1 });
+    expect(unreadAfterThreadedReceipts(main, threads, ['main'])).toEqual({
+      total: 3,
+      highlight: 1,
+    });
   });
 
   it('keeps the main timeline and the other threads after a thread receipt', () => {

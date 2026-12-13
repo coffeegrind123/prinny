@@ -58,27 +58,24 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
   const [startingLive, setStartingLive] = useState(false);
 
   const [locateState, locate] = useAsyncCallback<Position, Error, []>(
-    useCallback(
-      async () => {
-        if (!navigator.geolocation) {
-          throw new Error('This device cannot report a location.');
-        }
-        await armLocationIntent();
-        return new Promise<Position>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-              setPosition(next);
-              setIsSelf(true);
-              resolve(next);
-            },
-            (err) => reject(err),
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-          );
-        });
-      },
-      [],
-    ),
+    useCallback(async () => {
+      if (!navigator.geolocation) {
+        throw new Error('This device cannot report a location.');
+      }
+      await armLocationIntent();
+      return new Promise<Position>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+            setPosition(next);
+            setIsSelf(true);
+            resolve(next);
+          },
+          (err) => reject(err),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+        );
+      });
+    }, []),
   );
 
   const [sendState, send] = useAsyncCallback<void, Error, [Position, boolean]>(

@@ -95,7 +95,9 @@ export function ThreadActivityMenu({ requestClose }: { requestClose: () => void 
   };
 
   return (
-    <Menu style={{ width: toRem(280), maxHeight: toRem(420), display: 'flex', flexDirection: 'column' }}>
+    <Menu
+      style={{ width: toRem(280), maxHeight: toRem(420), display: 'flex', flexDirection: 'column' }}
+    >
       <Header size="400" style={{ padding: `0 ${config.space.S300}` }}>
         <Box grow="Yes" alignItems="Center" gap="200">
           <Icon size="100" src={Icons.Thread} />

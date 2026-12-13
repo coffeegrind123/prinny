@@ -122,7 +122,12 @@ export function Room() {
       onBack={roomThreadView.fromList ? backToThreadList : undefined}
     />
   ) : (
-    <ThreadListPanel key={room.roomId} room={room} onOpen={openThreadFromList} onClose={closeThread} />
+    <ThreadListPanel
+      key={room.roomId}
+      room={room}
+      onOpen={openThreadFromList}
+      onClose={closeThread}
+    />
   );
   useEffect(() => {
     if (threadView && threadView.roomId !== room.roomId) setThreadView(undefined);

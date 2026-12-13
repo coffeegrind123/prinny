@@ -1,7 +1,14 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { useCallback, useEffect, useMemo } from 'react';
-import { ClientEvent, MatrixClient, NotificationCountType, Room, RoomEvent, SyncState } from 'matrix-js-sdk';
+import {
+  ClientEvent,
+  MatrixClient,
+  NotificationCountType,
+  Room,
+  RoomEvent,
+  SyncState,
+} from 'matrix-js-sdk';
 import { ThreadUnread } from '../utils/threads';
 import { useSyncState } from '../hooks/useSyncState';
 
