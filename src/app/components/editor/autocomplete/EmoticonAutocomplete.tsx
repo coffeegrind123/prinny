@@ -1,13 +1,14 @@
-import { KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Editor } from 'slate';
-import { Box, MenuItem, Text, toRem } from 'folds';
+import { Box, Text, toRem } from 'folds';
 import { Room } from 'matrix-js-sdk';
 
 import { AutocompleteQuery } from './autocompleteQuery';
 import { AutocompleteMenu } from './AutocompleteMenu';
+import { AutocompleteItem } from './AutocompleteItem';
+import { useAutocompleteNavigation } from './useAutocompleteNavigation';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../../hooks/useAsyncSearch';
-import { clickFocusedAutocompleteItem, onTabPress } from '../../../utils/keyboard';
 import { createEmoticonElement, moveCursor, replaceWithElement, safeFocusEditor } from '../utils';
 import { useRecentEmoji } from '../../../hooks/useRecentEmoji';
 import { useRelevantImagePacks } from '../../../hooks/useImagePacks';
@@ -77,38 +78,19 @@ export function EmoticonAutocomplete({
     requestClose();
   };
 
-  const commitSelected = () => {
-    // Prefer the arrowed-to item; otherwise commit the first result.
-    if (clickFocusedAutocompleteItem()) return;
-    if (autoCompleteEmoticon.length === 0) return;
-    const emoticon = autoCompleteEmoticon[0];
+  const accept = (index: number) => {
+    const emoticon = autoCompleteEmoticon[index];
+    if (!emoticon) {
+      return;
+    }
     const key = 'url' in emoticon ? emoticon.url : getEmojiUnicodeForTone(emoticon, skinTone);
     handleAutocomplete(key, emoticon.shortcode, 'url' in emoticon ? emoticon.body : undefined);
   };
 
-  // Capture phase — fires before the editor's keydown so we can stopPropagation
-  // and prevent the editor from ever seeing Enter/Tab when autocomplete is open.
-  useEffect(() => {
-    const handleTab = (evt: KeyboardEvent) => {
-      onTabPress(evt, () => {
-        if (autoCompleteEmoticon.length === 0) return;
-        commitSelected();
-      });
-    };
-    window.addEventListener('keydown', handleTab, true);
-    return () => window.removeEventListener('keydown', handleTab, true);
-  });
-
-  useEffect(() => {
-    const handleEnter = (evt: KeyboardEvent) => {
-      if (evt.key === 'Enter' && !evt.metaKey && !evt.ctrlKey && autoCompleteEmoticon.length > 0) {
-        evt.preventDefault();
-        evt.stopPropagation();
-        commitSelected();
-      }
-    };
-    window.addEventListener('keydown', handleEnter, true);
-    return () => window.removeEventListener('keydown', handleEnter, true);
+  const activeIndex = useAutocompleteNavigation({
+    count: autoCompleteEmoticon.length,
+    resetKey: query.text,
+    accept,
   });
 
   return autoCompleteEmoticon.length === 0 ? null : (
@@ -120,16 +102,10 @@ export function EmoticonAutocomplete({
         const customEmojiUrl = mxcUrlToHttp(mx, key, useAuthentication);
 
         return (
-          <MenuItem
+          <AutocompleteItem
             key={emoticon.shortcode + key}
-            as="button"
-            radii="300"
-            data-autocomplete-index={index}
-            aria-pressed={index === 0}
-            onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-              onTabPress(evt, () => handleAutocomplete(key, emoticon.shortcode, alt))
-            }
-            onClick={() => handleAutocomplete(key, emoticon.shortcode, alt)}
+            active={index === activeIndex}
+            onSelect={() => handleAutocomplete(key, emoticon.shortcode, alt)}
             before={
               isCustomEmoji && customEmojiUrl ? (
                 <Box
@@ -154,7 +130,7 @@ export function EmoticonAutocomplete({
             <Text style={{ flexGrow: 1 }} size="B400" truncate>
               :{emoticon.shortcode}:
             </Text>
-          </MenuItem>
+          </AutocompleteItem>
         );
       })}
     </AutocompleteMenu>

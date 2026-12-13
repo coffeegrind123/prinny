@@ -1,7 +1,7 @@
-import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Editor } from 'slate';
-import { Avatar, Icon, Icons, MenuItem, Text } from 'folds';
-import { JoinRule, MatrixClient } from 'matrix-js-sdk';
+import { Avatar, Icon, Icons, Text } from 'folds';
+import { JoinRule, MatrixClient, Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 
 import { createMentionElement, moveCursor, replaceWithElement, safeFocusEditor } from '../utils';
@@ -9,9 +9,10 @@ import { getDirectRoomAvatarUrl, getRoomName } from '../../../utils/room';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AutocompleteQuery } from './autocompleteQuery';
 import { AutocompleteMenu } from './AutocompleteMenu';
+import { AutocompleteItem } from './AutocompleteItem';
+import { useAutocompleteNavigation } from './useAutocompleteNavigation';
 import { getMxIdServer, isRoomAlias } from '../../../utils/matrix';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../../hooks/useAsyncSearch';
-import { clickFocusedAutocompleteItem, onTabPress } from '../../../utils/keyboard';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
@@ -26,23 +27,18 @@ const roomAliasFromQueryText = (mx: MatrixClient, text: string) =>
     : `#${text}${text.endsWith(':') ? '' : ':'}${getMxIdServer(mx.getUserId() ?? '')}`;
 
 function UnknownRoomMentionItem({
-  query,
-  handleAutocomplete,
+  roomAlias,
+  active,
+  onSelect,
 }: {
-  query: AutocompleteQuery<string>;
-  handleAutocomplete: MentionAutoCompleteHandler;
+  roomAlias: string;
+  active: boolean;
+  onSelect: () => void;
 }) {
-  const mx = useMatrixClient();
-  const roomAlias: string = roomAliasFromQueryText(mx, query.text);
-
-  const handleSelect = () => handleAutocomplete(roomAlias, roomAlias);
-
   return (
-    <MenuItem
-      as="button"
-      radii="300"
-      onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) => onTabPress(evt, handleSelect)}
-      onClick={handleSelect}
+    <AutocompleteItem
+      active={active}
+      onSelect={onSelect}
       before={
         <Avatar size="200">
           <Icon src={Icons.Hash} size="100" />
@@ -52,7 +48,7 @@ function UnknownRoomMentionItem({
       <Text style={{ flexGrow: 1 }} size="B400">
         {roomAlias}
       </Text>
-    </MenuItem>
+    </AutocompleteItem>
   );
 }
 
@@ -101,7 +97,10 @@ export function RoomMentionAutocomplete({
     SEARCH_OPTIONS,
   );
 
-  const autoCompleteRoomIds = result ? result.items.slice(0, 20) : allRooms.slice(0, 20);
+  const autoCompleteRooms = (result ? result.items : allRooms)
+    .slice(0, 20)
+    .map((rId) => mx.getRoom(rId))
+    .filter((r): r is Room => !!r);
 
   useEffect(() => {
     if (query.text) search(query.text);
@@ -124,64 +123,45 @@ export function RoomMentionAutocomplete({
     requestClose();
   };
 
-  const handleAutocompleteFirst = () => {
-    if (autoCompleteRoomIds.length === 0) {
-      const alias = roomAliasFromQueryText(mx, query.text);
-      handleAutocomplete(alias, alias);
+  const unknownAlias = roomAliasFromQueryText(mx, query.text);
+  const selectRoom = (room: Room) =>
+    handleAutocomplete(room.getCanonicalAlias() ?? room.roomId, getRoomName(room));
+
+  // With no matching room, the one suggestion is the alias typed so far.
+  const accept = (index: number) => {
+    if (autoCompleteRooms.length === 0) {
+      handleAutocomplete(unknownAlias, unknownAlias);
       return;
     }
-    const rId = autoCompleteRoomIds[0];
-    const r = mx.getRoom(rId);
-    const name = r?.name ?? rId;
-    handleAutocomplete(r?.getCanonicalAlias() ?? rId, name);
+    const room = autoCompleteRooms[index];
+    if (room) {
+      selectRoom(room);
+    }
   };
 
-  useEffect(() => {
-    const handleTab = (evt: KeyboardEvent) => {
-      onTabPress(evt, () => {
-        if (!clickFocusedAutocompleteItem()) handleAutocompleteFirst();
-      });
-    };
-    window.addEventListener('keydown', handleTab, true);
-    return () => window.removeEventListener('keydown', handleTab, true);
-  });
-
-  useEffect(() => {
-    const handleEnter = (evt: KeyboardEvent) => {
-      if (evt.key === 'Enter' && !evt.metaKey && !evt.ctrlKey) {
-        evt.preventDefault();
-        evt.stopPropagation();
-        if (!clickFocusedAutocompleteItem()) handleAutocompleteFirst();
-      }
-    };
-    window.addEventListener('keydown', handleEnter, true);
-    return () => window.removeEventListener('keydown', handleEnter, true);
+  const activeIndex = useAutocompleteNavigation({
+    count: Math.max(autoCompleteRooms.length, 1),
+    resetKey: query.text,
+    accept,
   });
 
   return (
     <AutocompleteMenu headerContent={<Text size="L400">Rooms</Text>} requestClose={requestClose}>
-      {autoCompleteRoomIds.length === 0 ? (
-        <UnknownRoomMentionItem query={query} handleAutocomplete={handleAutocomplete} />
+      {autoCompleteRooms.length === 0 ? (
+        <UnknownRoomMentionItem
+          roomAlias={unknownAlias}
+          active
+          onSelect={() => handleAutocomplete(unknownAlias, unknownAlias)}
+        />
       ) : (
-        autoCompleteRoomIds.map((rId, index) => {
-          const room = mx.getRoom(rId);
-          if (!room) return null;
+        autoCompleteRooms.map((room, index) => {
           const dm = mDirects.has(room.roomId);
 
-          const handleSelect = () =>
-            handleAutocomplete(room.getCanonicalAlias() ?? rId, getRoomName(room));
-
           return (
-            <MenuItem
-              key={rId}
-              as="button"
-              radii="300"
-              data-autocomplete-index={index}
-              aria-pressed={index === 0}
-              onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-                onTabPress(evt, handleSelect)
-              }
-              onClick={handleSelect}
+            <AutocompleteItem
+              key={room.roomId}
+              active={index === activeIndex}
+              onSelect={() => selectRoom(room)}
               after={
                 <Text size="T200" priority="300" truncate>
                   {room.getCanonicalAlias() ?? ''}
@@ -212,7 +192,7 @@ export function RoomMentionAutocomplete({
               <Text style={{ flexGrow: 1 }} size="B400" truncate>
                 {getRoomName(room)}
               </Text>
-            </MenuItem>
+            </AutocompleteItem>
           );
         })
       )}

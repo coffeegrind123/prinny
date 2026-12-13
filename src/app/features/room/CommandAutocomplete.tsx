@@ -1,20 +1,20 @@
-import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Editor } from 'slate';
-import { Badge, Box, config, MenuItem, Text } from 'folds';
+import { Badge, Box, config, Text } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { Command, useCommands } from '../../hooks/useCommands';
 import { useBotCommands, type BotCommandEntry } from '../../hooks/useBotCommands';
 import {
+  AutocompleteItem,
   AutocompleteMenu,
   AutocompleteQuery,
   createCommandElement,
   moveCursor,
   replaceWithElement,
+  useAutocompleteNavigation,
 } from '../../components/editor';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../hooks/useAsyncSearch';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { useKeyDown } from '../../hooks/useKeyDown';
-import { clickFocusedAutocompleteItem, onTabPress } from '../../utils/keyboard';
 import { useMapStyleUrl } from '../../hooks/useMapStyleUrl';
 
 type CommandAutoCompleteHandler = (commandName: string) => void;
@@ -113,21 +113,15 @@ export function CommandAutocomplete({
     requestClose();
   };
 
-  useKeyDown(window, (evt: KeyboardEvent) => {
-    onTabPress(evt, () => {
-      if (autoCompleteItems.length === 0) {
-        return;
+  const activeIndex = useAutocompleteNavigation({
+    count: autoCompleteItems.length,
+    resetKey: query.text,
+    accept: (index) => {
+      const suggestion = autoCompleteItems[index];
+      if (suggestion) {
+        handleAutocomplete(suggestion.insertName);
       }
-      if (!clickFocusedAutocompleteItem()) handleAutocomplete(autoCompleteItems[0].insertName);
-    });
-  });
-
-  useKeyDown(window, (evt: KeyboardEvent) => {
-    if (evt.key === 'Enter' && autoCompleteItems.length > 0) {
-      evt.preventDefault();
-      evt.stopPropagation();
-      if (!clickFocusedAutocompleteItem()) handleAutocomplete(autoCompleteItems[0].insertName);
-    }
+    },
   });
 
   return autoCompleteItems.length === 0 ? null : (
@@ -140,16 +134,11 @@ export function CommandAutocomplete({
       requestClose={requestClose}
     >
       {autoCompleteItems.map((suggestion, index) => (
-        <MenuItem
+        <AutocompleteItem
           key={`${suggestion.botName ?? ''}/${suggestion.insertName}`}
-          as="button"
-          radii="300"
-          data-autocomplete-index={index}
+          active={index === activeIndex}
           style={{ height: 'unset' }}
-          onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-            onTabPress(evt, () => handleAutocomplete(suggestion.insertName))
-          }
-          onClick={() => handleAutocomplete(suggestion.insertName)}
+          onSelect={() => handleAutocomplete(suggestion.insertName)}
         >
           <Box
             style={{ padding: `${config.space.S300} 0` }}
@@ -174,7 +163,7 @@ export function CommandAutocomplete({
               {suggestion.description}
             </Text>
           </Box>
-        </MenuItem>
+        </AutocompleteItem>
       ))}
     </AutocompleteMenu>
   );

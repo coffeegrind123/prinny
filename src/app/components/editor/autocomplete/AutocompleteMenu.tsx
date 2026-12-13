@@ -1,51 +1,44 @@
-import { ReactNode } from 'react';
-import { FocusTrap } from 'focus-trap-react';
-import { isKeyHotkey } from '../../../utils/is-hotkey';
+import { ReactNode, useEffect, useRef } from 'react';
 import { Header, Menu, Scroll, config } from 'folds';
 
 import * as css from './AutocompleteMenu.css';
-import { preventScrollWithArrowKey, stopPropagation } from '../../../utils/keyboard';
-import { useAlive } from '../../../hooks/useAlive';
 
 type AutocompleteMenuProps = {
   requestClose: () => void;
   headerContent: ReactNode;
   children: ReactNode;
 };
-export function AutocompleteMenu({ headerContent, requestClose, children }: AutocompleteMenuProps) {
-  const alive = useAlive();
 
-  const handleDeactivate = () => {
-    if (alive()) {
-      // The component is unmounted so we will not call for `requestClose`
+/**
+ * The suggestion list under the editor. Focus never enters it: the active suggestion is moved
+ * and accepted from the editor (`useAutocompleteNavigation`), so typing keeps refining the query.
+ */
+export function AutocompleteMenu({ headerContent, requestClose, children }: AutocompleteMenuProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // A press anywhere outside the menu closes it.
+  useEffect(() => {
+    const handlePointerDown = (evt: PointerEvent) => {
+      if (evt.target instanceof Node && containerRef.current?.contains(evt.target)) {
+        return;
+      }
       requestClose();
-    }
-  };
+    };
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => document.removeEventListener('pointerdown', handlePointerDown, true);
+  }, [requestClose]);
 
   return (
     <div className={css.AutocompleteMenuBase}>
-      <div className={css.AutocompleteMenuContainer}>
-        <FocusTrap
-          focusTrapOptions={{
-            initialFocus: false,
-            onPostDeactivate: handleDeactivate,
-            returnFocusOnDeactivate: false,
-            clickOutsideDeactivates: true,
-            allowOutsideClick: true,
-            isKeyForward: (evt: KeyboardEvent) => isKeyHotkey('arrowdown', evt),
-            isKeyBackward: (evt: KeyboardEvent) => isKeyHotkey('arrowup', evt),
-            escapeDeactivates: stopPropagation,
-          }}
-        >
-          <Menu className={css.AutocompleteMenu}>
-            <Header className={css.AutocompleteMenuHeader} size="400">
-              {headerContent}
-            </Header>
-            <Scroll style={{ flexGrow: 1 }} onKeyDown={preventScrollWithArrowKey}>
-              <div style={{ padding: config.space.S200 }}>{children}</div>
-            </Scroll>
-          </Menu>
-        </FocusTrap>
+      <div className={css.AutocompleteMenuContainer} ref={containerRef}>
+        <Menu className={css.AutocompleteMenu}>
+          <Header className={css.AutocompleteMenuHeader} size="400">
+            {headerContent}
+          </Header>
+          <Scroll style={{ flexGrow: 1 }}>
+            <div style={{ padding: config.space.S200 }}>{children}</div>
+          </Scroll>
+        </Menu>
       </div>
     </div>
   );

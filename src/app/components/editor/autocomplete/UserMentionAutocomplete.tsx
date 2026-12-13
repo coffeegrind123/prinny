@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Editor } from 'slate';
-import { Avatar, Icon, Icons, MenuItem, Text } from 'folds';
+import { Avatar, Icon, Icons, Text } from 'folds';
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 
 import { AutocompleteQuery } from './autocompleteQuery';
 import { AutocompleteMenu } from './AutocompleteMenu';
+import { AutocompleteItem } from './AutocompleteItem';
+import { useAutocompleteNavigation } from './useAutocompleteNavigation';
 import { RosterLoad, useRoomMembers } from '../../../hooks/useRoomMembers';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import {
@@ -13,7 +15,6 @@ import {
   useAsyncSearch,
 } from '../../../hooks/useAsyncSearch';
 import { normalize } from '../../../utils/AsyncSearch';
-import { clickFocusedAutocompleteItem, onTabPress } from '../../../utils/keyboard';
 import { createMentionElement, moveCursor, replaceWithElement, safeFocusEditor } from '../utils';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../../utils/matrix';
 import { getMemberDisplayName, getMemberSearchStr } from '../../../utils/room';
@@ -40,20 +41,18 @@ const userIdFromQueryText = (mx: MatrixClient, text: string) =>
 function UnknownMentionItem({
   userId,
   name,
-  handleAutocomplete,
+  active,
+  onSelect,
 }: {
   userId: string;
   name: string;
-  handleAutocomplete: MentionAutoCompleteHandler;
+  active: boolean;
+  onSelect: () => void;
 }) {
   return (
-    <MenuItem
-      as="button"
-      radii="300"
-      onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-        onTabPress(evt, () => handleAutocomplete(userId, name))
-      }
-      onClick={() => handleAutocomplete(userId, name)}
+    <AutocompleteItem
+      active={active}
+      onSelect={onSelect}
       before={
         <Avatar size="200">
           <UserAvatar
@@ -66,7 +65,7 @@ function UnknownMentionItem({
       <Text style={{ flexGrow: 1 }} size="B400">
         {name}
       </Text>
-    </MenuItem>
+    </AutocompleteItem>
   );
 }
 
@@ -174,49 +173,33 @@ export function UserMentionAutocomplete({
     requestClose();
   };
 
-  const handleAutocompleteFirst = () => {
-    if (query.text === 'room') {
-      handleAutocomplete(roomAliasOrId, '@room');
-      return;
-    }
-    const roomMember = autoCompleteMembers[0];
-    if (roomMember) {
-      handleAutocomplete(roomMember.userId, roomMember.name);
-      return;
-    }
-    const directoryUser = directoryMatches[0];
-    if (directoryUser) {
-      handleAutocomplete(directoryUser.userId, getDirectoryName(directoryUser));
-      return;
-    }
-    const userId = userIdFromQueryText(mx, query.text);
-    handleAutocomplete(userId, userId);
-  };
-
-  useEffect(() => {
-    const handleTab = (evt: KeyboardEvent) => {
-      onTabPress(evt, () => {
-        if (!clickFocusedAutocompleteItem()) handleAutocompleteFirst();
-      });
-    };
-    window.addEventListener('keydown', handleTab, true);
-    return () => window.removeEventListener('keydown', handleTab, true);
-  });
-
-  useEffect(() => {
-    const handleEnter = (evt: KeyboardEvent) => {
-      if (evt.key === 'Enter' && !evt.metaKey && !evt.ctrlKey) {
-        evt.preventDefault();
-        evt.stopPropagation();
-        if (!clickFocusedAutocompleteItem()) handleAutocompleteFirst();
-      }
-    };
-    window.addEventListener('keydown', handleEnter, true);
-    return () => window.removeEventListener('keydown', handleEnter, true);
-  });
-
   const getName = (member: RoomMember) =>
     getMemberDisplayName(room, member.userId) ?? getMxIdLocalPart(member.userId) ?? member.userId;
+
+  // Every suggestion in menu order, so the active index runs across @room, members and directory
+  // users; with no match, the one suggestion is the user id typed so far.
+  const unknownUserId = userIdFromQueryText(mx, query.text);
+  const roomOption =
+    query.text === 'room' ? [() => handleAutocomplete(roomAliasOrId, '@room')] : [];
+  const noMatch = autoCompleteMembers.length === 0 && directoryMatches.length === 0;
+  const options: Array<() => void> = noMatch
+    ? [...roomOption, () => handleAutocomplete(unknownUserId, unknownUserId)]
+    : [
+        ...roomOption,
+        ...autoCompleteMembers.map(
+          (member) => () => handleAutocomplete(member.userId, getName(member)),
+        ),
+        ...directoryMatches.map(
+          (user) => () => handleAutocomplete(user.userId, getDirectoryName(user)),
+        ),
+      ];
+
+  const activeIndex = useAutocompleteNavigation({
+    count: options.length,
+    resetKey: query.text,
+    accept: (index) => options[index]?.(),
+  });
+  const offset = roomOption.length;
 
   return (
     <AutocompleteMenu headerContent={<Text size="L400">Mentions</Text>} requestClose={requestClose}>
@@ -224,14 +207,16 @@ export function UserMentionAutocomplete({
         <UnknownMentionItem
           userId={roomAliasOrId}
           name="@room"
-          handleAutocomplete={handleAutocomplete}
+          active={activeIndex === 0}
+          onSelect={options[0]}
         />
       )}
       {autoCompleteMembers.length === 0 && directoryMatches.length === 0 ? (
         <UnknownMentionItem
-          userId={userIdFromQueryText(mx, query.text)}
-          name={userIdFromQueryText(mx, query.text)}
-          handleAutocomplete={handleAutocomplete}
+          userId={unknownUserId}
+          name={unknownUserId}
+          active={activeIndex === offset}
+          onSelect={options[offset]}
         />
       ) : (
         [
@@ -241,16 +226,10 @@ export function UserMentionAutocomplete({
               ? mx.mxcUrlToHttp(avatarMxcUrl, 32, 32, 'crop', undefined, false, useAuthentication)
               : undefined;
             return (
-              <MenuItem
+              <AutocompleteItem
                 key={roomMember.userId}
-                as="button"
-                radii="300"
-                data-autocomplete-index={index}
-                aria-pressed={index === 0}
-                onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-                  onTabPress(evt, () => handleAutocomplete(roomMember.userId, getName(roomMember)))
-                }
-                onClick={() => handleAutocomplete(roomMember.userId, getName(roomMember))}
+                active={activeIndex === offset + index}
+                onSelect={options[offset + index]}
                 after={
                   <Text size="T200" priority="300" truncate>
                     {roomMember.userId}
@@ -270,11 +249,11 @@ export function UserMentionAutocomplete({
                 <Text style={{ flexGrow: 1 }} size="B400" truncate>
                   {getName(roomMember)}
                 </Text>
-              </MenuItem>
+              </AutocompleteItem>
             );
           }),
           ...directoryMatches.map((directoryUser, dirIndex) => {
-            const index = autoCompleteMembers.length + dirIndex;
+            const index = offset + autoCompleteMembers.length + dirIndex;
             const name = getDirectoryName(directoryUser);
             const avatarUrl = directoryUser.avatarUrl
               ? mx.mxcUrlToHttp(
@@ -288,16 +267,10 @@ export function UserMentionAutocomplete({
                 )
               : undefined;
             return (
-              <MenuItem
+              <AutocompleteItem
                 key={directoryUser.userId}
-                as="button"
-                radii="300"
-                data-autocomplete-index={index}
-                aria-pressed={index === 0}
-                onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
-                  onTabPress(evt, () => handleAutocomplete(directoryUser.userId, name))
-                }
-                onClick={() => handleAutocomplete(directoryUser.userId, name)}
+                active={activeIndex === index}
+                onSelect={options[index]}
                 after={
                   <Text size="T200" priority="300" truncate>
                     {directoryUser.userId}
@@ -317,7 +290,7 @@ export function UserMentionAutocomplete({
                 <Text style={{ flexGrow: 1 }} size="B400" truncate>
                   {name}
                 </Text>
-              </MenuItem>
+              </AutocompleteItem>
             );
           }),
         ]
