@@ -51,6 +51,7 @@ User-facing changes per commit. Most recent at the top.
 - `28010fc` Fixed **emoji drawn as boxes on macOS and Linux** — with Twitter emoji turned on, the desktop apps there showed emoji as overlapping squares. They now use the system emoji on those platforms. From the meow fork.
 - `bbd93c3` Added **an option to keep coloured text readable** — Settings → General → Messages → `Readable Text Colours` adjusts coloured text in other people's messages so it stays readable on your theme, as role colours already are. Off by default. From the meow fork.
 - `acfdf0b` Added a windowed Full Screen for calls — right-click the call's Full Screen button and tick `Full Screen in Window` to fill only the app window instead of the whole screen; the choice is remembered (`callWindowedFullscreen`, off by default; from meow `449f48cf`)
+- `463a136` Added private read receipts per space — a space's menu has a `Read Receipts` item that sends `m.read.private` in every room of that space, subspaces included, synced across devices via `app.prinny.private_receipt_spaces`; the global `hideReadReceipts` still wins (from meow `4765ca83`)
 
 ## 12.12.2026
 
