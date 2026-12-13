@@ -159,6 +159,7 @@ import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { eventToTranscriptLine, TranscriptForm } from '../../utils/copyTranscript';
 import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
+import { useDecryptedRelation } from '../../hooks/useDecryptedRelation';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -1252,6 +1253,13 @@ export function RoomTimeline({
         setTimeline(getInitialTimeline(room));
       }
     }, [room, liveTimelineLinked]),
+  );
+
+  // The first reaction (or edit) on a message in an E2EE room decrypts after its timeline
+  // event; re-render once it is aggregated.
+  useDecryptedRelation(
+    room,
+    useCallback(() => setTimeline((ct) => ({ ...ct })), []),
   );
 
   // See `useLiveTimelineReset`. Re-seed from the timeline that is now live,
