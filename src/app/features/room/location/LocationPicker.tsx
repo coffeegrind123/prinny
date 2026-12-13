@@ -25,6 +25,7 @@ import { useMapStyleUrl } from '../../../hooks/useMapStyleUrl';
 import { MapView } from '../../../components/map';
 import { LIVE_SHARE_DURATIONS, useLiveLocationShare } from './LiveLocationBanner';
 import { errorMessage } from '../../../utils/errorMessage';
+import { armLocationIntent, describeGeolocationError } from '../../../utils/geolocation';
 
 type Position = { latitude: number; longitude: number };
 
@@ -36,15 +37,8 @@ type Position = { latitude: number; longitude: number };
 const ASSET_SELF = 'm.self';
 const ASSET_PIN = 'm.pin';
 
-const describeError = (e: unknown): string => {
-  if (typeof GeolocationPositionError !== 'undefined' && e instanceof GeolocationPositionError) {
-    if (e.code === e.PERMISSION_DENIED)
-      return 'Location access was denied. Allow it for Prinny in your system settings.';
-    if (e.code === e.POSITION_UNAVAILABLE) return 'Your position could not be determined.';
-    if (e.code === e.TIMEOUT) return 'Timed out while finding your position.';
-  }
-  return 'Could not get your location.';
-};
+const describeError = (e: unknown): string =>
+  describeGeolocationError(e) ?? 'Could not get your location.';
 
 type LocationPickerProps = {
   room: Room;
@@ -65,12 +59,12 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
 
   const [locateState, locate] = useAsyncCallback<Position, Error, []>(
     useCallback(
-      () =>
-        new Promise<Position>((resolve, reject) => {
-          if (!navigator.geolocation) {
-            reject(new Error('This device cannot report a location.'));
-            return;
-          }
+      async () => {
+        if (!navigator.geolocation) {
+          throw new Error('This device cannot report a location.');
+        }
+        await armLocationIntent();
+        return new Promise<Position>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const next = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
@@ -81,7 +75,8 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
             (err) => reject(err),
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
           );
-        }),
+        });
+      },
       [],
     ),
   );
@@ -258,7 +253,10 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                             .catch((e: Error) => {
                               if (!alive()) return;
                               setStartingLive(false);
-                              setLiveError(errorMessage(e, 'Could not start sharing.'));
+                              setLiveError(
+                                describeGeolocationError(e) ??
+                                  errorMessage(e, 'Could not start sharing.'),
+                              );
                             });
                         }}
                       >

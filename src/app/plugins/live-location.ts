@@ -2,6 +2,7 @@ import { atom } from 'jotai';
 import { MatrixClient } from 'matrix-js-sdk';
 import { makeBeaconContent, makeBeaconInfoContent } from 'matrix-js-sdk/lib/content-helpers';
 import { M_BEACON, M_BEACON_INFO } from 'matrix-js-sdk/lib/@types/beacon';
+import { armLocationIntent, watchFirstPosition } from '../utils/geolocation';
 
 /** How often a running share publishes a new position. */
 const PUBLISH_INTERVAL_MS = 30000;
@@ -93,12 +94,31 @@ export const startLiveShare = async (
   // after the first is stopped.
   clearHandles();
 
-  const stateEvent = await mx.sendStateEvent(
-    roomId,
-    M_BEACON_INFO.name as never,
-    makeBeaconInfoContent(durationMs, true, description) as never,
-    mx.getSafeUserId(),
+  // The first fix comes before the beacon: a share whose location is denied
+  // or unavailable must fail here, not run for hours publishing nothing.
+  await armLocationIntent();
+  const watch = await watchFirstPosition(
+    navigator.geolocation,
+    (position) => {
+      handles.lastPosition = position;
+    },
+    { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 },
   );
+  handles.watchId = watch.watchId;
+  handles.lastPosition = watch.first;
+
+  let stateEvent;
+  try {
+    stateEvent = await mx.sendStateEvent(
+      roomId,
+      M_BEACON_INFO.name as never,
+      makeBeaconInfoContent(durationMs, true, description) as never,
+      mx.getSafeUserId(),
+    );
+  } catch (e) {
+    clearHandles();
+    throw e;
+  }
   handles.beaconInfoId = stateEvent.event_id;
 
   const publish = async () => {
@@ -117,14 +137,8 @@ export const startLiveShare = async (
     }
   };
 
-  handles.watchId = navigator.geolocation.watchPosition(
-    (position) => {
-      handles.lastPosition = position;
-    },
-    () => undefined,
-    { enableHighAccuracy: true, maximumAge: 15000 },
-  );
-
+  // Viewers get a position straight away instead of after the first interval.
+  publish();
   handles.timerId = window.setInterval(publish, PUBLISH_INTERVAL_MS);
   handles.endTimerId = window.setTimeout(() => {
     stopLiveShare(mx, roomId).finally(onEnded);
