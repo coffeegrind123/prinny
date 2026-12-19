@@ -1,9 +1,7 @@
 import {
   Direction,
   EventTimeline,
-  IContextResponse,
   MatrixClient,
-  Method,
   MsgType,
   Preset,
   Room,
@@ -23,11 +21,13 @@ import {
   isUserId,
   rateLimitedActions,
   removeRoomIdFromMDirect,
+  warnFailures,
 } from '../utils/matrix';
 import { useRoomNavigate } from './useRoomNavigate';
 import { useOpenUserRoomProfile } from '../state/hooks/userRoomProfile';
 import { Membership, StateEvent } from '../../types/matrix/room';
 import { getStateEvent } from '../utils/room';
+import { redactEvents, scanRedactableEvents } from '../utils/bulkRedact';
 import { splitWithSpace } from '../utils/common';
 import { createRoomEncryptionState } from '../components/create-room';
 import { leaveRoomExplicitly } from '../state/leftRooms';
@@ -577,44 +577,19 @@ export const useCommands = (
             });
           }
 
-          const result = await mx.timestampToEvent(room.roomId, ts, Direction.Forward);
-          const startEventId = result.event_id;
-
-          const path = `/rooms/${encodeURIComponent(room.roomId)}/context/${encodeURIComponent(
-            startEventId,
-          )}`;
-          const eventContext = await mx.http.authedRequest<IContextResponse>(Method.Get, path, {
-            limit: 0,
-          });
-
-          let token: string | undefined = eventContext.start;
-          while (token) {
-            // eslint-disable-next-line no-await-in-loop
-            const response = await mx.createMessagesRequest(
-              room.roomId,
-              token,
-              20,
-              Direction.Forward,
-              undefined,
-            );
-            const { end, chunk } = response;
-            // remove until the latest event;
-            token = end;
-
-            const eventsToDelete = chunk.filter(
-              (roomEvent) =>
-                (messageTypes.length > 0 ? messageTypes.includes(roomEvent.type) : true) &&
-                users.includes(roomEvent.sender) &&
-                roomEvent.unsigned?.redacted_because === undefined,
-            );
-
-            const eventIds = eventsToDelete.map((roomEvent) => roomEvent.event_id);
-
-            // eslint-disable-next-line no-await-in-loop
-            await rateLimitedActions(eventIds, (eventId) =>
-              mx.redactEvent(room.roomId, eventId, undefined, { reason }),
-            );
-          }
+          const events = await scanRedactableEvents(
+            mx,
+            room.roomId,
+            { senders: users, types: messageTypes },
+            { since: ts },
+          );
+          const failures = await redactEvents(
+            mx,
+            room.roomId,
+            events.map((event) => event.event_id),
+            reason,
+          );
+          warnFailures('delete', failures);
         },
       },
       [Command.Acl]: {

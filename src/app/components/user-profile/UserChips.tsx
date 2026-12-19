@@ -35,7 +35,12 @@ import { useDirectRooms } from '../../pages/client/direct/useDirectRooms';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
 import { RoomAvatar, RoomIcon } from '../room-avatar';
-import { getDirectRoomAvatarUrl, getRoomAvatarUrl, getRoomName } from '../../utils/room';
+import {
+  getDirectRoomAvatarUrl,
+  getMemberDisplayName,
+  getRoomAvatarUrl,
+  getRoomName,
+} from '../../utils/room';
 import { nameInitials } from '../../utils/common';
 import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { CutoutCard } from '../cutout-card';
@@ -47,6 +52,7 @@ import { useReportSupport } from '../../hooks/useReportSupport';
 import { reportUser } from '../../utils/report';
 import { getMxIdServer } from '../../utils/matrix';
 import { ReportPrompt } from '../report-prompt';
+import { BulkRedactPrompt } from '../bulk-redact';
 
 type MutualRoomsData = {
   rooms: Room[];
@@ -268,6 +274,8 @@ type OptionsChipProps = {
   canKick: boolean;
   canBan: boolean;
   canUnban: boolean;
+  /** Show "Remove recent messages" (Element's bulk redact). */
+  canRemoveMessages: boolean;
 };
 
 type ModerationAction = 'invite' | 'kick' | 'ban' | 'unban';
@@ -279,6 +287,7 @@ export function OptionsChip({
   canKick,
   canBan,
   canUnban,
+  canRemoveMessages,
 }: OptionsChipProps) {
   const mx = useMatrixClient();
   const room = useRoom();
@@ -302,6 +311,9 @@ export function OptionsChip({
     }, [mx, ignoredUsers, userId, ignored]),
   );
   const ignoring = ignoreState.status === AsyncStatus.Loading;
+
+  const isSelf = userId === mx.getSafeUserId();
+  const [removeOpen, setRemoveOpen] = useState(false);
 
   const userReportApi = useReportSupport().user;
   const [reportOpen, setReportOpen] = useState(false);
@@ -365,6 +377,14 @@ export function OptionsChip({
           onCancel={() => setReportOpen(false)}
         />
       )}
+      {removeOpen && (
+        <BulkRedactPrompt
+          room={room}
+          userId={userId}
+          displayName={getMemberDisplayName(room, userId) ?? userId}
+          onClose={() => setRemoveOpen(false)}
+        />
+      )}
       <PopOut
         anchor={cords}
         position="Bottom"
@@ -383,27 +403,29 @@ export function OptionsChip({
           >
             <Menu>
               <div style={{ padding: config.space.S100 }}>
-                <MenuItem
-                  variant="Critical"
-                  fill="None"
-                  size="300"
-                  radii="300"
-                  onClick={() => {
-                    toggleIgnore();
-                    close();
-                  }}
-                  before={
-                    ignoring ? (
-                      <Spinner variant="Critical" size="50" />
-                    ) : (
-                      <Icon size="50" src={Icons.Prohibited} />
-                    )
-                  }
-                  disabled={ignoring}
-                >
-                  <Text size="B300">{ignored ? 'Unblock User' : 'Block User'}</Text>
-                </MenuItem>
-                {userReportApi && (
+                {!isSelf && (
+                  <MenuItem
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => {
+                      toggleIgnore();
+                      close();
+                    }}
+                    before={
+                      ignoring ? (
+                        <Spinner variant="Critical" size="50" />
+                      ) : (
+                        <Icon size="50" src={Icons.Prohibited} />
+                      )
+                    }
+                    disabled={ignoring}
+                  >
+                    <Text size="B300">{ignored ? 'Unblock User' : 'Block User'}</Text>
+                  </MenuItem>
+                )}
+                {!isSelf && userReportApi && (
                   <MenuItem
                     variant="Critical"
                     fill="None"
@@ -416,6 +438,21 @@ export function OptionsChip({
                     before={<Icon size="50" src={Icons.Warning} />}
                   >
                     <Text size="B300">Report User</Text>
+                  </MenuItem>
+                )}
+                {canRemoveMessages && (
+                  <MenuItem
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => {
+                      setRemoveOpen(true);
+                      close();
+                    }}
+                    before={<Icon size="50" src={Icons.Delete} />}
+                  >
+                    <Text size="B300">Remove Recent Messages</Text>
                   </MenuItem>
                 )}
                 {hasModerationActions && (

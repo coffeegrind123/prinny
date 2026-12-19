@@ -59,6 +59,10 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
   const canBanUser = permissions.action('ban', myUserId) && hasMorePower(myUserId, userId);
   const canUnban = permissions.action('ban', myUserId);
   const canInvite = permissions.action('invite', myUserId);
+  // Own events need no power to redact; others' need the redact level. Element
+  // hides this in spaces, whose timeline holds no messages.
+  const canRemoveMessages =
+    !room.isSpaceRoom() && (userId === myUserId || permissions.action('redact', myUserId));
 
   const member = room.getMember(userId);
   const membership = useMembership(room, userId);
@@ -106,7 +110,7 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
           <Box alignItems="Center" gap="200" wrap="Wrap">
             {creator ? <CreatorChip /> : <PowerChip userId={userId} />}
             {userId !== myUserId && <MutualRoomsChip userId={userId} />}
-            {userId !== myUserId && (
+            {(userId !== myUserId || canRemoveMessages) && (
               <OptionsChip
                 userId={userId}
                 membership={membership}
@@ -114,6 +118,7 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
                 canKick={canKickUser}
                 canBan={canBanUser}
                 canUnban={canUnban}
+                canRemoveMessages={canRemoveMessages}
               />
             )}
           </Box>
