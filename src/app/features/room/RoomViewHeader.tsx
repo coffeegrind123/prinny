@@ -72,6 +72,7 @@ import { useRoomThreadUnreads } from '../../state/threadUnreads';
 import { sumThreadUnreads } from '../../utils/threads';
 import { RoomBookmarkMenu } from './room-bookmark-menu';
 import { ArchiveDirectMenuItem } from '../direct-archive';
+import { ReportRoomMenuItem } from '../../components/report-prompt';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { RoomNotificationModeSwitcher } from '../../components/RoomNotificationSwitcher';
 import {
@@ -422,6 +423,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
       </Box>
       <Line variant="Surface" size="300" />
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+        <ReportRoomMenuItem roomId={room.roomId} requestClose={requestClose} />
         <UseStateProvider initial={false}>
           {(promptLeave, setPromptLeave) => (
             <>

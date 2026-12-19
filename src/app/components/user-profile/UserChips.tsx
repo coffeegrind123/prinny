@@ -43,6 +43,10 @@ import { SettingTile } from '../setting-tile';
 import { Membership } from '../../../types/matrix/room';
 import { useRoom } from '../../hooks/useRoom';
 import { errorMessage } from '../../utils/errorMessage';
+import { useReportSupport } from '../../hooks/useReportSupport';
+import { reportUser } from '../../utils/report';
+import { getMxIdServer } from '../../utils/matrix';
+import { ReportPrompt } from '../report-prompt';
 
 type MutualRoomsData = {
   rooms: Room[];
@@ -299,6 +303,24 @@ export function OptionsChip({
   );
   const ignoring = ignoreState.status === AsyncStatus.Loading;
 
+  const userReportApi = useReportSupport().user;
+  const [reportOpen, setReportOpen] = useState(false);
+  const ownServer = getMxIdServer(mx.getSafeUserId());
+  const userServer = getMxIdServer(userId);
+  const handleReport = useCallback(
+    async (reportReason: string, block: boolean) => {
+      if (!userReportApi) {
+        return;
+      }
+
+      await reportUser(mx, userReportApi, userId, reportReason);
+      if (block && !mx.getIgnoredUsers().includes(userId)) {
+        await mx.setIgnoredUsers([...mx.getIgnoredUsers(), userId]);
+      }
+    },
+    [mx, userReportApi, userId],
+  );
+
   const [moderationState, moderate] = useAsyncCallback<void, Error, [ModerationAction]>(
     useCallback(
       async (action) => {
@@ -328,126 +350,158 @@ export function OptionsChip({
   };
 
   return (
-    <PopOut
-      anchor={cords}
-      position="Bottom"
-      align="Start"
-      offset={4}
-      content={
-        <FocusTrap
-          focusTrapOptions={{
-            initialFocus: false,
-            onDeactivate: close,
-            clickOutsideDeactivates: true,
-            escapeDeactivates: stopPropagation,
-            isKeyForward: (evt: KeyboardEvent) => isKeyHotkey('arrowdown', evt),
-            isKeyBackward: (evt: KeyboardEvent) => isKeyHotkey('arrowup', evt),
-          }}
-        >
-          <Menu>
-            <div style={{ padding: config.space.S100 }}>
-              <MenuItem
-                variant="Critical"
-                fill="None"
-                size="300"
-                radii="300"
-                onClick={() => {
-                  toggleIgnore();
-                  close();
-                }}
-                before={
-                  ignoring ? (
-                    <Spinner variant="Critical" size="50" />
-                  ) : (
-                    <Icon size="50" src={Icons.Prohibited} />
-                  )
-                }
-                disabled={ignoring}
-              >
-                <Text size="B300">{ignored ? 'Unblock User' : 'Block User'}</Text>
-              </MenuItem>
-              {hasModerationActions && (
-                <Input
-                  aria-label="Moderation reason"
-                  placeholder="Reason (optional)"
-                  value={reason}
-                  onChange={(event) => setReason(event.currentTarget.value)}
-                  variant="SurfaceVariant"
-                  size="300"
-                  radii="300"
-                  disabled={moderating}
-                />
-              )}
-              {canInvite && membership === Membership.Leave && (
-                <MenuItem
-                  variant="Surface"
-                  fill="None"
-                  size="300"
-                  radii="300"
-                  onClick={() => runModeration('invite')}
-                  disabled={moderating}
-                >
-                  <Text size="B300">Invite to Room</Text>
-                </MenuItem>
-              )}
-              {canKick && (membership === Membership.Join || membership === Membership.Invite) && (
+    <>
+      {reportOpen && (
+        <ReportPrompt
+          title="Report User"
+          description={
+            userServer && userServer !== ownServer
+              ? `Your report goes to the admins of your server, ${ownServer}. ${userId} is on ${userServer}, so your admins may not be able to act on the account itself.`
+              : `Your report goes to the admins of your server, ${ownServer ?? 'your homeserver'}.`
+          }
+          followUpLabel={ignored ? undefined : 'Also block this user'}
+          onReport={handleReport}
+          onDone={() => setReportOpen(false)}
+          onCancel={() => setReportOpen(false)}
+        />
+      )}
+      <PopOut
+        anchor={cords}
+        position="Bottom"
+        align="Start"
+        offset={4}
+        content={
+          <FocusTrap
+            focusTrapOptions={{
+              initialFocus: false,
+              onDeactivate: close,
+              clickOutsideDeactivates: true,
+              escapeDeactivates: stopPropagation,
+              isKeyForward: (evt: KeyboardEvent) => isKeyHotkey('arrowdown', evt),
+              isKeyBackward: (evt: KeyboardEvent) => isKeyHotkey('arrowup', evt),
+            }}
+          >
+            <Menu>
+              <div style={{ padding: config.space.S100 }}>
                 <MenuItem
                   variant="Critical"
                   fill="None"
                   size="300"
                   radii="300"
-                  onClick={() => runModeration('kick')}
-                  disabled={moderating}
+                  onClick={() => {
+                    toggleIgnore();
+                    close();
+                  }}
+                  before={
+                    ignoring ? (
+                      <Spinner variant="Critical" size="50" />
+                    ) : (
+                      <Icon size="50" src={Icons.Prohibited} />
+                    )
+                  }
+                  disabled={ignoring}
                 >
-                  <Text size="B300">
-                    {membership === Membership.Invite ? 'Cancel Invite' : 'Kick from Room'}
+                  <Text size="B300">{ignored ? 'Unblock User' : 'Block User'}</Text>
+                </MenuItem>
+                {userReportApi && (
+                  <MenuItem
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => {
+                      setReportOpen(true);
+                      close();
+                    }}
+                    before={<Icon size="50" src={Icons.Warning} />}
+                  >
+                    <Text size="B300">Report User</Text>
+                  </MenuItem>
+                )}
+                {hasModerationActions && (
+                  <Input
+                    aria-label="Moderation reason"
+                    placeholder="Reason (optional)"
+                    value={reason}
+                    onChange={(event) => setReason(event.currentTarget.value)}
+                    variant="SurfaceVariant"
+                    size="300"
+                    radii="300"
+                    disabled={moderating}
+                  />
+                )}
+                {canInvite && membership === Membership.Leave && (
+                  <MenuItem
+                    variant="Surface"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => runModeration('invite')}
+                    disabled={moderating}
+                  >
+                    <Text size="B300">Invite to Room</Text>
+                  </MenuItem>
+                )}
+                {canKick &&
+                  (membership === Membership.Join || membership === Membership.Invite) && (
+                    <MenuItem
+                      variant="Critical"
+                      fill="None"
+                      size="300"
+                      radii="300"
+                      onClick={() => runModeration('kick')}
+                      disabled={moderating}
+                    >
+                      <Text size="B300">
+                        {membership === Membership.Invite ? 'Cancel Invite' : 'Kick from Room'}
+                      </Text>
+                    </MenuItem>
+                  )}
+                {canBan && membership !== Membership.Ban && (
+                  <MenuItem
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => runModeration('ban')}
+                    disabled={moderating}
+                  >
+                    <Text size="B300">Ban from Room</Text>
+                  </MenuItem>
+                )}
+                {canUnban && membership === Membership.Ban && (
+                  <MenuItem
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    radii="300"
+                    onClick={() => runModeration('unban')}
+                    disabled={moderating}
+                  >
+                    <Text size="B300">Unban from Room</Text>
+                  </MenuItem>
+                )}
+                {moderationState.status === AsyncStatus.Error && (
+                  <Text
+                    size="T200"
+                    style={{ padding: config.space.S100, color: color.Critical.Main }}
+                  >
+                    {errorMessage(moderationState.error)}
                   </Text>
-                </MenuItem>
-              )}
-              {canBan && membership !== Membership.Ban && (
-                <MenuItem
-                  variant="Critical"
-                  fill="None"
-                  size="300"
-                  radii="300"
-                  onClick={() => runModeration('ban')}
-                  disabled={moderating}
-                >
-                  <Text size="B300">Ban from Room</Text>
-                </MenuItem>
-              )}
-              {canUnban && membership === Membership.Ban && (
-                <MenuItem
-                  variant="Critical"
-                  fill="None"
-                  size="300"
-                  radii="300"
-                  onClick={() => runModeration('unban')}
-                  disabled={moderating}
-                >
-                  <Text size="B300">Unban from Room</Text>
-                </MenuItem>
-              )}
-              {moderationState.status === AsyncStatus.Error && (
-                <Text
-                  size="T200"
-                  style={{ padding: config.space.S100, color: color.Critical.Main }}
-                >
-                  {errorMessage(moderationState.error)}
-                </Text>
-              )}
-            </div>
-          </Menu>
-        </FocusTrap>
-      }
-    >
-      <Chip variant="SurfaceVariant" radii="Pill" onClick={open} aria-pressed={!!cords}>
-        {ignoring || moderating ? (
-          <Spinner variant="Secondary" size="50" />
-        ) : (
-          <Icon size="50" src={Icons.HorizontalDots} />
-        )}
-      </Chip>
-    </PopOut>
+                )}
+              </div>
+            </Menu>
+          </FocusTrap>
+        }
+      >
+        <Chip variant="SurfaceVariant" radii="Pill" onClick={open} aria-pressed={!!cords}>
+          {ignoring || moderating ? (
+            <Spinner variant="Secondary" size="50" />
+          ) : (
+            <Icon size="50" src={Icons.HorizontalDots} />
+          )}
+        </Chip>
+      </PopOut>
+    </>
   );
 }

@@ -67,6 +67,7 @@ import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { ArchiveDirectMenuItem } from '../direct-archive';
+import { ReportRoomMenuItem } from '../../components/report-prompt';
 import { useSpaceOptionally } from '../../hooks/useSpace';
 import {
   getRoomNotificationModeIcon,
@@ -308,6 +309,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
         </Box>
         <Line variant="Surface" size="300" />
         <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <ReportRoomMenuItem roomId={room.roomId} requestClose={requestClose} />
           <UseStateProvider initial={false}>
             {(promptLeave, setPromptLeave) => (
               <>

@@ -69,7 +69,8 @@ import { StateEvent } from '../../../../types/matrix/room';
 import { testBadWords } from '../../../plugins/bad-words';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { useIgnoredUsers } from '../../../hooks/useIgnoredUsers';
-import { useReportRoomSupported } from '../../../hooks/useReportRoomSupported';
+import { useReportSupport } from '../../../hooks/useReportSupport';
+import { reportRoom } from '../../../utils/report';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { errorMessage } from '../../../utils/errorMessage';
@@ -653,7 +654,8 @@ function SpamInvites({
   const mx = useMatrixClient();
   const [showInvites, setShowInvites] = useState(false);
 
-  const reportRoomSupported = useReportRoomSupported();
+  const roomReportApi = useReportSupport().room;
+  const reportRoomSupported = roomReportApi !== undefined;
 
   const [declineAllStatus, declineAll] = useAsyncCallback(
     useCallback(async () => {
@@ -665,12 +667,15 @@ function SpamInvites({
 
   const [reportAllStatus, reportAll] = useAsyncCallback(
     useCallback(async () => {
+      if (!roomReportApi) return;
       const roomIds = invites.map((invite) => invite.roomId);
 
       assertAllSucceeded(
-        await rateLimitedActions(roomIds, (roomId) => mx.reportRoom(roomId, 'Spam Invite')),
+        await rateLimitedActions(roomIds, (roomId) =>
+          reportRoom(mx, roomReportApi, roomId, 'Spam Invite'),
+        ),
       );
-    }, [mx, invites]),
+    }, [mx, invites, roomReportApi]),
   );
 
   const ignoredUsers = useIgnoredUsers();
