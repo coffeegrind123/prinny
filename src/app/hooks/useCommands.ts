@@ -11,6 +11,7 @@ import {
 } from 'matrix-js-sdk';
 import { RoomServerAclEventContent } from 'matrix-js-sdk/lib/types';
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   addRoomIdToMDirect,
   getDMRoomFor,
@@ -31,6 +32,7 @@ import { createRoomEncryptionState } from '../components/create-room';
 import { leaveRoomExplicitly } from '../state/leftRooms';
 import { getChosenPresence, saveStatusMessage } from '../state/ownPresence';
 import { splitLeadingEmoji } from '../utils/profileStatus';
+import { getDirectRoomPath } from '../pages/pathUtils';
 
 export const SHRUG = '¯\\_(ツ)_/¯';
 export const TABLEFLIP = '(╯°□°)╯︵ ┻━┻';
@@ -199,6 +201,7 @@ export type CommandRecord = Record<Command, CommandContent>;
 
 export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
   const { navigateRoom } = useRoomNavigate();
+  const navigate = useNavigate();
   const openUserProfile = useOpenUserRoomProfile();
 
   const commands: CommandRecord = useMemo(
@@ -250,7 +253,10 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
             initial_state: [createRoomEncryptionState()],
           });
           addRoomIdToMDirect(mx, result.room_id, userIds[0]);
-          navigateRoom(result.room_id);
+          // Straight to Direct, as Create Chat does: until sync brings back
+          // the m.direct update, navigateRoom would file the new room under
+          // Home and show a join preview for a room we are already in.
+          navigate(getDirectRoomPath(result.room_id));
         },
       },
       [Command.Join]: {
@@ -646,7 +652,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
             initial_state: [createRoomEncryptionState()],
           });
           addRoomIdToMDirect(mx, result.room_id, userId);
-          navigateRoom(result.room_id);
+          navigate(getDirectRoomPath(result.room_id));
         },
       },
       [Command.Whois]: {
@@ -736,7 +742,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
         exe: async () => undefined,
       },
     }),
-    [mx, room, navigateRoom, openUserProfile],
+    [mx, room, navigateRoom, navigate, openUserProfile],
   );
 
   return commands;
