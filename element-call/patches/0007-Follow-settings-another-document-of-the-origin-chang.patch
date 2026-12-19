@@ -1,0 +1,129 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: coffeegrind123 <103264516+coffeegrind123@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 22:55:15 +0200
+Subject: [PATCH 7/7] Follow settings another document of the origin changes
+
+Setting now listens for the window's storage event and takes the new
+value when another document of the same origin writes or removes its
+key (or clears the store). An embedding client served from the call's
+own origin can then change the microphone, speaker or camera during a
+call, and the call picks it up the same way it does a choice made in
+its own settings. The audio processing switches are still read when
+the call is joined, as before.
+
+The event never fires for the document's own writes, so a change made
+inside the call cannot echo back. Values that do not parse are logged
+and ignored, as at construction.
+---
+ src/settings/settings.test.ts | 53 +++++++++++++++++++++++++++++++++++
+ src/settings/settings.ts      | 31 ++++++++++++++++++++
+ 2 files changed, 84 insertions(+)
+
+diff --git a/src/settings/settings.test.ts b/src/settings/settings.test.ts
+index 5280e58e..b517d823 100644
+--- a/src/settings/settings.test.ts
++++ b/src/settings/settings.test.ts
+@@ -57,6 +57,59 @@ describe("Setting", () => {
+       expect(setting.getValue()).toBe("user-set");
+     });
+   });
++
++  describe("storage events", () => {
++    const fire = (key: string | null, newValue: string | null): void => {
++      window.dispatchEvent(
++        new StorageEvent("storage", {
++          key,
++          newValue,
++          storageArea: localStorage,
++        }),
++      );
++    };
++
++    it("takes a value another document wrote", () => {
++      const setting = new Setting<string | undefined>("test-sync", undefined);
++      fire("matrix-setting-test-sync", JSON.stringify("speaker-2"));
++      expect(setting.getValue()).toBe("speaker-2");
++      expect(setting.lastUpdateReason$.value).toBe("storage");
++    });
++
++    it("goes back to the default when the key is removed", () => {
++      localStorage.setItem("matrix-setting-test-sync-rm", "false");
++      const setting = new Setting<boolean>("test-sync-rm", true);
++      expect(setting.getValue()).toBe(false);
++      fire("matrix-setting-test-sync-rm", null);
++      expect(setting.getValue()).toBe(true);
++    });
++
++    it("goes back to the default when the store is cleared", () => {
++      localStorage.setItem("matrix-setting-test-sync-clear", "false");
++      const setting = new Setting<boolean>("test-sync-clear", true);
++      fire(null, null);
++      expect(setting.getValue()).toBe(true);
++    });
++
++    it("ignores other keys and values it cannot parse", () => {
++      const setting = new Setting<string>("test-sync-other", "a");
++      fire("matrix-setting-something-else", JSON.stringify("b"));
++      fire("matrix-setting-test-sync-other", "{not json");
++      expect(setting.getValue()).toBe("a");
++    });
++
++    it("ignores sessionStorage", () => {
++      const setting = new Setting<string>("test-sync-session", "a");
++      window.dispatchEvent(
++        new StorageEvent("storage", {
++          key: "matrix-setting-test-sync-session",
++          newValue: JSON.stringify("b"),
++          storageArea: sessionStorage,
++        }),
++      );
++      expect(setting.getValue()).toBe("a");
++    });
++  });
+ });
+ 
+ describe("seedSettingsFromConfig", () => {
+diff --git a/src/settings/settings.ts b/src/settings/settings.ts
+index 6e8f1f82..eedcb712 100644
+--- a/src/settings/settings.ts
++++ b/src/settings/settings.ts
+@@ -40,8 +40,39 @@ export class Setting<T> {
+     this.value$ = this._value$;
+     this._lastUpdateReason$ = new BehaviorSubject<string | null>(null);
+     this.lastUpdateReason$ = this._lastUpdateReason$;
++
++    // Follow changes another document of this origin makes to the same key.
++    // An embedding client served from our origin can then change a device or
++    // an audio processing switch during a call, and two calls open at once
++    // agree. The event never fires for this document's own writes, so a
++    // change made here cannot echo back.
++    if (typeof window !== "undefined") {
++      window.addEventListener("storage", this.onStorage);
++    }
+   }
+ 
++  private readonly onStorage = (event: StorageEvent): void => {
++    if (event.storageArea !== localStorage) return;
++    // key is null when the whole store was cleared.
++    if (event.key !== null && event.key !== this.key) return;
++
++    let value = this.defaultValue;
++    if (event.key !== null && event.newValue !== null) {
++      try {
++        value = JSON.parse(event.newValue);
++      } catch (e) {
++        logger.warn(
++          `Invalid value stored for setting ${this.key}: ${event.newValue}.`,
++          e,
++        );
++        return;
++      }
++    }
++
++    this._value$.next(value);
++    this._lastUpdateReason$.next("storage");
++  };
++
+   private readonly key: string;
+   private readonly hasStoredValue: boolean;
+ 

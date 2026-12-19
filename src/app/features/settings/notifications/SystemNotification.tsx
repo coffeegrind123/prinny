@@ -29,6 +29,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { requestNotificationPermission } from '../../../utils/desktop-notifications';
 import { stopPropagation } from '../../../utils/keyboard';
 import { DEFAULT_SOUND_PACK, SOUND_PACKS, getSoundUrl } from '../../../sound/soundPacks';
+import { routeMediaElement } from '../../../utils/audioOutput';
 
 function SelectSoundPack({ disabled }: { disabled?: boolean }) {
   const [soundPack, setSoundPack] = useSetting(settingsAtom, 'soundPack');
@@ -48,6 +49,7 @@ function SelectSoundPack({ disabled }: { disabled?: boolean }) {
     previewRef.current?.pause();
     const audio = new Audio(getSoundUrl(id, 'message'));
     previewRef.current = audio;
+    routeMediaElement(audio);
     audio.play().catch(() => undefined);
   };
 

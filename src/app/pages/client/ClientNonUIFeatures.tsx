@@ -40,6 +40,12 @@ import {
   redactSpoilers,
 } from '../../utils/room';
 import { NotificationType } from '../../../types/matrix/room';
+import { installAudioOutputRouting, setAudioOutput } from '../../utils/audioOutput';
+import {
+  CallMediaSettings,
+  readCallMediaChange,
+  writeCallMediaSettings,
+} from '../../plugins/call/callDeviceSettings';
 import { useSpaceAutoJoinGlobal } from '../../hooks/useSpaceAutoJoinGlobal';
 import { RichPresencePublisher } from '../../hooks/useRichPresencePublisher';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
@@ -93,6 +99,88 @@ function SpellcheckFeature() {
   useEffect(() => {
     document.body.spellcheck = !disableSpellcheck;
   }, [disableSpellcheck]);
+
+  return null;
+}
+
+/**
+ * Applies the speaker to our own playback, and keeps Element Call's copies of
+ * the device and audio processing settings equal to ours in both directions
+ * (see plugins/call/callDeviceSettings.ts).
+ */
+function MediaDeviceFeature() {
+  const [audioInputId, setAudioInputId] = useSetting(settingsAtom, 'audioInputId');
+  const [audioOutputId, setAudioOutputId] = useSetting(settingsAtom, 'audioOutputId');
+  const [videoInputId, setVideoInputId] = useSetting(settingsAtom, 'videoInputId');
+  const [echoCancellation, setEchoCancellation] = useSetting(settingsAtom, 'echoCancellation');
+  const [noiseSuppression, setNoiseSuppression] = useSetting(settingsAtom, 'noiseSuppression');
+  const [autoGainControl, setAutoGainControl] = useSetting(settingsAtom, 'autoGainControl');
+
+  useEffect(() => installAudioOutputRouting(), []);
+
+  useEffect(() => {
+    setAudioOutput(audioOutputId);
+  }, [audioOutputId]);
+
+  useEffect(() => {
+    const values: CallMediaSettings = {
+      audioInputId,
+      audioOutputId,
+      videoInputId,
+      echoCancellation,
+      noiseSuppression,
+      autoGainControl,
+    };
+    writeCallMediaSettings(values, localStorage);
+  }, [
+    audioInputId,
+    audioOutputId,
+    videoInputId,
+    echoCancellation,
+    noiseSuppression,
+    autoGainControl,
+  ]);
+
+  useEffect(() => {
+    // A choice made in the call's own settings: the call document writes its
+    // key, and the storage event reaches this window.
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage || event.key === null) return;
+      const change = readCallMediaChange(event.key, event.newValue);
+      if (!change) return;
+      switch (change.key) {
+        case 'audioInputId':
+          setAudioInputId(change.value);
+          break;
+        case 'audioOutputId':
+          setAudioOutputId(change.value);
+          break;
+        case 'videoInputId':
+          setVideoInputId(change.value);
+          break;
+        case 'echoCancellation':
+          setEchoCancellation(change.value);
+          break;
+        case 'noiseSuppression':
+          setNoiseSuppression(change.value);
+          break;
+        case 'autoGainControl':
+          setAutoGainControl(change.value);
+          break;
+        default:
+          break;
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [
+    setAudioInputId,
+    setAudioOutputId,
+    setVideoInputId,
+    setEchoCancellation,
+    setNoiseSuppression,
+    setAutoGainControl,
+  ]);
 
   return null;
 }
@@ -689,6 +777,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <SystemEmojiFeature />
       <PageZoomFeature />
       <SpellcheckFeature />
+      <MediaDeviceFeature />
       <FaviconUpdater />
       <TaskbarBadgeUpdater />
       <SystemTray />

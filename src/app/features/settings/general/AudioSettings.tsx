@@ -5,10 +5,65 @@ import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
-import { acquireMicrophone } from '../../../utils/capture';
+import { acquireMicrophone, armCaptureIntent } from '../../../utils/capture';
+import { supportsOutputSelection } from '../../../utils/audioOutput';
 import { useMicrophonePermission } from '../../../hooks/useMicrophonePermission';
 
 type Device = { deviceId: string; label: string };
+
+type DeviceListProps = {
+  devices: Device[];
+  selected: string;
+  onSelect: (deviceId: string) => void;
+};
+
+/**
+ * "System default" first, then each device. Chromium also lists a "default"
+ * and a "communications" entry that alias a real device; they stay, because
+ * that is what the system calls them and choosing one keeps following it.
+ *
+ * A saved device that is not plugged in is still shown, as unavailable, so
+ * the choice is visible and can be changed back; capture and playback fall
+ * back to the system default meanwhile.
+ */
+function DeviceList({ devices, selected, onSelect }: DeviceListProps) {
+  const missing = selected !== '' && !devices.some((device) => device.deviceId === selected);
+
+  return (
+    <Box direction="Column" gap="100">
+      <Button
+        size="300"
+        radii="300"
+        variant={selected === '' ? 'Primary' : 'Secondary'}
+        fill={selected === '' ? 'Solid' : 'None'}
+        onClick={() => onSelect('')}
+      >
+        <Text size="B300">System default</Text>
+      </Button>
+      {devices.map((device) => (
+        <Button
+          key={device.deviceId}
+          size="300"
+          radii="300"
+          variant={selected === device.deviceId ? 'Primary' : 'Secondary'}
+          fill={selected === device.deviceId ? 'Solid' : 'None'}
+          onClick={() => onSelect(device.deviceId)}
+        >
+          <Text size="B300" truncate>
+            {device.label || device.deviceId}
+          </Text>
+        </Button>
+      ))}
+      {missing && (
+        <Button size="300" radii="300" variant="Primary" fill="Soft" disabled>
+          <Text size="B300" truncate>
+            Saved device (not connected, using the system default)
+          </Text>
+        </Button>
+      )}
+    </Box>
+  );
+}
 
 /**
  * Microphone selection and processing, used by voice messages and calls.
@@ -20,29 +75,47 @@ type Device = { deviceId: string; label: string };
  */
 export function AudioSettings() {
   const [audioInputId, setAudioInputId] = useSetting(settingsAtom, 'audioInputId');
+  const [audioOutputId, setAudioOutputId] = useSetting(settingsAtom, 'audioOutputId');
+  const [videoInputId, setVideoInputId] = useSetting(settingsAtom, 'videoInputId');
   const [echoCancellation, setEchoCancellation] = useSetting(settingsAtom, 'echoCancellation');
   const [noiseSuppression, setNoiseSuppression] = useSetting(settingsAtom, 'noiseSuppression');
   const [autoGainControl, setAutoGainControl] = useSetting(settingsAtom, 'autoGainControl');
 
   const micPermission = useMicrophonePermission();
 
-  const [devices, setDevices] = useState<Device[]>([]);
-  const [labelled, setLabelled] = useState(false);
+  const [inputs, setInputs] = useState<Device[]>([]);
+  const [outputs, setOutputs] = useState<Device[]>([]);
+  const [cameras, setCameras] = useState<Device[]>([]);
   const [error, setError] = useState<string>();
+  const [cameraError, setCameraError] = useState<string>();
+  const canPickOutput = supportsOutputSelection();
 
   const loadDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
     const all = await navigator.mediaDevices.enumerateDevices();
-    const inputs = all
-      .filter((device) => device.kind === 'audioinput')
-      .map((device) => ({ deviceId: device.deviceId, label: device.label }));
-    setDevices(inputs);
-    setLabelled(inputs.some((device) => device.label !== ''));
+    const ofKind = (kind: MediaDeviceKind): Device[] =>
+      all
+        .filter((device) => device.kind === kind)
+        .map((device) => ({ deviceId: device.deviceId, label: device.label }));
+    setInputs(ofKind('audioinput'));
+    setOutputs(ofKind('audiooutput'));
+    setCameras(ofKind('videoinput'));
   }, []);
 
   useEffect(() => {
     loadDevices();
+    // A headset plugged in while settings are open appears without a reload.
+    const media = navigator.mediaDevices;
+    if (!media?.addEventListener) return undefined;
+    media.addEventListener('devicechange', loadDevices);
+    return () => media.removeEventListener('devicechange', loadDevices);
   }, [loadDevices]);
+
+  // Labels are handed over per permission: the microphone's covers
+  // microphones and speakers, the camera's covers cameras.
+  const labelled = inputs.some((device) => device.label !== '');
+  const outputsLabelled = outputs.some((device) => device.label !== '');
+  const camerasLabelled = cameras.some((device) => device.label !== '');
 
   const revealDevices = useCallback(async () => {
     setError(undefined);
@@ -54,6 +127,22 @@ export function AudioSettings() {
       await loadDevices();
     } catch {
       setError('Microphone access was refused, so device names cannot be shown.');
+    }
+  }, [loadDevices]);
+
+  const revealCameras = useCallback(async () => {
+    setCameraError(undefined);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('This app build cannot access the camera.');
+      return;
+    }
+    try {
+      await armCaptureIntent();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      stream.getTracks().forEach((track) => track.stop());
+      await loadDevices();
+    } catch {
+      setCameraError('Camera access was refused, so camera names cannot be shown.');
     }
   }, [loadDevices]);
 
@@ -147,31 +236,7 @@ export function AudioSettings() {
             )}
 
             {labelled && (
-              <Box direction="Column" gap="100">
-                <Button
-                  size="300"
-                  radii="300"
-                  variant={audioInputId === '' ? 'Primary' : 'Secondary'}
-                  fill={audioInputId === '' ? 'Solid' : 'None'}
-                  onClick={() => setAudioInputId('')}
-                >
-                  <Text size="B300">System default</Text>
-                </Button>
-                {devices.map((device) => (
-                  <Button
-                    key={device.deviceId}
-                    size="300"
-                    radii="300"
-                    variant={audioInputId === device.deviceId ? 'Primary' : 'Secondary'}
-                    fill={audioInputId === device.deviceId ? 'Solid' : 'None'}
-                    onClick={() => setAudioInputId(device.deviceId)}
-                  >
-                    <Text size="B300" truncate>
-                      {device.label || device.deviceId}
-                    </Text>
-                  </Button>
-                ))}
-              </Box>
+              <DeviceList devices={inputs} selected={audioInputId} onSelect={setAudioInputId} />
             )}
 
             {error && (
@@ -206,6 +271,99 @@ export function AudioSettings() {
           title="Automatic gain control"
           after={<Switch variant="Primary" value={autoGainControl} onChange={setAutoGainControl} />}
         />
+        <Text size="T200" priority="300">
+          A call reads these three when you join it, so a change made during a call applies from the
+          next one. Devices switch at once.
+        </Text>
+      </SequenceCard>
+
+      <Text size="L400">Speaker</Text>
+      <SequenceCard
+        className={SequenceCardStyle}
+        variant="SurfaceVariant"
+        direction="Column"
+        gap="400"
+      >
+        <SettingTile
+          title="Output device"
+          description={
+            canPickOutput
+              ? 'Used for calls, notification sounds, voice messages and media.'
+              : 'This app build cannot choose a speaker: sound goes to the system output. Change it in your system settings.'
+          }
+        >
+          {canPickOutput && (
+            <Box direction="Column" gap="100" style={{ marginTop: config.space.S200 }}>
+              {outputsLabelled ? (
+                <DeviceList
+                  devices={outputs}
+                  selected={audioOutputId}
+                  onSelect={setAudioOutputId}
+                />
+              ) : (
+                <Box direction="Column" gap="100">
+                  <Text size="T200" priority="300">
+                    Speaker names are hidden until you allow microphone access once.
+                  </Text>
+                  <Box>
+                    <Button
+                      size="300"
+                      radii="300"
+                      variant="Secondary"
+                      fill="Soft"
+                      outlined
+                      onClick={revealDevices}
+                    >
+                      <Text size="B300">Show devices</Text>
+                    </Button>
+                  </Box>
+                </Box>
+              )}
+            </Box>
+          )}
+        </SettingTile>
+      </SequenceCard>
+
+      <Text size="L400">Camera</Text>
+      <SequenceCard
+        className={SequenceCardStyle}
+        variant="SurfaceVariant"
+        direction="Column"
+        gap="400"
+      >
+        <SettingTile
+          title="Camera"
+          description="Used for video in calls. Changing it during a call switches the call's camera."
+        >
+          <Box direction="Column" gap="100" style={{ marginTop: config.space.S200 }}>
+            {camerasLabelled ? (
+              <DeviceList devices={cameras} selected={videoInputId} onSelect={setVideoInputId} />
+            ) : (
+              <Box direction="Column" gap="100">
+                <Text size="T200" priority="300">
+                  Camera names are hidden until you allow camera access once.
+                </Text>
+                <Box>
+                  <Button
+                    size="300"
+                    radii="300"
+                    variant="Secondary"
+                    fill="Soft"
+                    outlined
+                    onClick={revealCameras}
+                  >
+                    <Text size="B300">Show cameras</Text>
+                  </Button>
+                </Box>
+              </Box>
+            )}
+            {cameraError && (
+              <Text size="T200" style={{ color: color.Critical.Main }}>
+                {cameraError}
+              </Text>
+            )}
+          </Box>
+        </SettingTile>
       </SequenceCard>
     </Box>
   );

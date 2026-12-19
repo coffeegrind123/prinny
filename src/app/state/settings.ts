@@ -201,6 +201,11 @@ export interface Settings {
   // the settings tile says so rather than implying a guarantee.
   contentProtection: boolean;
   audioInputId: string;
+  // Speaker and camera, same convention: empty means the system default.
+  // Speakers apply to every sound the app plays where the engine can route
+  // audio (setSinkId); the camera is used only by calls.
+  audioOutputId: string;
+  videoInputId: string;
   echoCancellation: boolean;
   noiseSuppression: boolean;
   autoGainControl: boolean;
@@ -463,6 +468,8 @@ const defaultSettings: Settings = {
   showMaps: false,
   contentProtection: false,
   audioInputId: '',
+  audioOutputId: '',
+  videoInputId: '',
   echoCancellation: true,
   noiseSuppression: true,
   autoGainControl: true,
