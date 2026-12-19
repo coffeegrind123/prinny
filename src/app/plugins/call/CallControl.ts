@@ -22,6 +22,9 @@ export class CallControl extends EventEmitter implements CallControlState {
 
   private mediaStatePromiseResolver: undefined | (() => void);
 
+  /** What /holdcall turned off, so /unholdcall can put it back. Set while on hold. */
+  private heldState: CallControlState | undefined;
+
   private get document(): Document | undefined {
     return this.iframe.contentDocument ?? this.iframe.contentWindow?.document;
   }
@@ -259,6 +262,64 @@ export class CallControl extends EventEmitter implements CallControlState {
     if (!this.sound && this.microphone) {
       this.toggleMicrophone();
     }
+  }
+
+  public get onHold(): boolean {
+    return this.heldState !== undefined;
+  }
+
+  /**
+   * Put the call on hold: stop sending (microphone, camera, screen share) and
+   * stop hearing the others.
+   *
+   * Element's /holdcall is for legacy 1:1 calls, where hold is SDP signalling
+   * the other side shows as "on hold". Element Call has no hold, so the others
+   * see a muted participant with the camera off. None of this is a user
+   * toggle: the saved mute preference stays as it was.
+   *
+   * Returns false when the call is already on hold.
+   */
+  public async hold(): Promise<boolean> {
+    if (this.heldState) {
+      return false;
+    }
+
+    this.heldState = this.state;
+    if (this.screenshare) {
+      this.toggleScreenshare();
+    }
+
+    this.setSound(false);
+    this.state = new CallControlState(false, false, false, this.screenshare, this.spotlight);
+    this.emitStateUpdate();
+    await this.setMediaState({ audio_enabled: false, video_enabled: false });
+    return true;
+  }
+
+  /**
+   * Take the call off hold, restoring microphone, camera and sound as they were
+   * before it. A screen share is not restarted: that needs the picker again.
+   *
+   * Returns false when the call is not on hold.
+   */
+  public async unhold(): Promise<boolean> {
+    const held = this.heldState;
+    if (!held) {
+      return false;
+    }
+
+    this.heldState = undefined;
+    this.setSound(held.sound);
+    this.state = new CallControlState(
+      held.microphone,
+      held.video,
+      held.sound,
+      this.screenshare,
+      this.spotlight,
+    );
+    this.emitStateUpdate();
+    await this.setMediaState({ audio_enabled: held.microphone, video_enabled: held.video });
+    return true;
   }
 
   public toggleScreenshare() {

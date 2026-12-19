@@ -130,7 +130,15 @@ import { getMemberDisplayName, getMentionContent, trimReplyFromBody } from '../.
 import { CommandAutocomplete } from './CommandAutocomplete';
 import { useBotCommands } from '../../hooks/useBotCommands';
 import { addBotInvocation, findBotCommand } from '../../utils/botInvocation';
-import { Command, SHRUG, TABLEFLIP, UNFLIP, useCommands } from '../../hooks/useCommands';
+import {
+  Command,
+  CommandPrompts,
+  SHRUG,
+  TABLEFLIP,
+  UNFLIP,
+  useCommands,
+} from '../../hooks/useCommands';
+import { CommandHelpPrompt, CommandErrorDialog, VerifyDevicePrompt } from './commands';
 import { mobileOrTablet } from '../../utils/user-agent';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { ReplyLayout, ThreadIndicator } from '../../components/message';
@@ -231,7 +239,17 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const sendQueueRef = useRef<Promise<unknown>>(Promise.resolve());
     const queuedSendsRef = useRef(0);
     const direct = useIsDirectRoom();
-    const commands = useCommands(mx, room);
+    const [helpPrompt, setHelpPrompt] = useState(false);
+    const [verifyPrompt, setVerifyPrompt] = useState<{ deviceId: string; fingerprint: string }>();
+    const [commandError, setCommandError] = useState<{ command: string; message: string }>();
+    const commandPrompts = useMemo<CommandPrompts>(
+      () => ({
+        help: () => setHelpPrompt(true),
+        verify: (deviceId, fingerprint) => setVerifyPrompt({ deviceId, fingerprint }),
+      }),
+      [],
+    );
+    const commands = useCommands(mx, room, commandPrompts);
     const builtInCommandNames = useMemo(() => Object.keys(commands), [commands]);
     const botCommands = useBotCommands(room, builtInCommandNames);
     // Read once: the answer cannot change for the life of the component, and
@@ -768,6 +786,14 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       if (commandName && isBuiltInCommand) {
         plainText = trimCommand(commandName, plainText);
         customHtml = trimCommand(commandName, customHtml);
+
+        // Bad arguments are reported before anything happens, and the
+        // composer keeps the text so it can be fixed rather than retyped.
+        const usageError = commands[commandName as Command].validate?.(plainText);
+        if (usageError) {
+          setCommandError({ command: commandName, message: usageError });
+          return;
+        }
       }
       if (commandName === Command.Me) {
         msgType = MsgType.Emote;
@@ -795,6 +821,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         // The user asked for raw HTML. It is still sanitised on render, by the
         // same parser that sanitises everyone else's messages.
         customHtml = plainText;
+      } else if (commandName === Command.Spoiler) {
+        // Always HTML, as in Element: the spoiler is the span, so a message
+        // whose markup equals its text must not lose it to the shortcut below.
+        customHtml = `<span data-mx-spoiler>${customHtml}</span>`;
       } else if (commandName === Command.Poll) {
         // Opens the prompt instead of sending anything. The typed remainder is
         // discarded rather than pre-filling the question, because `/poll` with
@@ -823,7 +853,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       } else if (commandName && isBuiltInCommand) {
         const commandContent = commands[commandName as Command];
         if (commandContent) {
-          commandContent.exe(plainText);
+          commandContent.exe(plainText).catch((err) => {
+            console.error(`/${commandName} failed`, err);
+            setCommandError({ command: commandName, message: errorMessage(err) });
+          });
         }
         resetEditor(editor);
         resetEditorHistory(editor);
@@ -859,7 +892,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       // `/html` is the one case where body and formatted body are identical on
       // purpose — the typed text IS the markup — so the usual "they match, skip
       // the HTML" shortcut would throw away the entire point of the command.
-      const forceHtml = commandName === Command.Html;
+      const forceHtml = commandName === Command.Html || commandName === Command.Spoiler;
 
       if (forceHtml || replyDraft || !customHtmlEqualsPlainText(formattedBody, body)) {
         content.format = 'org.matrix.custom.html';
@@ -1140,6 +1173,28 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     return (
       <div ref={ref}>
         {pollPrompt && <PollCreatePrompt room={room} requestClose={() => setPollPrompt(false)} />}
+        {helpPrompt && (
+          <CommandHelpPrompt
+            commands={commands}
+            botCommands={botCommands}
+            showLocation={!!mapStyleUrl}
+            requestClose={() => setHelpPrompt(false)}
+          />
+        )}
+        {verifyPrompt && (
+          <VerifyDevicePrompt
+            deviceId={verifyPrompt.deviceId}
+            fingerprint={verifyPrompt.fingerprint}
+            requestClose={() => setVerifyPrompt(undefined)}
+          />
+        )}
+        {commandError && (
+          <CommandErrorDialog
+            command={commandError.command}
+            message={commandError.message}
+            requestClose={() => setCommandError(undefined)}
+          />
+        )}
         {locationPrompt && (
           <LocationPicker
             room={room}

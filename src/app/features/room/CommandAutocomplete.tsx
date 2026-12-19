@@ -73,11 +73,15 @@ export function CommandAutocomplete({
   const botCommands = useBotCommands(room, builtInNames);
 
   const suggestions = useMemo<Suggestion[]>(() => {
-    const builtIn: Suggestion[] = builtInNames.map((name) => ({
-      name,
-      insertName: name,
-      description: commands[name].description,
-    }));
+    const builtIn: Suggestion[] = builtInNames.map((name) => {
+      const suggestion: Suggestion = {
+        name,
+        insertName: name,
+        description: commands[name].description,
+      };
+      if (commands[name].args) suggestion.args = commands[name].args;
+      return suggestion;
+    });
 
     const fromBots: Suggestion[] = botCommands.map((entry: BotCommandEntry) => {
       const suggestion: Suggestion = {

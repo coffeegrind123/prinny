@@ -31,8 +31,7 @@ import { usePowerLevelsContext } from '../../../hooks/usePowerLevels';
 import { useRoomPermissions } from '../../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { ModalFlexScroll } from '../../../styles/Modal.css';
-
-const WIDGET_STATE_TYPE = 'im.vector.modular.widgets';
+import { WIDGET_STATE_TYPE, addRoomWidget } from '../../../plugins/widget/roomWidget';
 
 type RoomWidgetsPromptProps = {
   room: Room;
@@ -55,18 +54,7 @@ export function RoomWidgetsPrompt({ room, requestClose }: RoomWidgetsPromptProps
   const [addState, add] = useAsyncCallback<void, Error, [string, string]>(
     useCallback(
       async (widgetUrl, widgetName) => {
-        const id = `prinny-${Date.now()}`;
-        await mx.sendStateEvent(
-          room.roomId,
-          WIDGET_STATE_TYPE as never,
-          {
-            type: 'customwidget',
-            url: widgetUrl,
-            name: widgetName || 'Widget',
-            creatorUserId: mx.getSafeUserId(),
-          } as never,
-          id,
-        );
+        await addRoomWidget(mx, room.roomId, widgetUrl, widgetName);
         setUrl('');
         setName('');
       },
