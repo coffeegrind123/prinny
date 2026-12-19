@@ -44,6 +44,7 @@ import {
 import { getVoiceAudioBlock, isVoiceMessageContent } from '../utils/voice-message';
 import { effectForMsgType } from '../plugins/effects';
 import { isMediaAutoEmbedUrl } from '../utils/mediaAutoEmbed';
+import { bundledPreviewUrls, parseBundledUrlPreviews } from '../utils/bundledUrlPreviews';
 import { MediaAutoEmbed } from './message/content';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
@@ -57,6 +58,8 @@ type RenderMessageContentProps = {
   getContent: <T>() => T;
   mediaAutoLoad?: boolean;
   urlPreview?: boolean;
+  /** For "Only Sent Previews in Encrypted Rooms": that setting applies only here. */
+  encryptedRoom?: boolean;
   highlightRegex?: RegExp;
   htmlReactParserOptions: HTMLReactParserOptions;
   linkifyOpts: Opts;
@@ -84,6 +87,7 @@ export function RenderMessageContent({
   getContent,
   mediaAutoLoad,
   urlPreview,
+  encryptedRoom,
   highlightRegex,
   htmlReactParserOptions,
   linkifyOpts,
@@ -95,6 +99,8 @@ export function RenderMessageContent({
 }: RenderMessageContentProps) {
   const [autoEmbedHosts] = useSetting(settingsAtom, 'mediaAutoEmbedHosts');
   const [mediaFeedViewer] = useSetting(settingsAtom, 'mediaFeedViewer');
+  const [readBundledUrlPreviews] = useSetting(settingsAtom, 'readBundledUrlPreviews');
+  const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
   const setMediaFeedRequest = useSetAtom(mediaFeedRequestAtom);
 
   const feedAvailable = mediaFeedViewer && !!roomId && !!eventId;
@@ -106,7 +112,19 @@ export function RenderMessageContent({
     // Each card is a homeserver /preview_url request and often a third-party
     // fetch, so a message pasting dozens of links stops at the first few
     // (upstream 7ace8789).
-    const filteredUrls = urls.filter((url) => !testMatrixTo(url)).slice(0, MAX_URL_PREVIEWS);
+    // MSC4095: a bundle decides which links get a card and supplies their
+    // data. The dedicated embeds (YouTube, X, Bluesky, ...) still own their
+    // links; a bundle only stands in for the homeserver's /preview_url answer.
+    const bundle = readBundledUrlPreviews
+      ? parseBundledUrlPreviews(getContent<IContent>())
+      : undefined;
+    const bundledOnly = readBundledUrlPreviews && encUrlPreviewBundledOnly && !!encryptedRoom;
+    const bundledPreview = (url: string) =>
+      bundle && !bundle.optedOut ? bundle.previews.get(url) : undefined;
+
+    const filteredUrls = bundledPreviewUrls(urls, bundle)
+      .filter((url) => !testMatrixTo(url))
+      .slice(0, MAX_URL_PREVIEWS);
     if (filteredUrls.length === 0) return undefined;
 
     // A direct video link on a trusted host is played in place; everything else
@@ -134,6 +152,8 @@ export function RenderMessageContent({
                 roomId={roomId}
                 eventId={eventId}
                 mediaPreviews={mediaAutoLoad}
+                bundled={bundledPreview(url)}
+                homeserverPreview={!bundledOnly}
               />
             ))}
           </UrlPreviewHolder>

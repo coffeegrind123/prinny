@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSetAtom } from 'jotai';
 import { IPreviewUrlResponse } from 'matrix-js-sdk';
 import {
@@ -79,6 +79,8 @@ import {
 import { isTauri } from '../../utils/desktop-notifications';
 import { mediaFeedRequestAtom } from '../../state/roomGallery';
 import { getHomeserverUrlPreview } from '../../utils/homeserverUrlPreview';
+import { BundledPreview, BundledPreviewKind } from '../../utils/bundledUrlPreviews';
+import { useBundledImage } from './useBundledImage';
 
 const linkStyles = { color: color.Secondary.Main, textDecoration: 'none' };
 
@@ -407,8 +409,16 @@ export const UrlPreviewCard = as<
      */
     roomId?: string;
     eventId?: string;
+    /**
+     * The sender's MSC4095 preview of this link. A full one replaces the
+     * homeserver's /preview_url answer; the dedicated embeds below still take
+     * the links they handle, and fall back to it instead of the homeserver.
+     */
+    bundled?: BundledPreview;
+    /** False when this room shows only sent previews: never ask the homeserver. */
+    homeserverPreview?: boolean;
   }
->(({ url, ts, renderViewer, roomId, eventId, ...props }, ref) => {
+>(({ url, ts, renderViewer, roomId, eventId, bundled, homeserverPreview, ...props }, ref) => {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [useVxTwitter] = useSetting(settingsAtom, 'useVxTwitter');
@@ -717,7 +727,19 @@ export const UrlPreviewCard = as<
   // scraped, not a fault in the homeserver or this client — the fix is not to
   // ask. It IS asked once vxtwitter itself fails, because that is the one case
   // where the standard card is what gets rendered.
-  const skipHomeserverPreview = directAudio || (twId !== null && !vxError);
+  const bundledFull = bundled?.kind === BundledPreviewKind.Full ? bundled : undefined;
+  const bundledImageUrl = useBundledImage(
+    bundledFull?.encryptedImage,
+    bundledFull?.preview['og:image:type'] as string | undefined,
+  );
+  const bundledPreview = useMemo((): IPreviewUrlResponse | undefined => {
+    if (!bundledFull) return undefined;
+    if (!bundledImageUrl) return bundledFull.preview;
+    return { ...bundledFull.preview, 'og:image': bundledImageUrl };
+  }, [bundledFull, bundledImageUrl]);
+
+  const skipHomeserverPreview =
+    directAudio || (twId !== null && !vxError) || !!bundledFull || homeserverPreview === false;
 
   useEffect(() => {
     if (skipHomeserverPreview) return;
@@ -1905,7 +1927,8 @@ export const UrlPreviewCard = as<
   }
 
   const effectivePreview =
-    previewStatus.status === AsyncStatus.Success ? previewStatus.data : ogFallback;
+    bundledPreview ??
+    (previewStatus.status === AsyncStatus.Success ? previewStatus.data : ogFallback);
 
   // Keep rendering nothing while a fallback fetch is still outstanding (status
   // is Error but we've opted in and haven't given up) so the card can appear
@@ -2015,7 +2038,10 @@ export const UrlPreviewCard = as<
     // http(s) URL takes the direct-image path; anything else falls through to
     // mxcUrlToHttp, which yields undefined for a non-mxc value and renders no
     // image at all.
-    const isDirectImage = isWebUrl(rawOgImage);
+    // A bundled image decrypted to an object URL is used as it is, like a
+    // direct image: there is nothing on the homeserver to thumbnail.
+    const isDirectImage =
+      isWebUrl(rawOgImage) || (!!bundledImageUrl && rawOgImage === bundledImageUrl);
 
     // Is the preview image an animation? Three independent signals, because
     // each covers a case the others miss:

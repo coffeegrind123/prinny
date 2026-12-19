@@ -42,6 +42,14 @@ import {
   replaceShortcodeWithEmoji,
 } from '../../../components/editor';
 import { useSetting } from '../../../state/hooks/settings';
+import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { BUNDLED_URL_PREVIEWS_KEY, rawBundleEntries } from '../../../utils/bundledUrlPreviews';
+import {
+  buildUrlPreviewBundle,
+  bundleForEdit,
+  createBundleSource,
+} from '../../../utils/bundledUrlPreviewSend';
+import { bundleUrlsOf } from '../../../hooks/useComposerUrlPreviews';
 import { settingsAtom } from '../../../state/settings';
 import { getKeybindDefinition } from '../../../state/keybinds';
 import { UseStateProvider } from '../../../components/UseStateProvider';
@@ -76,6 +84,10 @@ export const MessageEditor = as<'div', MessageEditorProps>(
     const [globalToolbar] = useSetting(settingsAtom, 'editorToolbar');
     const [isMarkdown] = useSetting(settingsAtom, 'isMarkdown');
     const [discordMarkdown] = useSetting(settingsAtom, 'discordMarkdown');
+    const [sendBundledUrlPreviews] = useSetting(settingsAtom, 'sendBundledUrlPreviews');
+    const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
+    const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
+    const useAuthentication = useMediaAuthentication();
     const [toolbar, setToolbar] = useState(globalToolbar);
     const isComposing = useComposingCheck();
 
@@ -179,6 +191,27 @@ export const MessageEditor = as<'div', MessageEditorProps>(
           newContent.formatted_body = customHtml;
         }
 
+        // MSC4095: the edit carries its own bundle in m.new_content.
+        delete newContent[BUNDLED_URL_PREVIEWS_KEY];
+        const newUrls = bundleUrlsOf(plainText, newContent.formatted_body);
+        const oldUrls = prevBody ? bundleUrlsOf(prevBody, prevCustomHtml) : [];
+        const encrypted = room.hasEncryptionStateEvent();
+        const sendPreviews = sendBundledUrlPreviews && (encrypted ? encUrlPreview : urlPreview);
+        const bundle = await bundleForEdit(
+          newUrls,
+          oldUrls,
+          rawBundleEntries(prevContent),
+          sendPreviews
+            ? (urls) =>
+                buildUrlPreviewBundle(
+                  urls,
+                  new Set(),
+                  (url) => createBundleSource(mx, url, encrypted, useAuthentication).source,
+                )
+            : undefined,
+        );
+        if (bundle) newContent[BUNDLED_URL_PREVIEWS_KEY] = bundle;
+
         const content: IContent = {
           ...newContent,
           body: `* ${newContent.body}`,
@@ -203,6 +236,11 @@ export const MessageEditor = as<'div', MessageEditorProps>(
         discordMarkdown,
         getPrevContent,
         getPrevBodyAndFormattedBody,
+        room,
+        sendBundledUrlPreviews,
+        urlPreview,
+        encUrlPreview,
+        useAuthentication,
       ]),
     );
 

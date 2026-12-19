@@ -1951,6 +1951,7 @@ export function RoomTimeline({
                 getContent={getContent}
                 mediaAutoLoad={mediaAutoLoad}
                 urlPreview={showUrlPreview}
+                encryptedRoom={room.hasEncryptionStateEvent()}
                 htmlReactParserOptions={htmlReactParserOptions}
                 linkifyOpts={linkifyOpts}
                 renderLocationMap={renderLocationMap}
@@ -2081,6 +2082,7 @@ export function RoomTimeline({
                       getContent={getContent}
                       mediaAutoLoad={mediaAutoLoad}
                       urlPreview={showUrlPreview}
+                      encryptedRoom={room.hasEncryptionStateEvent()}
                       htmlReactParserOptions={htmlReactParserOptions}
                       linkifyOpts={linkifyOpts}
                       renderLocationMap={renderLocationMap}

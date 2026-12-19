@@ -8,6 +8,7 @@ import { isMediaRevealed, revealMedia } from '../../utils/mediaConsent';
 import { UrlPreview, UrlPreviewContent } from './UrlPreview';
 import { UrlPreviewCard } from './UrlPreviewCard';
 import { getHomeserverUrlPreview } from '../../utils/homeserverUrlPreview';
+import { BundledPreview, BundledPreviewKind } from '../../utils/bundledUrlPreviews';
 
 const DESCRIPTION_MAX_CHARS = 300;
 
@@ -30,13 +31,31 @@ type GatedUrlPreviewCardProps = ComponentProps<typeof UrlPreviewCard> & {
  */
 const consentKey = (url: string): string => `url:${url}`;
 
-const TextOnlyUrlPreview = as<'div', { url: string; ts: number; onShowMedia: () => void }>(
-  ({ url, ts, onShowMedia, ...props }, ref) => {
+type TextOnlyUrlPreviewProps = {
+  url: string;
+  ts: number;
+  onShowMedia: () => void;
+  bundled?: BundledPreview;
+  homeserverPreview?: boolean;
+};
+
+const TextOnlyUrlPreview = as<'div', TextOnlyUrlPreviewProps>(
+  ({ url, ts, onShowMedia, bundled, homeserverPreview = true, ...props }, ref) => {
     const mx = useMatrixClient();
     const safeUrl = webUrlOrUndefined(url);
 
+    // A bundled preview's text is shown as it came; its image waits for
+    // "Show media" like any other.
     const [previewState, loadPreview] = useAsyncCallback(
-      useCallback(() => getHomeserverUrlPreview(mx, url, ts), [mx, url, ts]),
+      useCallback(async () => {
+        if (bundled?.kind === BundledPreviewKind.Full) {
+          return bundled.preview;
+        }
+        if (!homeserverPreview) {
+          throw new Error('Only sent previews are shown in this room');
+        }
+        return getHomeserverUrlPreview(mx, url, ts);
+      }, [mx, url, ts, bundled, homeserverPreview]),
     );
 
     useEffect(() => {
@@ -105,7 +124,7 @@ const TextOnlyUrlPreview = as<'div', { url: string; ts: number; onShowMedia: () 
 );
 
 export function GatedUrlPreviewCard({ mediaPreviews, ...props }: GatedUrlPreviewCardProps) {
-  const { url, ts } = props;
+  const { url, ts, bundled, homeserverPreview } = props;
   const [consented, setConsented] = useState(() => isMediaRevealed(consentKey(url)));
 
   if (mediaPreviews !== false || consented) {
@@ -116,6 +135,8 @@ export function GatedUrlPreviewCard({ mediaPreviews, ...props }: GatedUrlPreview
     <TextOnlyUrlPreview
       url={url}
       ts={ts}
+      bundled={bundled}
+      homeserverPreview={homeserverPreview}
       onShowMedia={() => {
         revealMedia(consentKey(url));
         setConsented(true);

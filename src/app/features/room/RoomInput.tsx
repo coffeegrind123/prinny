@@ -134,6 +134,9 @@ import { Command, SHRUG, TABLEFLIP, UNFLIP, useCommands } from '../../hooks/useC
 import { mobileOrTablet } from '../../utils/user-agent';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { ReplyLayout, ThreadIndicator } from '../../components/message';
+import { useComposerUrlPreviews } from '../../hooks/useComposerUrlPreviews';
+import { BUNDLED_URL_PREVIEWS_KEY } from '../../utils/bundledUrlPreviews';
+import { ComposerUrlPreviews } from './ComposerUrlPreviews';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
@@ -218,6 +221,15 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [hideTypingStatus] = useSetting(settingsAtom, 'hideTypingStatus');
     const [galleryUploads] = useSetting(settingsAtom, 'galleryUploads');
     const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+    const [sendBundledUrlPreviews] = useSetting(settingsAtom, 'sendBundledUrlPreviews');
+    const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
+    const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
+    const roomPreviewsOn = room.hasEncryptionStateEvent() ? encUrlPreview : urlPreview;
+    const urlPreviews = useComposerUrlPreviews(room, sendBundledUrlPreviews && roomPreviewsOn);
+    // Sends that wait for their link previews are queued, so a message typed
+    // after one cannot overtake it.
+    const sendQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+    const queuedSendsRef = useRef(0);
     const direct = useIsDirectRoom();
     const commands = useCommands(mx, room);
     const builtInCommandNames = useMemo(() => Object.keys(commands), [commands]);
@@ -348,6 +360,17 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         prepareToEncrypt();
         window.clearTimeout(draftTimerRef.current);
         draftTimerRef.current = window.setTimeout(storeDraft, DRAFT_STORE_DELAY_MS);
+        urlPreviews.update(() => ({
+          body: toPlainText(editor.children, isMarkdown).trim(),
+          formattedBody: trimCustomHtml(
+            toMatrixCustomHTML(editor.children, {
+              allowTextFormatting: true,
+              allowBlockMarkdown: isMarkdown,
+              allowInlineMarkdown: isMarkdown,
+              discordMarkdown,
+            }),
+          ),
+        }));
       }
       if (!emojiShortcodeReplace) return;
       // Only look when the change actually introduced a ':'. Every keystroke
@@ -359,7 +382,16 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       if (hasColonInsert) {
         replaceShortcodeWithEmoji(editor, emojiShortcodeMap);
       }
-    }, [editor, emojiShortcodeMap, emojiShortcodeReplace, prepareToEncrypt, storeDraft]);
+    }, [
+      editor,
+      emojiShortcodeMap,
+      emojiShortcodeReplace,
+      prepareToEncrypt,
+      storeDraft,
+      urlPreviews,
+      isMarkdown,
+      discordMarkdown,
+    ]);
 
     const voiceRecorder = useVoiceRecorder(roomId);
     const micPermission = useMicrophonePermission();
@@ -834,7 +866,25 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         content.formatted_body = formattedBody;
       }
       applyRelation(content);
-      mx.sendMessage(roomId, content as any);
+      // MSC4095: attach the previews of the message's links. The bundle may
+      // wait briefly for a preview or an image upload, so the message is
+      // queued behind it rather than sent here.
+      const bundle = urlPreviews.takeBundle(body, content.formatted_body);
+      if (bundle || queuedSendsRef.current > 0) {
+        queuedSendsRef.current += 1;
+        sendQueueRef.current = sendQueueRef.current
+          .then(async () => {
+            const entries = await bundle;
+            if (entries) content[BUNDLED_URL_PREVIEWS_KEY] = entries;
+            return mx.sendMessage(roomId, content as any);
+          })
+          .catch((err) => console.error('Failed to send message', err))
+          .finally(() => {
+            queuedSendsRef.current -= 1;
+          });
+      } else {
+        mx.sendMessage(roomId, content as any);
+      }
       resetEditor(editor);
       resetEditorHistory(editor);
       setReplyDraft(undefined);
@@ -857,6 +907,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       applyRelation,
       mapStyleUrl,
       isMobile,
+      urlPreviews,
     ]);
 
     // A quick-reply key sends its label as an ordinary message — no callback,
@@ -1245,6 +1296,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 </Box>
               )}
               {voiceActive && <VoiceRecordBar controls={voiceRecorder} onSend={handleSendVoice} />}
+              <ComposerUrlPreviews previews={urlPreviews.previews} onRemove={urlPreviews.remove} />
               {replyDraft && (
                 <div>
                   <Box

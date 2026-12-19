@@ -365,6 +365,7 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
               edited={!!event.replacingEvent()}
               mediaAutoLoad={mediaAutoLoad}
               urlPreview={urlPreview}
+              encryptedRoom={room.hasEncryptionStateEvent()}
               htmlReactParserOptions={htmlReactParserOptions}
               linkifyOpts={linkifyOpts}
               outlineAttachment
@@ -422,6 +423,7 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
                       getContent={getContent}
                       mediaAutoLoad={mediaAutoLoad}
                       urlPreview={urlPreview}
+                      encryptedRoom={room.hasEncryptionStateEvent()}
                       htmlReactParserOptions={htmlReactParserOptions}
                       linkifyOpts={linkifyOpts}
                     />

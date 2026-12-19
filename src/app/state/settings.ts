@@ -118,6 +118,18 @@ export interface Settings {
   mediaFeedViewer: boolean;
   urlPreview: boolean;
   encUrlPreview: boolean;
+  /**
+   * MSC4095: build a link's card from the preview its sender attached to the
+   * message (`com.beeper.linkpreviews`), instead of asking our homeserver.
+   */
+  readBundledUrlPreviews: boolean;
+  /**
+   * In encrypted rooms, show only previews the sender attached, so no link
+   * from an encrypted message is ever sent to our homeserver's /preview_url.
+   */
+  encUrlPreviewBundledOnly: boolean;
+  /** MSC4095: attach our previews of a message's links to the message. */
+  sendBundledUrlPreviews: boolean;
   showHiddenEvents: boolean;
   legacyUsernameColor: boolean;
 
@@ -400,6 +412,13 @@ const defaultSettings: Settings = {
   // people expect to just work, and the settings tile says what it costs, so
   // this defaults on and can be switched off there.
   encUrlPreview: true,
+  // On: reading a bundle sends nothing anywhere, and in an encrypted room it
+  // replaces a /preview_url call that hands the link to the homeserver.
+  readBundledUrlPreviews: true,
+  encUrlPreviewBundledOnly: false,
+  // Off: the bundle is visible to every other client in the room, and in an
+  // encrypted room it means uploading an encrypted copy of each preview image.
+  sendBundledUrlPreviews: false,
   showHiddenEvents: false,
   legacyUsernameColor: false,
 

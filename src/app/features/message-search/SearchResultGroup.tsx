@@ -172,6 +172,7 @@ export function SearchResultGroup({
             getContent={getContent}
             mediaAutoLoad={mediaAutoLoad}
             urlPreview={urlPreview}
+            encryptedRoom={room.hasEncryptionStateEvent()}
             htmlReactParserOptions={htmlReactParserOptions}
             linkifyOpts={linkifyOpts}
             highlightRegex={highlightRegex}

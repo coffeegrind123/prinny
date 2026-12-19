@@ -416,6 +416,7 @@ function RoomNotificationsGroupComp({
             getContent={getContent}
             mediaAutoLoad={mediaAutoLoad}
             urlPreview={urlPreview}
+            encryptedRoom={room.hasEncryptionStateEvent()}
             htmlReactParserOptions={htmlReactParserOptions}
             linkifyOpts={linkifyOpts}
             outlineAttachment
@@ -476,6 +477,7 @@ function RoomNotificationsGroupComp({
                     getContent={getContent}
                     mediaAutoLoad={mediaAutoLoad}
                     urlPreview={urlPreview}
+                    encryptedRoom={room.hasEncryptionStateEvent()}
                     htmlReactParserOptions={htmlReactParserOptions}
                     linkifyOpts={linkifyOpts}
                   />

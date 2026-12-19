@@ -1600,6 +1600,18 @@ function Messages() {
   const [galleryUploads, setGalleryUploads] = useSetting(settingsAtom, 'galleryUploads');
   const [urlPreview, setUrlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview, setEncUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
+  const [readBundledUrlPreviews, setReadBundledUrlPreviews] = useSetting(
+    settingsAtom,
+    'readBundledUrlPreviews',
+  );
+  const [encUrlPreviewBundledOnly, setEncUrlPreviewBundledOnly] = useSetting(
+    settingsAtom,
+    'encUrlPreviewBundledOnly',
+  );
+  const [sendBundledUrlPreviews, setSendBundledUrlPreviews] = useSetting(
+    settingsAtom,
+    'sendBundledUrlPreviews',
+  );
   const [showHiddenEvents, setShowHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
   const [showAllTimestamps, setShowAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
   const [searchOperators, setSearchOperators] = useSetting(settingsAtom, 'searchOperators');
@@ -1730,6 +1742,46 @@ function Messages() {
         <SettingTile
           title="URL Preview in Encrypted Rooms"
           after={<Switch variant="Primary" value={encUrlPreview} onChange={setEncUrlPreview} />}
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Use Previews Sent with Messages"
+          description="Some apps attach their own preview of each link to the message (MSC4095). The card is then built from that, without asking your homeserver about the link. Special embeds such as YouTube or X still take over their links."
+          after={
+            <Switch
+              variant="Primary"
+              value={readBundledUrlPreviews}
+              onChange={setReadBundledUrlPreviews}
+            />
+          }
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Only Sent Previews in Encrypted Rooms"
+          description="In encrypted rooms, show a card only when the sender attached its preview. Links from encrypted messages are then never sent to your homeserver to be previewed."
+          after={
+            <Switch
+              variant="Primary"
+              disabled={!encUrlPreview || !readBundledUrlPreviews}
+              value={encUrlPreviewBundledOnly}
+              onChange={setEncUrlPreviewBundledOnly}
+            />
+          }
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Attach Link Previews to Messages"
+          description="Previews of the links you send go inside the message, shown above the composer before you send, where you can remove them. Other people's apps then need not fetch them, which keeps links in encrypted rooms away from their homeservers. In encrypted rooms each preview image is encrypted and uploaded with the message."
+          after={
+            <Switch
+              variant="Primary"
+              value={sendBundledUrlPreviews}
+              onChange={setSendBundledUrlPreviews}
+            />
+          }
         />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
