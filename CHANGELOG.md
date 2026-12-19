@@ -2,6 +2,10 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 19.12.2026
+
+- `807ecbd` Added **Report Room and Report User** — Report Room is now in a room's menu (room list and room header), and Report User in the ⋯ menu of someone's profile. Both ask for a reason (up to 1000 characters) and send it to the admins of your own server; the dialog says so, and warns when the person is on another server, since your admins may not be able to act on that account. Tick **Also leave the room** or **Also block this user** to do that in the same step. Shown only when your server supports them (Matrix v1.13 for rooms, v1.14 for users, or their unstable flags); **Report all as spam** on invites now uses the same check.
+
 ## 13.12.2026
 
 - `652abfd` Added **a thread list and thread unreads** — a Threads button in the room header (and in More Options on phones) lists the room's threads, newest activity first, with All threads and My threads, each showing its reply count, its latest reply and how many messages in it you haven't read. A message's "N replies" tile now shows the thread's unread count too, and opening a thread marks only that thread read. A new Threads button in the sidebar (top bar in that layout) lists every room with unread threads, across spaces. New setting **Show Thread Replies in the Room** (Settings › General › Messages, on by default): turn it off to see thread replies only in their thread, as Element does; reading the room then leaves those threads unread. The reply count on a thread no longer stays at the number it had when the room was first loaded.
