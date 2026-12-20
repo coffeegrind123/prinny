@@ -27,7 +27,15 @@ import { useDirectRooms } from './useDirectRooms';
 import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useShellLayout } from '../../../hooks/useShellLayout';
-import { DirectsNavActions, DirectsNavList, MarkAsReadMenuItem, UnreadOnlyMenuItem } from '../nav';
+import {
+  DirectsNavActions,
+  DirectsNavList,
+  MarkAsReadMenuItem,
+  SectionsNav,
+  UnreadOnlyMenuItem,
+} from '../nav';
+import { SectionsHeaderMenuItems } from '../../../features/room-sections';
+import { HOME_SPACE_KEY } from '../../../utils/roomSections';
 import { Home } from '../home/Home';
 
 type DirectMenuProps = {
@@ -39,6 +47,7 @@ const DirectMenu = forwardRef<HTMLDivElement, DirectMenuProps>(({ rooms, request
     <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
       <UnreadOnlyMenuItem setting="unreadDirectsOnly">Show unread only</UnreadOnlyMenuItem>
       <MarkAsReadMenuItem rooms={rooms} requestClose={requestClose} />
+      <SectionsHeaderMenuItems spaceKey={HOME_SPACE_KEY} requestClose={requestClose} />
     </Box>
   </Menu>
 ));
@@ -165,7 +174,21 @@ function DirectNav() {
             <NavCategory>
               <DirectsNavActions />
             </NavCategory>
+            <SectionsNav
+              base="home"
+              showRooms={false}
+              showDirects
+              placement="above"
+              scrollRef={scrollRef}
+            />
             <DirectsNavList scrollRef={scrollRef} />
+            <SectionsNav
+              base="home"
+              showRooms={false}
+              showDirects
+              placement="below"
+              scrollRef={scrollRef}
+            />
           </Box>
         </PageNavContent>
       )}

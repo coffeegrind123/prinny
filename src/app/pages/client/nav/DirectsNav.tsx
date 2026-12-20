@@ -1,4 +1,4 @@
-import { RefObject, useMemo, useRef } from 'react';
+import { RefObject, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Box, Icon, Icons, Text } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -33,6 +33,8 @@ import { useScrollElement } from '../../../hooks/useScrollElement';
 import { useScrollMargin } from '../../../hooks/useScrollMargin';
 import { useRegisterNavRoomOrder } from '../../../state/hooks/navRoomOrder';
 import { useRoomsByActivity } from '../../../hooks/useRoomsByActivity';
+import { useRoomToSection } from '../../../hooks/useRoomSections';
+import { PlainListDropTarget, SectionDraggableRoom } from '../../../features/room-sections';
 
 /**
  * Create Chat. Direct messages keep their own `/direct` route tree whichever
@@ -80,6 +82,7 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   const selectedRoomId = useSelectedRoom();
   const [unreadOnly] = useSetting(settingsAtom, 'unreadDirectsOnly');
   const pinned = useRoomFavourites();
+  const roomToSection = useRoomToSection();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollElement = useScrollElement(scrollRef);
@@ -89,8 +92,12 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   // left a DM where it was after a message that changes neither (your own, sent from another
   // device; one in a muted chat).
   const directIds = useMemo(
-    () => Array.from(directs).filter((roomId) => !archivedDirects.has(roomId)),
-    [directs, archivedDirects],
+    () =>
+      Array.from(directs).filter(
+        // A chat in a custom section is listed there instead (empty while sections are off).
+        (roomId) => !archivedDirects.has(roomId) && !roomToSection.has(roomId),
+      ),
+    [directs, archivedDirects, roomToSection],
   );
   const directsByActivity = useRoomsByActivity(mx, directIds);
 
@@ -125,51 +132,60 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
     scrollMargin,
   });
 
+  const acceptsDrop = useCallback(
+    (roomId: string) => directs.includes(roomId) && !archivedDirects.has(roomId),
+    [directs, archivedDirects],
+  );
+
   return (
-    <NavCategory>
-      <NavCategoryHeader>
-        {/*
+    <PlainListDropTarget accepts={acceptsDrop}>
+      <NavCategory>
+        <NavCategoryHeader>
+          {/*
           No collapse chevron here. "Collapsing" this category did not hide
           anything — it filtered the list down to unread chats, which is
           precisely what "Show unread only" in the header menu does. Two
           controls, one behaviour, independent states, and nothing to say which
           was in charge. The menu item is now the only unread filter.
         */}
-        <RoomNavCategoryLabel>Chats</RoomNavCategoryLabel>
-      </NavCategoryHeader>
-      <div
-        ref={containerRef}
-        style={{
-          position: 'relative',
-          height: virtualizer.getTotalSize(),
-        }}
-      >
-        {virtualizer.getVirtualItems().map((vItem) => {
-          const roomId = sortedDirects[vItem.index];
-          const room = mx.getRoom(roomId);
-          if (!room) return null;
-          const selected = selectedRoomId === roomId;
+          <RoomNavCategoryLabel>Chats</RoomNavCategoryLabel>
+        </NavCategoryHeader>
+        <div
+          ref={containerRef}
+          style={{
+            position: 'relative',
+            height: virtualizer.getTotalSize(),
+          }}
+        >
+          {virtualizer.getVirtualItems().map((vItem) => {
+            const roomId = sortedDirects[vItem.index];
+            const room = mx.getRoom(roomId);
+            if (!room) return null;
+            const selected = selectedRoomId === roomId;
 
-          return (
-            <VirtualTile
-              virtualItem={vItem}
-              scrollMargin={scrollMargin}
-              key={roomId}
-              ref={virtualizer.measureElement}
-            >
-              <RoomNavItem
-                room={room}
-                selected={selected}
-                showAvatar
-                direct
-                pinnable
-                linkPath={getDirectRoomPath(getCanonicalAliasOrRoomId(mx, roomId))}
-                notificationMode={getRoomNotificationMode(notificationPreferences, room.roomId)}
-              />
-            </VirtualTile>
-          );
-        })}
-      </div>
-    </NavCategory>
+            return (
+              <VirtualTile
+                virtualItem={vItem}
+                scrollMargin={scrollMargin}
+                key={roomId}
+                ref={virtualizer.measureElement}
+              >
+                <SectionDraggableRoom roomId={roomId}>
+                  <RoomNavItem
+                    room={room}
+                    selected={selected}
+                    showAvatar
+                    direct
+                    pinnable
+                    linkPath={getDirectRoomPath(getCanonicalAliasOrRoomId(mx, roomId))}
+                    notificationMode={getRoomNotificationMode(notificationPreferences, room.roomId)}
+                  />
+                </SectionDraggableRoom>
+              </VirtualTile>
+            );
+          })}
+        </div>
+      </NavCategory>
+    </PlainListDropTarget>
   );
 }

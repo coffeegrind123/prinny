@@ -20,7 +20,15 @@ import { useHomeRooms } from '../home/useHomeRooms';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { PageNav, PageNavHeader, PageNavContent } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
-import { MarkAsReadMenuItem, RoomsNavActions, RoomsNavList, UnreadOnlyMenuItem } from '../nav';
+import {
+  MarkAsReadMenuItem,
+  RoomsNavActions,
+  RoomsNavList,
+  SectionsNav,
+  UnreadOnlyMenuItem,
+} from '../nav';
+import { SectionsHeaderMenuItems } from '../../../features/room-sections';
+import { HOME_SPACE_KEY } from '../../../utils/roomSections';
 
 type RoomsMenuProps = {
   rooms: string[];
@@ -31,6 +39,7 @@ const RoomsMenu = forwardRef<HTMLDivElement, RoomsMenuProps>(({ rooms, requestCl
     <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
       <UnreadOnlyMenuItem setting="unreadRoomsOnly">Show unread only</UnreadOnlyMenuItem>
       <MarkAsReadMenuItem rooms={rooms} requestClose={requestClose} />
+      <SectionsHeaderMenuItems spaceKey={HOME_SPACE_KEY} requestClose={requestClose} />
     </Box>
   </Menu>
 ));
@@ -151,7 +160,21 @@ export function Rooms() {
             <NavCategory>
               <RoomsNavActions base="rooms" />
             </NavCategory>
+            <SectionsNav
+              base="rooms"
+              showRooms
+              showDirects={false}
+              placement="above"
+              scrollRef={scrollRef}
+            />
             <RoomsNavList base="rooms" scrollRef={scrollRef} />
+            <SectionsNav
+              base="rooms"
+              showRooms
+              showDirects={false}
+              placement="below"
+              scrollRef={scrollRef}
+            />
           </Box>
         </PageNavContent>
       )}

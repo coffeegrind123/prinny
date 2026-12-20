@@ -1,4 +1,4 @@
-import { RefObject, useMemo, useRef } from 'react';
+import { RefObject, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Box, Icon, Icons, Text } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -54,6 +54,8 @@ import {
 import { useScrollElement } from '../../../hooks/useScrollElement';
 import { useScrollMargin } from '../../../hooks/useScrollMargin';
 import { useRegisterNavRoomOrder } from '../../../state/hooks/navRoomOrder';
+import { useRoomToSection } from '../../../hooks/useRoomSections';
+import { PlainListDropTarget, SectionDraggableRoom } from '../../../features/room-sections';
 
 /**
  * Which route tree the orphan-room list is being rendered under. The two are
@@ -181,6 +183,7 @@ export function RoomsNavList({ base, scrollRef }: RoomsNavListProps) {
   const selectedRoomId = useSelectedRoom();
   const [unreadOnly] = useSetting(settingsAtom, 'unreadRoomsOnly');
   const pinned = useRoomFavourites();
+  const roomToSection = useRoomToSection();
   const paths = roomsNavPaths[base];
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -191,19 +194,22 @@ export function RoomsNavList({ base, scrollRef }: RoomsNavListProps) {
     // Activity order while filtered, A-Z otherwise. Same pairing the collapsed
     // category used to have: a list showing only what has news reads better
     // newest-first, a full list reads better alphabetically.
-    const items = Array.from(rooms).sort(
-      factoryRoomIdByPinned(
-        pinned,
-        unreadOnly ? factoryRoomIdByActivity(mx) : factoryRoomIdByAtoZ(mx),
-      ),
-    );
+    // A room in a custom section is listed there instead (empty while sections are off).
+    const items = rooms
+      .filter((rId) => !roomToSection.has(rId))
+      .sort(
+        factoryRoomIdByPinned(
+          pinned,
+          unreadOnly ? factoryRoomIdByActivity(mx) : factoryRoomIdByAtoZ(mx),
+        ),
+      );
     if (unreadOnly) {
       return items.filter(
         (rId) => pinned.has(rId) || roomToUnread.has(rId) || rId === selectedRoomId,
       );
     }
     return items;
-  }, [mx, rooms, pinned, roomToUnread, selectedRoomId, unreadOnly]);
+  }, [mx, rooms, roomToSection, pinned, roomToUnread, selectedRoomId, unreadOnly]);
 
   // See DirectsNavList: keyboard navigation steps through what is rendered
   // here, sort order, pins, unread filter and all.
@@ -221,47 +227,53 @@ export function RoomsNavList({ base, scrollRef }: RoomsNavListProps) {
     scrollMargin,
   });
 
+  const acceptsDrop = useCallback((roomId: string) => rooms.includes(roomId), [rooms]);
+
   return (
-    <NavCategory>
-      <NavCategoryHeader>
-        {/*
+    <PlainListDropTarget accepts={acceptsDrop}>
+      <NavCategory>
+        <NavCategoryHeader>
+          {/*
           See the matching note in DirectsNavList: the chevron here filtered
           rather than collapsed. "Show unread only" in the header menu is now
           the sole filter.
         */}
-        <RoomNavCategoryLabel>Rooms</RoomNavCategoryLabel>
-      </NavCategoryHeader>
-      <div
-        ref={containerRef}
-        style={{
-          position: 'relative',
-          height: virtualizer.getTotalSize(),
-        }}
-      >
-        {virtualizer.getVirtualItems().map((vItem) => {
-          const roomId = sortedRooms[vItem.index];
-          const room = mx.getRoom(roomId);
-          if (!room) return null;
-          const selected = selectedRoomId === roomId;
+          <RoomNavCategoryLabel>Rooms</RoomNavCategoryLabel>
+        </NavCategoryHeader>
+        <div
+          ref={containerRef}
+          style={{
+            position: 'relative',
+            height: virtualizer.getTotalSize(),
+          }}
+        >
+          {virtualizer.getVirtualItems().map((vItem) => {
+            const roomId = sortedRooms[vItem.index];
+            const room = mx.getRoom(roomId);
+            if (!room) return null;
+            const selected = selectedRoomId === roomId;
 
-          return (
-            <VirtualTile
-              virtualItem={vItem}
-              scrollMargin={scrollMargin}
-              key={roomId}
-              ref={virtualizer.measureElement}
-            >
-              <RoomNavItem
-                room={room}
-                selected={selected}
-                pinnable
-                linkPath={paths.room(getCanonicalAliasOrRoomId(mx, roomId))}
-                notificationMode={getRoomNotificationMode(notificationPreferences, room.roomId)}
-              />
-            </VirtualTile>
-          );
-        })}
-      </div>
-    </NavCategory>
+            return (
+              <VirtualTile
+                virtualItem={vItem}
+                scrollMargin={scrollMargin}
+                key={roomId}
+                ref={virtualizer.measureElement}
+              >
+                <SectionDraggableRoom roomId={roomId}>
+                  <RoomNavItem
+                    room={room}
+                    selected={selected}
+                    pinnable
+                    linkPath={paths.room(getCanonicalAliasOrRoomId(mx, roomId))}
+                    notificationMode={getRoomNotificationMode(notificationPreferences, room.roomId)}
+                  />
+                </SectionDraggableRoom>
+              </VirtualTile>
+            );
+          })}
+        </div>
+      </NavCategory>
+    </PlainListDropTarget>
   );
 }

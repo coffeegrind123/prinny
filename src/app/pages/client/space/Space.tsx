@@ -70,6 +70,13 @@ import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page
 import { usePowerLevels, useRoomsPowerLevels } from '../../../hooks/usePowerLevels';
 import { useRecursiveChildScopeFactory, useSpaceChildren } from '../../../state/hooks/roomList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
+import { useRoomToSection } from '../../../hooks/useRoomSections';
+import {
+  PlainListDropTarget,
+  RoomSectionsNav,
+  SectionsHeaderMenuItems,
+} from '../../../features/room-sections';
+import { useScrollMargin } from '../../../hooks/useScrollMargin';
 import { markAsRead } from '../../../utils/notifications';
 import { useRoomsUnread } from '../../../state/hooks/unread';
 import { UseStateProvider } from '../../../components/UseStateProvider';
@@ -227,6 +234,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(({ room, requestClo
           )}
         </SpaceNotificationModeSwitcher>
         <SpaceReceiptsMenuItem space={room} />
+        <SectionsHeaderMenuItems spaceKey={room.roomId} requestClose={requestClose} />
       </Box>
       <Line variant="Surface" size="300" />
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
@@ -526,6 +534,18 @@ export function Space() {
   const callEmbed = useCallEmbed();
 
   const [closedCategories, setClosedCategories] = useAtom(useClosedNavCategoriesAtom());
+  const roomToParents = useAtomValue(roomToParentsAtom);
+  const roomToSection = useRoomToSection();
+  // Every room under this space, at any depth: what its custom sections can show.
+  const spaceRooms = useSpaceChildren(
+    allRoomsAtom,
+    space.roomId,
+    useRecursiveChildScopeFactory(mx, roomToParents),
+  );
+  const acceptsSectionDrop = useCallback(
+    (roomId: string) => spaceRooms.includes(roomId),
+    [spaceRooms],
+  );
 
   const getRoom = useCallback(
     (rId: string): Room | undefined => {
@@ -548,6 +568,8 @@ export function Space() {
     getRoom,
     useCallback(
       (parentId, roomId) => {
+        // A room in a custom section is listed there instead (empty while sections are off).
+        if (roomToSection.has(roomId)) return true;
         if (!closedCategories.has(makeNavCategoryId(space.roomId, parentId))) {
           return false;
         }
@@ -555,7 +577,7 @@ export function Space() {
           roomToUnread.has(roomId) || roomId === selectedRoomId || callEmbed?.roomId === roomId;
         return !showRoomAnyway;
       },
-      [space.roomId, closedCategories, roomToUnread, selectedRoomId, callEmbed],
+      [space.roomId, closedCategories, roomToSection, roomToUnread, selectedRoomId, callEmbed],
     ),
     useCallback(
       (sId) => closedCategories.has(makeNavCategoryId(space.roomId, sId)),
@@ -677,12 +699,18 @@ export function Space() {
     return 'space' in item ? `s:${item.roomId}` : `r:${item.parentId}:${item.roomId}`;
   };
 
+  // Sections above the hierarchy push it down the scroll container by more than the old
+  // lobby rows did, so the virtualizer needs the real offset.
+  const hierarchyRef = useRef<HTMLDivElement>(null);
+  const hierarchyMargin = useScrollMargin(scrollRef, hierarchyRef);
+
   const virtualizer = useVirtualizer({
     count: hierarchy.length,
     getItemKey: getHierarchyKey,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 0,
     overscan: 10,
+    scrollMargin: hierarchyMargin,
   });
 
   const handleCategoryClick = useCategoryHandler(setClosedCategories, (categoryId) =>
@@ -737,74 +765,95 @@ export function Space() {
               </NavLink>
             </NavItem>
           </NavCategory>
-          <NavCategory
-            style={{
-              height: virtualizer.getTotalSize(),
-              position: 'relative',
-            }}
-          >
-            {virtualizer.getVirtualItems().map((vItem) => {
-              const { roomId } = hierarchy[vItem.index] ?? {};
-              const room = mx.getRoom(roomId);
-              if (!room) return null;
+          <RoomSectionsNav
+            roomIds={spaceRooms}
+            spaceKey={space.roomId}
+            placement="above"
+            scrollRef={scrollRef}
+            getLinkPath={getToLink}
+          />
+          <PlainListDropTarget accepts={acceptsSectionDrop}>
+            <NavCategory
+              ref={hierarchyRef}
+              style={{
+                height: virtualizer.getTotalSize(),
+                position: 'relative',
+              }}
+            >
+              {virtualizer.getVirtualItems().map((vItem) => {
+                const { roomId } = hierarchy[vItem.index] ?? {};
+                const room = mx.getRoom(roomId);
+                if (!room) return null;
 
-              if (room.isSpaceRoom()) {
-                const categoryId = makeNavCategoryId(space.roomId, roomId);
+                if (room.isSpaceRoom()) {
+                  const categoryId = makeNavCategoryId(space.roomId, roomId);
+
+                  return (
+                    <VirtualTile
+                      virtualItem={vItem}
+                      scrollMargin={hierarchyMargin}
+                      key={getHierarchyKey(vItem.index)}
+                      ref={virtualizer.measureElement}
+                    >
+                      <div
+                        style={{ paddingTop: vItem.index === 0 ? undefined : config.space.S400 }}
+                      >
+                        <NavCategoryHeader>
+                          <RoomNavCategoryButton
+                            data-category-id={categoryId}
+                            onClick={handleCategoryClick}
+                            closed={closedCategories.has(categoryId)}
+                          >
+                            {roomId === space.roomId ? 'Rooms' : stripOptionalText(room?.name)}
+                          </RoomNavCategoryButton>
+                        </NavCategoryHeader>
+                      </div>
+                    </VirtualTile>
+                  );
+                }
 
                 return (
                   <VirtualTile
                     virtualItem={vItem}
+                    scrollMargin={hierarchyMargin}
                     key={getHierarchyKey(vItem.index)}
                     ref={virtualizer.measureElement}
                   >
-                    <div style={{ paddingTop: vItem.index === 0 ? undefined : config.space.S400 }}>
-                      <NavCategoryHeader>
-                        <RoomNavCategoryButton
-                          data-category-id={categoryId}
-                          onClick={handleCategoryClick}
-                          closed={closedCategories.has(categoryId)}
-                        >
-                          {roomId === space.roomId ? 'Rooms' : stripOptionalText(room?.name)}
-                        </RoomNavCategoryButton>
-                      </NavCategoryHeader>
-                    </div>
+                    {(() => {
+                      const item = hierarchy[vItem.index];
+                      const parentId = item && !('space' in item) ? item.parentId : space.roomId;
+                      return (
+                        <SortableRoomNavItem
+                          room={room}
+                          selected={selectedRoomId === roomId}
+                          showAvatar={mDirects.has(roomId)}
+                          direct={mDirects.has(roomId)}
+                          linkPath={getToLink(roomId)}
+                          notificationMode={getRoomNotificationMode(
+                            notificationPreferences,
+                            room.roomId,
+                          )}
+                          parentId={parentId}
+                          onReorder={handleReorder}
+                          canReorder={
+                            reorderState.status !== AsyncStatus.Loading &&
+                            canReorderInParent(parentId)
+                          }
+                        />
+                      );
+                    })()}
                   </VirtualTile>
                 );
-              }
-
-              return (
-                <VirtualTile
-                  virtualItem={vItem}
-                  key={getHierarchyKey(vItem.index)}
-                  ref={virtualizer.measureElement}
-                >
-                  {(() => {
-                    const item = hierarchy[vItem.index];
-                    const parentId = item && !('space' in item) ? item.parentId : space.roomId;
-                    return (
-                      <SortableRoomNavItem
-                        room={room}
-                        selected={selectedRoomId === roomId}
-                        showAvatar={mDirects.has(roomId)}
-                        direct={mDirects.has(roomId)}
-                        linkPath={getToLink(roomId)}
-                        notificationMode={getRoomNotificationMode(
-                          notificationPreferences,
-                          room.roomId,
-                        )}
-                        parentId={parentId}
-                        onReorder={handleReorder}
-                        canReorder={
-                          reorderState.status !== AsyncStatus.Loading &&
-                          canReorderInParent(parentId)
-                        }
-                      />
-                    );
-                  })()}
-                </VirtualTile>
-              );
-            })}
-          </NavCategory>
+              })}
+            </NavCategory>
+          </PlainListDropTarget>
+          <RoomSectionsNav
+            roomIds={spaceRooms}
+            spaceKey={space.roomId}
+            placement="below"
+            scrollRef={scrollRef}
+            getLinkPath={getToLink}
+          />
         </Box>
       </PageNavContent>
     </PageNav>

@@ -3,6 +3,7 @@ import { Room } from 'matrix-js-sdk';
 import { RoomNavItem } from './RoomNavItem';
 import { SortableNavItem } from './styles.css';
 import { RoomNotificationMode } from '../../hooks/useRoomsNotificationPreferences';
+import { startListDrag } from '../room-sections/roomDrag';
 
 export type RoomDropPosition = 'before' | 'after';
 
@@ -69,6 +70,8 @@ export function SortableRoomNavItem({
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     setActiveDrag({ roomId: room.roomId, parentId });
+    // Also offered to the custom sections, which take a room dropped on them.
+    startListDrag({ kind: 'room', roomId: room.roomId });
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', room.roomId);
     setDragging(true);

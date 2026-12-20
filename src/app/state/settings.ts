@@ -349,6 +349,12 @@ export interface Settings {
   collapsibleEmojiGroups: boolean;
   // Denser room list: shorter rows and category headers (body class compact-room-list).
   compactRoomList: boolean;
+  /**
+   * Custom room-list sections, in Element's format (room tags `element.io.section.*` plus
+   * `im.vector.web.settings`), so they are shared with Element. Off by default: turning it on
+   * also shows sections made in Element.
+   */
+  roomListSections: boolean;
   // Turn off the browser's spellcheck in the composer and every other text field (they inherit
   // <body spellcheck>).
   disableSpellcheck: boolean;
@@ -516,6 +522,7 @@ const defaultSettings: Settings = {
   spaceUnreadPill: false,
   collapsibleEmojiGroups: false,
   compactRoomList: false,
+  roomListSections: false,
   disableSpellcheck: false,
   extraThemes: false,
   searchOperators: false,

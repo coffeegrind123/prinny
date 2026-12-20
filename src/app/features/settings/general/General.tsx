@@ -420,6 +420,7 @@ function Appearance() {
   const [twitterEmoji, setTwitterEmoji] = useSetting(settingsAtom, 'twitterEmoji');
   const [extraThemes, setExtraThemes] = useSetting(settingsAtom, 'extraThemes');
   const [compactRoomList, setCompactRoomList] = useSetting(settingsAtom, 'compactRoomList');
+  const [roomListSections, setRoomListSections] = useSetting(settingsAtom, 'roomListSections');
   const [collapsibleEmojiGroups, setCollapsibleEmojiGroups] = useSetting(
     settingsAtom,
     'collapsibleEmojiGroups',
@@ -487,6 +488,16 @@ function Appearance() {
           title="Compact Room List"
           description="Shorter rows and category headers in the room list, to fit more rooms on screen."
           after={<Switch variant="Primary" value={compactRoomList} onChange={setCompactRoomList} />}
+        />
+      </SequenceCard>
+
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Room List Sections"
+          description="Group rooms into your own sections (New Section in a list's menu, or Move to Section on a room). They are kept in your account in Element's format, so Element shows the same sections; turning this on also shows sections made in Element. A room is in one place at a time, as in Element: moving it into a section unpins it, and pinning it takes it out of its section."
+          after={
+            <Switch variant="Primary" value={roomListSections} onChange={setRoomListSections} />
+          }
         />
       </SequenceCard>
 

@@ -28,8 +28,11 @@ import {
   MarkAsReadMenuItem,
   RoomsNavActions,
   RoomsNavList,
+  SectionsNav,
   UnreadOnlyMenuItem,
 } from '../nav';
+import { SectionsHeaderMenuItems } from '../../../features/room-sections';
+import { HOME_SPACE_KEY } from '../../../utils/roomSections';
 
 type HomeMenuProps = {
   rooms: string[];
@@ -57,6 +60,7 @@ const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(
           </UnreadOnlyMenuItem>
         )}
         <MarkAsReadMenuItem rooms={rooms} requestClose={requestClose} />
+        <SectionsHeaderMenuItems spaceKey={HOME_SPACE_KEY} requestClose={requestClose} />
       </Box>
     </Menu>
   ),
@@ -226,8 +230,22 @@ export function Home() {
               {layout.roomsInHome && <RoomsNavActions base="home" />}
               {layout.directsInHome && <DirectsNavActions />}
             </NavCategory>
+            <SectionsNav
+              base="home"
+              showRooms={layout.roomsInHome}
+              showDirects={layout.directsInHome}
+              placement="above"
+              scrollRef={scrollRef}
+            />
             {layout.roomsInHome && <RoomsNavList base="home" scrollRef={scrollRef} />}
             {layout.directsInHome && <DirectsNavList scrollRef={scrollRef} />}
+            <SectionsNav
+              base="home"
+              showRooms={layout.roomsInHome}
+              showDirects={layout.directsInHome}
+              placement="below"
+              scrollRef={scrollRef}
+            />
           </Box>
         </PageNavContent>
       )}
