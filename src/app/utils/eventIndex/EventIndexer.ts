@@ -34,15 +34,17 @@ import { IndexProfile, redactedEventId, toIndexEvent } from './indexEvents';
  *   stores them, and in the same database transaction replaces the checkpoint
  *   with the next token, so a crash never skips or repeats history. Rooms are
  *   served round-robin, one request every `crawlDelay` ms. A room's first crawl
- *   goes back to its start (`fullCrawl`); later gaps (a limited sync) stop at
- *   the first page that is already indexed.
+ *   indexes what the live timeline already holds and goes back from there to
+ *   the room's start (`fullCrawl`); later gaps (a limited sync) stop at the
+ *   first page that is already indexed.
  * - **Live events.** New events in encrypted rooms are indexed as they arrive,
  *   in batches. Redactions remove what they redact; edits are their own rows.
  * - **Late keys.** An event that could not be decrypted when crawled or
  *   received is indexed once its keys arrive (key backup, a forwarded key).
  *   Element's indexer leaves those out for good.
  *
- * Differences from Element on purpose: the "rooms already crawled once" mark is
+ * Differences from Element on purpose: no forward checkpoint (see
+ * `addRoomCheckpoint`); the "rooms already crawled once" mark is
  * kept per account and device in localStorage, not inferred from an empty
  * index (an account whose encrypted rooms hold no text would otherwise re-crawl
  * everything at every start); and the room v11 `content.redacts` is honoured.
@@ -137,6 +139,12 @@ export class EventIndexer {
 
   private needsInitialCheckpoints = false;
 
+  /** Rooms whose first crawl is being set up: not covered, though no checkpoint shows it yet. */
+  private readonly preparing = new Set<string>();
+
+  /** The first crawl of every room, while it is being set up (one at a time). */
+  private initializing: Promise<void> | null = null;
+
   /** Rooms with at least one indexed event, or a checkpoint of their own. */
   private readonly knownRooms = new Set<string>();
 
@@ -211,15 +219,17 @@ export class EventIndexer {
   coverage(roomId: string): RoomCoverage {
     if (!this.isReady() || this.needsInitialCheckpoints) return { complete: false };
 
-    const backward = [...(this.current ? [this.current] : []), ...this.checkpoints].filter(
-      (c) => c.roomId === roomId && c.direction === Direction.Backward,
-    );
-    if (backward.length === 0) return { complete: true };
+    if (this.preparing.has(roomId)) return { complete: false };
+    const pending = this.pendingCheckpoints().filter((c) => c.roomId === roomId);
+    if (pending.length === 0) return { complete: true };
 
     // A room's first crawl (fullCrawl) is where its unindexed history starts;
     // a gap checkpoint only stands for a hole above already-indexed history.
+    // A forward checkpoint (written by no current code, but an index may hold
+    // one) names no place to read back from.
+    const backward = pending.filter((c) => c.direction === Direction.Backward);
     const resume = backward.find((c) => c.fullCrawl) ?? backward[0];
-    return { complete: false, resumeToken: resume.token };
+    return resume ? { complete: false, resumeToken: resume.token } : { complete: false };
   }
 
   // ── lifecycle ───────────────────────────────────────────────────────
@@ -485,75 +495,65 @@ export class EventIndexer {
   }
 
   /**
-   * Starts a crawl of `room` from the start of its live timeline. With no
-   * token the live timeline is the room's whole history, which is indexed
-   * as it is.
+   * Indexes what `room`'s live timeline holds (already in memory, decrypted
+   * here if needed) and starts a crawl backwards from its start. With no
+   * token the live timeline is the room's whole history.
+   *
+   * Element instead also adds a forward checkpoint from the same token, which
+   * downloads the live timeline's events again, and leaves them out of the
+   * index until the crawler gets to them; a search in the meantime had no
+   * place to read them from (the backward token of a client that has been
+   * running since the room began is the room's start).
    */
   async addRoomCheckpoint(room: Room, fullCrawl: boolean): Promise<void> {
     const timeline = room.getLiveTimeline();
     const token = timeline.getPaginationToken(Direction.Backward);
+    this.preparing.add(room.roomId);
 
-    if (!token) {
-      timeline
-        .getEvents()
-        .forEach((mEvent) => this.queueLive(mEvent, room.roomId, this.liveProfile(mEvent)));
-      this.knownRooms.add(room.roomId);
-      return;
-    }
+    await Promise.all(
+      timeline.getEvents().map(async (mEvent) => {
+        await this.mx.decryptEventIfNeeded(mEvent).catch(() => undefined);
+        this.queueLive(mEvent, room.roomId, this.liveProfile(mEvent));
+      }),
+    );
+    this.knownRooms.add(room.roomId);
 
     try {
-      await this.storeCheckpoint({
-        roomId: room.roomId,
-        token,
-        direction: Direction.Backward,
-        fullCrawl,
-      });
+      if (token) {
+        await this.storeCheckpoint({
+          roomId: room.roomId,
+          token,
+          direction: Direction.Backward,
+          fullCrawl,
+        });
+      }
     } catch (e) {
       console.warn(`[event-index] could not add a checkpoint for ${room.roomId}`, e);
+    } finally {
+      this.preparing.delete(room.roomId);
     }
   }
 
-  /**
-   * The first crawl of every encrypted room: backwards to its start, and
-   * forwards over what the live timeline already holds (which arrived before
-   * the index was listening).
-   */
-  async addInitialCheckpoints(): Promise<void> {
-    this.needsInitialCheckpoints = false;
+  /** The first crawl of every encrypted room the user is in. */
+  addInitialCheckpoints(): Promise<void> {
+    if (!this.initializing) {
+      this.initializing = (async () => {
+        const rooms = this.mx
+          .getRooms()
+          .filter((room) => room.getMyMembership() === 'join' && room.hasEncryptionStateEvent());
 
-    const rooms = this.mx
-      .getRooms()
-      .filter((room) => room.getMyMembership() === 'join' && room.hasEncryptionStateEvent());
+        await Promise.all(rooms.map((room) => this.addRoomCheckpoint(room, true)));
 
-    await Promise.all(
-      rooms.map(async (room) => {
-        const timeline = room.getLiveTimeline();
-        const token = timeline.getPaginationToken(Direction.Backward);
-        if (!token) {
-          await this.addRoomCheckpoint(room, true);
-          return;
-        }
-        try {
-          await this.storeCheckpoint({
-            roomId: room.roomId,
-            token,
-            direction: Direction.Backward,
-            fullCrawl: true,
-          });
-          await this.storeCheckpoint({
-            roomId: room.roomId,
-            token,
-            direction: Direction.Forward,
-            fullCrawl: false,
-          });
-        } catch (e) {
-          console.warn(`[event-index] could not add checkpoints for ${room.roomId}`, e);
-        }
-      }),
-    );
-
-    this.opts.storage?.setItem(this.initializedKey(), 'true');
-    this.publishQueue();
+        // Only now: until every room has its checkpoint, coverage() must not
+        // read "no checkpoint" as "fully indexed".
+        this.needsInitialCheckpoints = false;
+        this.opts.storage?.setItem(this.initializedKey(), 'true');
+        this.publishQueue();
+      })().finally(() => {
+        this.initializing = null;
+      });
+    }
+    return this.initializing;
   }
 
   // ── crawler ─────────────────────────────────────────────────────────

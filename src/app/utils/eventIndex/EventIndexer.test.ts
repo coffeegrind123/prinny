@@ -196,12 +196,11 @@ afterEach(async () => {
 describe('EventIndexer', () => {
   it('crawls every encrypted room to its start, then reports it complete', async () => {
     const backend = new FakeBackend();
-    const rooms = [fakeRoom(ENC, true, 't0'), fakeRoom(PLAIN, false, 'p0')];
+    const live = [new MatrixEvent({ ...msg('$3', 'third'), room_id: ENC })];
+    const rooms = [fakeRoom(ENC, true, 't0', live), fakeRoom(PLAIN, false, 'p0')];
     const { client, requests } = fakeClient(rooms, {
       [`${ENC}|t0|b`]: { chunk: [msg('$2', 'second'), msg('$1', 'first')], end: 't1' },
       [`${ENC}|t1|b`]: { chunk: [], end: undefined },
-      [`${ENC}|t0|f`]: { chunk: [msg('$3', 'third')], end: 'tf1' },
-      [`${ENC}|tf1|f`]: { chunk: [msg('$3', 'third')], end: 'tf2' },
     });
 
     running = makeIndexer(client, backend);
@@ -209,15 +208,61 @@ describe('EventIndexer', () => {
     expect(running.coverage(ENC).complete).toBe(false);
 
     await until(
-      () => backend.checkpoints.length === 0 && !running?.getStatus().crawlingRoomId,
+      () =>
+        backend.events.size === 3 &&
+        backend.checkpoints.length === 0 &&
+        !running?.getStatus().crawlingRoomId,
       'crawl',
     );
 
     expect([...backend.events.keys()].sort()).toEqual(['$1', '$2', '$3']);
     expect(requests.some((r) => r.startsWith(PLAIN))).toBe(false);
     expect(running.coverage(ENC)).toEqual({ complete: true });
-    // The forward crawl stopped at the page that was already indexed.
-    expect(requests.filter((r) => r.endsWith('|f'))).toEqual([`${ENC}|t0|f`, `${ENC}|tf1|f`]);
+    expect(requests).toEqual([`${ENC}|t0|b`, `${ENC}|t1|b`]);
+  });
+
+  it('indexes what the live timeline already holds without fetching it again', async () => {
+    // A client that has been running since the room began: its live timeline
+    // holds all of the history, and its back-pagination token is the room's start.
+    const backend = new FakeBackend();
+    const live = [
+      new MatrixEvent({ ...msg('$1', 'first'), room_id: ENC }),
+      new MatrixEvent({ ...msg('$2', 'second'), room_id: ENC }),
+    ];
+    const { client, requests } = fakeClient([fakeRoom(ENC, true, 'start', live)], {
+      [`${ENC}|start|b`]: { chunk: [] },
+    });
+
+    running = makeIndexer(client, backend);
+    await running.open();
+    await until(
+      () => backend.events.size === 2 && backend.checkpoints.length === 0,
+      'live timeline',
+    );
+
+    expect(requests.filter((r) => r.endsWith('|f'))).toEqual([]);
+    expect(backend.addCheckpoint.mock.calls.map(([c]) => c.direction)).toEqual(['b']);
+    expect(running.coverage(ENC)).toEqual({ complete: true });
+  });
+
+  it('counts any outstanding checkpoint as history the index lacks', async () => {
+    const backend = new FakeBackend();
+    backend.checkpoints = [{ roomId: ENC, token: 'fwd', direction: 'f', fullCrawl: false }];
+    const storage = memoryStorage();
+    storage.setItem('app.prinny.eventIndex.initialized:@me:test|DEVICE', 'true');
+    const { client } = fakeClient([fakeRoom(ENC, true, 't0')], {});
+    running = new EventIndexer(client, {
+      backend,
+      tokenizer: 'words',
+      crawlDelay: () => 0,
+      sleep: (_ms, signal) =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => resolve(), { once: true });
+        }),
+      storage,
+    });
+    await running.open();
+    expect(running.coverage(ENC)).toEqual({ complete: false });
   });
 
   it('names where the unindexed history starts while a room is being crawled', async () => {
@@ -253,7 +298,7 @@ describe('EventIndexer', () => {
 
     const first = makeIndexer(client, backend, storage);
     await first.open();
-    await until(() => backend.addCheckpoint.mock.calls.length >= 2, 'initial checkpoints');
+    await until(() => backend.addCheckpoint.mock.calls.length >= 1, 'initial checkpoints');
     await first.close();
 
     backend.addCheckpoint.mockClear();

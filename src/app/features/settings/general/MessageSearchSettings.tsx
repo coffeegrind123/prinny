@@ -171,7 +171,12 @@ function IndexStatus() {
 
   if (status.state === 'opening' || (status.state === 'closed' && indexer)) {
     return (
-      <SettingTile title="Opening the index…" after={<Spinner size="200" variant="Secondary" />} />
+      <SettingTile
+        title="Opening the index…"
+        // A locked keyring answers with an unlock prompt, and the index waits for it.
+        description="If your system asks you to unlock its keyring, the index opens once you do."
+        after={<Spinner size="200" variant="Secondary" />}
+      />
     );
   }
 
