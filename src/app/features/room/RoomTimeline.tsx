@@ -122,6 +122,8 @@ import { GetContentCallback, MessageEvent, StateEvent } from '../../../types/mat
 import { useDocumentFocusChange } from '../../hooks/useDocumentFocusChange';
 import { isUserActive } from '../../state/idle';
 import { RenderMessageContent } from '../../components/RenderMessageContent';
+import { PolicyHiddenContent, PolicyRuleChangeText } from '../../components/policy-hidden';
+import { ALL_RULE_TYPES } from '../../utils/policyLists';
 import { Image } from '../../components/media';
 import { ImageViewer } from '../../components/image-viewer';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
@@ -1942,23 +1944,25 @@ export function RoomTimeline({
             {mEvent.isRedacted() || contentRedacted ? (
               <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
             ) : (
-              <RenderMessageContent
-                displayName={senderDisplayName}
-                msgType={mEvent.getContent().msgtype ?? ''}
-                decryptionFailureCode={mEvent.decryptionFailureReason}
-                ts={mEvent.getTs()}
-                edited={!!editedEvent}
-                getContent={getContent}
-                mediaAutoLoad={mediaAutoLoad}
-                urlPreview={showUrlPreview}
-                encryptedRoom={room.hasEncryptionStateEvent()}
-                htmlReactParserOptions={htmlReactParserOptions}
-                linkifyOpts={linkifyOpts}
-                renderLocationMap={renderLocationMap}
-                outlineAttachment={messageLayout === MessageLayout.Bubble}
-                roomId={room.roomId}
-                eventId={mEventId}
-              />
+              <PolicyHiddenContent mEvent={mEvent}>
+                <RenderMessageContent
+                  displayName={senderDisplayName}
+                  msgType={mEvent.getContent().msgtype ?? ''}
+                  decryptionFailureCode={mEvent.decryptionFailureReason}
+                  ts={mEvent.getTs()}
+                  edited={!!editedEvent}
+                  getContent={getContent}
+                  mediaAutoLoad={mediaAutoLoad}
+                  urlPreview={showUrlPreview}
+                  encryptedRoom={room.hasEncryptionStateEvent()}
+                  htmlReactParserOptions={htmlReactParserOptions}
+                  linkifyOpts={linkifyOpts}
+                  renderLocationMap={renderLocationMap}
+                  outlineAttachment={messageLayout === MessageLayout.Bubble}
+                  roomId={room.roomId}
+                  eventId={mEventId}
+                />
+              </PolicyHiddenContent>
             )}
           </Message>
         );
@@ -2039,72 +2043,74 @@ export function RoomTimeline({
             hour24Clock={hour24Clock}
             dateFormatString={dateFormatString}
           >
-            <EncryptedContent mEvent={mEvent}>
-              {() => {
-                if (mEvent.isRedacted()) return <RedactedContent />;
-                if (mEvent.getType() === MessageEvent.Sticker)
-                  return (
-                    <MSticker
-                      content={mEvent.getContent()}
-                      renderImageContent={(props) => (
-                        <ImageContent
-                          {...props}
-                          autoPlay={mediaAutoLoad}
-                          renderImage={(p) => <Image {...p} loading="lazy" />}
-                          renderViewer={(p) => <ImageViewer {...p} />}
-                        />
-                      )}
-                    />
-                  );
-                if (mEvent.getType() === MessageEvent.RoomMessage) {
-                  const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
-                  const decryptedContent =
-                    editedEvent?.getContent()['m.new_content'] ?? mEvent.getContent();
-                  const profile = getPerMessageProfile(decryptedContent);
-                  const getContent = (() =>
-                    profile
-                      ? stripProfileFallback(decryptedContent, profile)
-                      : decryptedContent) as GetContentCallback;
+            <PolicyHiddenContent mEvent={mEvent}>
+              <EncryptedContent mEvent={mEvent}>
+                {() => {
+                  if (mEvent.isRedacted()) return <RedactedContent />;
+                  if (mEvent.getType() === MessageEvent.Sticker)
+                    return (
+                      <MSticker
+                        content={mEvent.getContent()}
+                        renderImageContent={(props) => (
+                          <ImageContent
+                            {...props}
+                            autoPlay={mediaAutoLoad}
+                            renderImage={(p) => <Image {...p} loading="lazy" />}
+                            renderViewer={(p) => <ImageViewer {...p} />}
+                          />
+                        )}
+                      />
+                    );
+                  if (mEvent.getType() === MessageEvent.RoomMessage) {
+                    const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
+                    const decryptedContent =
+                      editedEvent?.getContent()['m.new_content'] ?? mEvent.getContent();
+                    const profile = getPerMessageProfile(decryptedContent);
+                    const getContent = (() =>
+                      profile
+                        ? stripProfileFallback(decryptedContent, profile)
+                        : decryptedContent) as GetContentCallback;
 
-                  const senderId = mEvent.getSender() ?? '';
-                  const senderDisplayName =
-                    profile?.displayname ??
-                    getMemberDisplayName(room, senderId) ??
-                    getMxIdLocalPart(senderId) ??
-                    senderId;
-                  return (
-                    <RenderMessageContent
-                      displayName={senderDisplayName}
-                      msgType={mEvent.getContent().msgtype ?? ''}
-                      decryptionFailureCode={mEvent.decryptionFailureReason}
-                      ts={mEvent.getTs()}
-                      edited={!!editedEvent}
-                      getContent={getContent}
-                      mediaAutoLoad={mediaAutoLoad}
-                      urlPreview={showUrlPreview}
-                      encryptedRoom={room.hasEncryptionStateEvent()}
-                      htmlReactParserOptions={htmlReactParserOptions}
-                      linkifyOpts={linkifyOpts}
-                      renderLocationMap={renderLocationMap}
-                      outlineAttachment={messageLayout === MessageLayout.Bubble}
-                      roomId={room.roomId}
-                      eventId={mEventId}
-                    />
-                  );
-                }
-                if (mEvent.getType() === MessageEvent.RoomMessageEncrypted)
+                    const senderId = mEvent.getSender() ?? '';
+                    const senderDisplayName =
+                      profile?.displayname ??
+                      getMemberDisplayName(room, senderId) ??
+                      getMxIdLocalPart(senderId) ??
+                      senderId;
+                    return (
+                      <RenderMessageContent
+                        displayName={senderDisplayName}
+                        msgType={mEvent.getContent().msgtype ?? ''}
+                        decryptionFailureCode={mEvent.decryptionFailureReason}
+                        ts={mEvent.getTs()}
+                        edited={!!editedEvent}
+                        getContent={getContent}
+                        mediaAutoLoad={mediaAutoLoad}
+                        urlPreview={showUrlPreview}
+                        encryptedRoom={room.hasEncryptionStateEvent()}
+                        htmlReactParserOptions={htmlReactParserOptions}
+                        linkifyOpts={linkifyOpts}
+                        renderLocationMap={renderLocationMap}
+                        outlineAttachment={messageLayout === MessageLayout.Bubble}
+                        roomId={room.roomId}
+                        eventId={mEventId}
+                      />
+                    );
+                  }
+                  if (mEvent.getType() === MessageEvent.RoomMessageEncrypted)
+                    return (
+                      <Text>
+                        <MessageNotDecryptedContent />
+                      </Text>
+                    );
                   return (
                     <Text>
-                      <MessageNotDecryptedContent />
+                      <MessageUnsupportedContent />
                     </Text>
                   );
-                return (
-                  <Text>
-                    <MessageUnsupportedContent />
-                  </Text>
-                );
-              }}
-            </EncryptedContent>
+                }}
+              </EncryptedContent>
+            </PolicyHiddenContent>
           </Message>
         );
       },
@@ -2174,17 +2180,19 @@ export function RoomTimeline({
             {mEvent.isRedacted() || Object.keys(mEvent.getContent() ?? {}).length === 0 ? (
               <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
             ) : (
-              <MSticker
-                content={mEvent.getContent()}
-                renderImageContent={(props) => (
-                  <ImageContent
-                    {...props}
-                    autoPlay={mediaAutoLoad}
-                    renderImage={(p) => <Image {...p} loading="lazy" />}
-                    renderViewer={(p) => <ImageViewer {...p} />}
-                  />
-                )}
-              />
+              <PolicyHiddenContent mEvent={mEvent}>
+                <MSticker
+                  content={mEvent.getContent()}
+                  renderImageContent={(props) => (
+                    <ImageContent
+                      {...props}
+                      autoPlay={mediaAutoLoad}
+                      renderImage={(p) => <Image {...p} loading="lazy" />}
+                      renderViewer={(p) => <ImageViewer {...p} />}
+                    />
+                  )}
+                />
+              </PolicyHiddenContent>
             )}
           </Message>
         );
@@ -2254,15 +2262,64 @@ export function RoomTimeline({
                 {mEvent.isRedacted() || Object.keys(mEvent.getContent() ?? {}).length === 0 ? (
                   <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
                 ) : (
-                  <PollContent
-                    room={room}
-                    mEvent={mEvent}
-                    // Ending someone else's poll is a moderation action, so it
-                    // needs redact power — the same bar as removing it.
-                    canEnd={senderId === mx.getUserId() || canRedact}
-                  />
+                  <PolicyHiddenContent mEvent={mEvent}>
+                    <PollContent
+                      room={room}
+                      mEvent={mEvent}
+                      // Ending someone else's poll is a moderation action, so it
+                      // needs redact power — the same bar as removing it.
+                      canEnd={senderId === mx.getUserId() || canRedact}
+                    />
+                  </PolicyHiddenContent>
                 )}
               </Message>
+            );
+          },
+        ]),
+      ),
+      // Policy list rules (all nine type names), worded as Element words them.
+      ...Object.fromEntries(
+        ALL_RULE_TYPES.map((ruleType) => [
+          ruleType,
+          (mEventId: string, mEvent: MatrixEvent, item: number) => {
+            const highlighted = focusItem?.index === item && focusItem.highlight;
+            const senderId = mEvent.getSender() ?? '';
+            const senderName = getMemberDisplayName(room, senderId) || getMxIdLocalPart(senderId);
+
+            return (
+              <Event
+                key={mEvent.getId()}
+                data-message-item={item}
+                data-message-id={mEventId}
+                room={room}
+                mEvent={mEvent}
+                highlight={highlighted}
+                messageSpacing={messageSpacing}
+                canDelete={canRedact || mEvent.getSender() === mx.getUserId()}
+                hideOthersReadReceipts={hideOthersReadReceipts}
+                showDeveloperTools={showDeveloperTools}
+              >
+                <EventContent
+                  messageLayout={messageLayout}
+                  time={
+                    <Time
+                      ts={mEvent.getTs()}
+                      compact={messageLayout === MessageLayout.Compact}
+                      hour24Clock={hour24Clock}
+                      dateFormatString={dateFormatString}
+                    />
+                  }
+                  iconSrc={Icons.Shield}
+                  content={
+                    <Box grow="Yes" direction="Column">
+                      <Text size="T300" priority="300">
+                        <b>{senderName}</b>
+                        <PolicyRuleChangeText mEvent={mEvent} codeClassName={customHtmlCss.Code} />
+                      </Text>
+                    </Box>
+                  }
+                />
+              </Event>
             );
           },
         ]),

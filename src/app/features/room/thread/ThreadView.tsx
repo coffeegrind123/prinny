@@ -35,6 +35,7 @@ import {
 import { useMentionClickHandler } from '../../../hooks/useMentionClickHandler';
 import { useSpoilerClickHandler } from '../../../hooks/useSpoilerClickHandler';
 import { RenderMessageContent } from '../../../components/RenderMessageContent';
+import { PolicyHiddenContent } from '../../../components/policy-hidden';
 import { useKatex } from '../../../hooks/useKatex';
 import {
   MessageBase,
@@ -135,19 +136,21 @@ function ThreadMessage({
         {mEvent.isRedacted() ? (
           <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
         ) : (
-          <RenderMessageContent
-            displayName={displayName}
-            msgType={mEvent.getContent().msgtype ?? ''}
-            decryptionFailureCode={mEvent.decryptionFailureReason}
-            ts={mEvent.getTs()}
-            getContent={getContent}
-            mediaAutoLoad={mediaAutoLoad}
-            urlPreview={urlPreview}
-            encryptedRoom={room.hasEncryptionStateEvent()}
-            htmlReactParserOptions={htmlReactParserOptions}
-            linkifyOpts={linkifyOpts}
-            outlineAttachment
-          />
+          <PolicyHiddenContent mEvent={mEvent}>
+            <RenderMessageContent
+              displayName={displayName}
+              msgType={mEvent.getContent().msgtype ?? ''}
+              decryptionFailureCode={mEvent.decryptionFailureReason}
+              ts={mEvent.getTs()}
+              getContent={getContent}
+              mediaAutoLoad={mediaAutoLoad}
+              urlPreview={urlPreview}
+              encryptedRoom={room.hasEncryptionStateEvent()}
+              htmlReactParserOptions={htmlReactParserOptions}
+              linkifyOpts={linkifyOpts}
+              outlineAttachment
+            />
+          </PolicyHiddenContent>
         )}
       </ModernLayout>
     </MessageBase>

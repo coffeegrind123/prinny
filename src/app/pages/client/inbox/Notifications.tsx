@@ -74,6 +74,7 @@ import {
   renderMatrixMention,
 } from '../../../plugins/react-custom-html-parser';
 import { RenderMessageContent } from '../../../components/RenderMessageContent';
+import { PolicyHiddenContent } from '../../../components/policy-hidden';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { Image } from '../../../components/media';
@@ -714,7 +715,13 @@ function RoomNotificationsGroupComp({
                     legacyUsernameColor={legacyUsernameColor}
                   />
                 )}
-                {renderMatrixEvent(event.type, false, event, displayName, getContent)}
+                <PolicyHiddenContent
+                  roomId={room.roomId}
+                  eventId={event.event_id}
+                  sender={event.sender}
+                >
+                  {renderMatrixEvent(event.type, false, event, displayName, getContent)}
+                </PolicyHiddenContent>
               </ModernLayout>
             </SequenceCard>
           );

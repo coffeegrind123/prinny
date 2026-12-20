@@ -4,6 +4,7 @@ import { MatrixId } from './MatrixId';
 import { Profile } from './Profile';
 import { ContactInformation } from './ContactInfo';
 import { IgnoredUserList } from './IgnoredUserList';
+import { PolicyLists } from './PolicyLists';
 import { ChangePassword } from './ChangePassword';
 import { DeactivateAccount } from './DeactivateAccount';
 import { IdentityServer } from './IdentityServer';
@@ -41,6 +42,7 @@ export function Account({ requestClose }: AccountProps) {
                 <RichPresencePublish />
                 <ChangePassword />
                 <IgnoredUserList />
+                <PolicyLists />
                 <DeactivateAccount />
               </Box>
             </PageContentCenter>

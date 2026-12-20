@@ -75,6 +75,8 @@ import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { errorMessage } from '../../../utils/errorMessage';
 import { stripOptionalText } from '../../../utils/unsafeText';
+import { usePolicyMatcher } from '../../../hooks/usePolicyLists';
+import { PolicyMatcher } from '../../../utils/policyLists';
 
 const COMPACT_CARD_WIDTH = 548;
 
@@ -163,6 +165,26 @@ type InviteCardProps = {
 
 // Declining can't be undone (a private room needs a fresh invite), and the
 // button sits right next to Accept, so ask first.
+/**
+ * A subscribed policy list bans the inviter, their server, or the room (by id or canonical
+ * alias). Such an invite goes with the spam ones: behind the warning, not deleted, so a list
+ * that is wrong about someone costs a click, not an invite.
+ */
+function policyBansInvite(
+  mx: MatrixClient,
+  matcher: PolicyMatcher | undefined,
+  invite: InviteData,
+): boolean {
+  if (!matcher || matcher.empty) {
+    return false;
+  }
+  if (invite.senderId && matcher.matchUser(invite.senderId)) {
+    return true;
+  }
+  const alias = mx.getRoom(invite.roomId)?.getCanonicalAlias();
+  return !!matcher.matchRoom(invite.roomId, alias ? [alias] : []);
+}
+
 function useDeclineConfirm(message: string, onConfirm: () => void) {
   const [open, setOpen] = useState(false);
   const dialog = open && (
@@ -854,12 +876,18 @@ export function InvitesContent({ showFilters = true }: InvitesContentProps) {
     .filter((inviteRoom) => !!inviteRoom)
     .map((inviteRoom) => makeInviteData(mx, inviteRoom, useAuthentication));
 
+  const policyMatcher = usePolicyMatcher();
+
   const [knownInvites, unknownInvites, spamInvites] = useMemo(() => {
     const known: InviteData[] = [];
     const unknown: InviteData[] = [];
     const spam: InviteData[] = [];
     invitesData.forEach((invite) => {
-      if (hasBadWords(invite) || bannedInRooms(mx, allRooms, invite.senderId)) {
+      if (
+        hasBadWords(invite) ||
+        bannedInRooms(mx, allRooms, invite.senderId) ||
+        policyBansInvite(mx, policyMatcher, invite)
+      ) {
         spam.push(invite);
         return;
       }
@@ -873,7 +901,7 @@ export function InvitesContent({ showFilters = true }: InvitesContentProps) {
     });
 
     return [known, unknown, spam];
-  }, [mx, allRooms, invitesData]);
+  }, [mx, allRooms, invitesData, policyMatcher]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(document.body.clientWidth <= COMPACT_CARD_WIDTH);

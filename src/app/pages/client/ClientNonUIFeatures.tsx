@@ -30,6 +30,7 @@ import { useSystemTray } from '../../hooks/useSystemTray';
 import { useToggleWindowShortcut } from '../../hooks/useToggleWindowShortcut';
 import { useContentProtection } from '../../hooks/useContentProtection';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { usePolicyMatcher } from '../../hooks/usePolicyLists';
 import { getInboxInvitesPath } from '../pathUtils';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useWindowFocusedRef } from '../../hooks/useWindowFocused';
@@ -364,6 +365,10 @@ function MessageNotifications() {
   const [notificationSound] = useSetting(settingsAtom, 'isNotificationSounds');
   const [soundPack] = useSetting(settingsAtom, 'soundPack');
   const [notificationContentMode] = useSetting(settingsAtom, 'notificationContentMode');
+  // Read through a ref so a rule change does not re-register the timeline listeners.
+  const policyMatcher = usePolicyMatcher();
+  const policyMatcherRef = useRef(policyMatcher);
+  policyMatcherRef.current = policyMatcher;
 
   const { navigateRoom } = useRoomNavigate();
   const windowFocusedRef = useWindowFocusedRef();
@@ -583,6 +588,8 @@ function MessageNotifications() {
       const eventId = mEvent.getId();
       const userId = mx.getUserId();
       if (!sender || !eventId || !userId || sender === userId) return;
+      // Hidden in the timeline by a policy list, so not announced either.
+      if (policyMatcherRef.current?.matchUser(sender)) return;
       if (seenEventsRef.current.has(eventId)) return;
       if (room.hasUserReadEvent(userId, eventId)) return;
 

@@ -355,6 +355,13 @@ export interface Settings {
    * also shows sections made in Element.
    */
   roomListSections: boolean;
+  /**
+   * Policy lists (Mjolnir ban lists), kept where Element keeps them (`im.vector.web.settings`
+   * `mjolnirRooms` / `mjolnirPersonalRoom`): hide messages from users and servers they ban,
+   * file matching invites as spam, and skip notifying for them. Off by default, as in Element
+   * (labs `feature_mjolnir`).
+   */
+  policyLists: boolean;
   // Turn off the browser's spellcheck in the composer and every other text field (they inherit
   // <body spellcheck>).
   disableSpellcheck: boolean;
@@ -523,6 +530,7 @@ const defaultSettings: Settings = {
   collapsibleEmojiGroups: false,
   compactRoomList: false,
   roomListSections: false,
+  policyLists: false,
   disableSpellcheck: false,
   extraThemes: false,
   searchOperators: false,

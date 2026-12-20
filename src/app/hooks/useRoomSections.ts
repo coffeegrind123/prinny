@@ -1,11 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import {
-  AccountDataEvents,
-  ClientEvent,
-  MatrixClient,
-  MatrixEvent,
-  RoomEvent,
-} from 'matrix-js-sdk';
+import { ClientEvent, MatrixClient, RoomEvent } from 'matrix-js-sdk';
 import { KnownMembership } from 'matrix-js-sdk/lib/types';
 import { useMatrixClient } from './useMatrixClient';
 import { useSetting } from '../state/hooks/settings';
@@ -22,11 +16,15 @@ import {
   reorderSection,
   RoomSection,
   RoomSections,
-  SECTION_SETTINGS_EVENT,
   SectionOrderEntry,
   sectionOfRoom,
   SectionTag,
 } from '../utils/roomSections';
+import {
+  readWebSettings,
+  subscribeWebSettings,
+  writeWebSettings,
+} from '../utils/elementWebSettings';
 
 /**
  * One store per client for the two things sections are made of: the `im.vector.web.settings`
@@ -34,14 +32,14 @@ import {
  * sections (the same reasoning as `useRoomFavourites`: a client caps listeners at 50).
  *
  * Writes are plain HTTP with no local echo; the change comes back down /sync a round trip
- * later. So a successful write is applied locally at once: the settings content is held as a
- * pending value until the server's copy arrives, and a room's tags are set with
+ * later. So a successful write is applied locally at once: the settings content is held as
+ * pending by `utils/elementWebSettings` (shared with policy lists, which write the same
+ * event) until the server's copy arrives, and a room's tags are set with
  * `Room.addTags`, which is what /sync itself calls and which emits `Room.tags`, so pins
  * (`useRoomFavourites`) see a favourite removed by a move too.
  */
 type SectionsEntry = {
   settings?: RoomSections;
-  pendingContent?: Record<string, unknown>;
   roomToSection?: Map<string, SectionTag>;
   listeners: Set<() => void>;
   teardown?: () => void;
@@ -60,15 +58,10 @@ const getEntry = (mx: MatrixClient): SectionsEntry => {
 
 const notify = (entry: SectionsEntry) => entry.listeners.forEach((listener) => listener());
 
-const readSettingsContent = (mx: MatrixClient): unknown =>
-  mx.getAccountData(SECTION_SETTINGS_EVENT as keyof AccountDataEvents)?.getContent();
-
 const ensureListener = (mx: MatrixClient, entry: SectionsEntry) => {
   if (entry.teardown) return;
 
-  const onAccountData = (event: MatrixEvent) => {
-    if (event.getType() !== SECTION_SETTINGS_EVENT) return;
-    entry.pendingContent = undefined;
+  const onSettings = () => {
     entry.settings = undefined;
     entry.roomToSection = undefined;
     notify(entry);
@@ -78,7 +71,7 @@ const ensureListener = (mx: MatrixClient, entry: SectionsEntry) => {
     notify(entry);
   };
 
-  mx.on(ClientEvent.AccountData, onAccountData);
+  const unsubscribeSettings = subscribeWebSettings(mx, onSettings);
   mx.on(RoomEvent.Tags, onTags);
   // A joined room's tags can be set before the client re-emits its events.
   mx.on(ClientEvent.Room, onTags);
@@ -86,19 +79,16 @@ const ensureListener = (mx: MatrixClient, entry: SectionsEntry) => {
   mx.on(RoomEvent.MyMembership, onTags);
   entry.teardown = () => {
     mx.removeListener(RoomEvent.MyMembership, onTags);
-    mx.removeListener(ClientEvent.AccountData, onAccountData);
+    unsubscribeSettings();
     mx.removeListener(RoomEvent.Tags, onTags);
     mx.removeListener(ClientEvent.Room, onTags);
   };
 };
 
-const currentContent = (mx: MatrixClient, entry: SectionsEntry): unknown =>
-  entry.pendingContent ?? readSettingsContent(mx);
-
 const getSettings = (mx: MatrixClient): RoomSections => {
   const entry = getEntry(mx);
   ensureListener(mx, entry);
-  if (!entry.settings) entry.settings = parseSections(currentContent(mx, entry));
+  if (!entry.settings) entry.settings = parseSections(readWebSettings(mx));
   return entry.settings;
 };
 
@@ -161,17 +151,8 @@ export const useRoomToSection = (): Map<string, SectionTag> => {
 export const useRoomSection = (roomId: string): SectionTag | undefined =>
   useRoomToSection().get(roomId);
 
-const writeSettings = async (mx: MatrixClient, content: Record<string, unknown>) => {
-  await mx.setAccountData(
-    SECTION_SETTINGS_EVENT as keyof AccountDataEvents,
-    content as AccountDataEvents[keyof AccountDataEvents],
-  );
-  const entry = getEntry(mx);
-  entry.pendingContent = content;
-  entry.settings = undefined;
-  entry.roomToSection = undefined;
-  notify(entry);
-};
+const writeSettings = (mx: MatrixClient, content: Record<string, unknown>) =>
+  writeWebSettings(mx, content);
 
 export type SectionActions = {
   create: (section: RoomSection, roomIds: string[]) => Promise<RateLimitedFailure<string>[]>;
@@ -192,7 +173,7 @@ export const useSectionActions = (): SectionActions => {
   const mx = useMatrixClient();
 
   return useMemo<SectionActions>(() => {
-    const content = () => currentContent(mx, getEntry(mx));
+    const content = () => readWebSettings(mx);
     return {
       create: async (section, roomIds) => {
         await writeSettings(mx, addSection(content(), section));
