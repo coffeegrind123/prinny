@@ -2,6 +2,10 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 20.12.2026
+
+- `234e23b` Added **sign in with a QR code** — on a homeserver that supports it (Synapse with the Matrix Authentication Service), Settings › Devices › Link New Device shows a code for a new phone or computer to scan, and the login page has a Sign in with QR code button that shows a code for a device you are already signed in on. After you compare a two-digit code and approve on your server's sign-in page, the new device is signed in, verified and can read your encrypted messages: it gets your cross-signing and key backup keys, which are checked against your published identity before they are used. Prinny only opens an approval page on your own server's sign-in provider. Sessions made this way refresh their access tokens on their own, and several open tabs no longer sign each other out when one refreshes. The same codes work with Element (`MSC4108`).
+
 ## 19.12.2026
 
 - `63a4de4` Added **speaker and camera choice** — Settings › General now has an output device and a camera next to the microphone. The speaker is used for calls, notification sounds, voice messages and media (where the app's engine can route sound; on macOS and Linux sound follows the system output), and an unplugged speaker falls back to the system default. Fixed **calls ignoring your microphone and audio processing settings**: calls now open the microphone, speaker and camera chosen here, a device picked inside a call is saved here too, and changing a device here during a call switches the call's device. Echo cancellation, noise suppression and gain control apply from the next call you join.
