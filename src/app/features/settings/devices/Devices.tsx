@@ -11,6 +11,7 @@ import { OnlyVerifiedDevicesTile } from './OnlyVerifiedDevices';
 import { useOtherVerifiedDevices } from '../../../hooks/useOtherVerifiedDevices';
 import { AskBeforeBackupRestoreTile } from './AskBeforeBackupRestore';
 import { VerifyAfterSignInTile } from './VerifyAfterSignIn';
+import { LinkNewDeviceTile } from './LinkNewDevice';
 import { DeviceLogoutBtn, DeviceKeyDetails, DeviceTile, DeviceTilePlaceholder } from './DeviceTile';
 import { OtherDevices } from './OtherDevices';
 import {
@@ -149,6 +150,7 @@ export function Devices({ requestClose }: DevicesProps) {
                     <OnlyVerifiedDevicesTile />
                     <AskBeforeBackupRestoreTile />
                     <VerifyAfterSignInTile />
+                    <LinkNewDeviceTile />
                   </SequenceCard>
                 </Box>
                 <Box direction="Column" gap="100">

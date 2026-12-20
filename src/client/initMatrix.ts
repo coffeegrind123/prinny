@@ -32,12 +32,22 @@ import { ensureCallNotificationRule } from '../app/utils/callNotificationRule';
 import { applyCachedSyncPresence } from '../app/state/ownPresence';
 import { retrySyncStartupVersionsCheck } from './syncStartupVersions';
 import { settleWithin } from '../app/utils/settleWithin';
+import {
+  clearTokenHandoff,
+  createOAuthFetch,
+  createTokenRefreshHandler,
+  followStoredTokens,
+} from './oauthTokens';
+import { importPendingQrSecrets } from './qrLoginSecrets';
 
 type Session = {
   baseUrl: string;
   accessToken: string;
   userId: string;
   deviceId: string;
+  /** With `oauthClientId`: an OAuth-native session, whose tokens the SDK refreshes. */
+  refreshToken?: string;
+  oauthClientId?: string;
 };
 
 /**
@@ -212,7 +222,16 @@ const createClientWithCrypto = async (
     timelineSupport: true,
     cryptoCallbacks: cryptoCallbacks as any,
     verificationMethods: ['m.sas.v1'],
+    ...(session.refreshToken && session.oauthClientId
+      ? {
+          refreshToken: session.refreshToken,
+          oauthClientId: session.oauthClientId,
+          onTokenRefresh: createTokenRefreshHandler(session.baseUrl),
+          fetchFn: createOAuthFetch(),
+        }
+      : {}),
   });
+  if (session.refreshToken && session.oauthClientId) followStoredTokens(mx, session.baseUrl);
 
   // Hand the token to the service worker as soon as we have a client for it.
   // Boot-time pushes happen before login, so on a fresh sign-in the worker would
@@ -238,6 +257,7 @@ const createClientWithCrypto = async (
     throw err;
   }
   if (cryptoDatabasePrefix) cryptoPrefixByClient.set(mx, cryptoDatabasePrefix);
+  await importPendingQrSecrets(mx);
 
   // Apply the user's device-isolation preference. The crypto store holds this
   // only in memory, so we re-apply it on every client init from localStorage.
@@ -444,6 +464,7 @@ export const logoutClient = async (mx: MatrixClient) => {
     // ignore if failed to logout
   }
   await clearClientStores(mx);
+  await clearTokenHandoff();
   window.localStorage.clear();
   window.location.reload();
 };

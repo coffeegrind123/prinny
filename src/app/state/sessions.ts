@@ -12,8 +12,23 @@ export type Session = {
   accessToken: string;
   expiresInMs?: number;
   refreshToken?: string;
+  /** Set for an OAuth-native session (sign in with QR): the client ID its tokens were issued to. */
+  oauthClientId?: string;
   fallbackSdkStores?: boolean;
 };
+
+/**
+ * The refresh half of an OAuth-native session. A compat or password session has none, and its
+ * access token never changes; an OAuth one rotates both tokens on every refresh.
+ */
+export type OAuthTokens = {
+  clientId: string;
+  refreshToken: string;
+};
+
+const REFRESH_TOKEN_KEY = 'cinny_refresh_token';
+const OAUTH_CLIENT_ID_KEY = 'cinny_oauth_client_id';
+const ACCESS_TOKEN_KEY = 'cinny_access_token';
 
 export type Sessions = Session[];
 export type SessionStoreName = {
@@ -29,28 +44,58 @@ export type SessionStoreName = {
 //   crypto: 'crypto-store',
 // } as const;
 
+/**
+ * Store the session. Without `oauth` it is a compat session, and any refresh token left by an
+ * earlier OAuth session is removed: a soft-logout sign-in replaces the tokens of the same device.
+ */
 export function setFallbackSession(
   accessToken: string,
   deviceId: string,
   userId: string,
   baseUrl: string,
+  oauth?: OAuthTokens,
 ) {
-  localStorage.setItem('cinny_access_token', accessToken);
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   localStorage.setItem('cinny_device_id', deviceId);
   localStorage.setItem('cinny_user_id', userId);
   localStorage.setItem('cinny_hs_base_url', baseUrl);
+  if (oauth) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, oauth.refreshToken);
+    localStorage.setItem(OAUTH_CLIENT_ID_KEY, oauth.clientId);
+  } else {
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(OAUTH_CLIENT_ID_KEY);
+  }
 }
+
+/** Store rotated OAuth tokens. The client ID and the rest of the session stay as they are. */
+export const setStoredTokens = (accessToken: string, refreshToken?: string) => {
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+};
+
+export const getStoredTokens = (): { accessToken?: string; refreshToken?: string } => ({
+  accessToken: localStorage.getItem(ACCESS_TOKEN_KEY) ?? undefined,
+  refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined,
+});
+
+export const STORED_TOKEN_KEYS = [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY];
+
 export const removeFallbackSession = () => {
   localStorage.removeItem('cinny_hs_base_url');
   localStorage.removeItem('cinny_user_id');
   localStorage.removeItem('cinny_device_id');
-  localStorage.removeItem('cinny_access_token');
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(OAUTH_CLIENT_ID_KEY);
 };
 export const getFallbackSession = (): Session | undefined => {
   const baseUrl = localStorage.getItem('cinny_hs_base_url');
   const userId = localStorage.getItem('cinny_user_id');
   const deviceId = localStorage.getItem('cinny_device_id');
-  const accessToken = localStorage.getItem('cinny_access_token');
+  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined;
+  const oauthClientId = localStorage.getItem(OAUTH_CLIENT_ID_KEY) ?? undefined;
 
   if (baseUrl && userId && deviceId && accessToken) {
     const session: Session = {
@@ -60,6 +105,11 @@ export const getFallbackSession = (): Session | undefined => {
       accessToken,
       fallbackSdkStores: true,
     };
+    // A refresh token is only usable with the client ID it was issued to.
+    if (refreshToken && oauthClientId) {
+      session.refreshToken = refreshToken;
+      session.oauthClientId = oauthClientId;
+    }
 
     return session;
   }

@@ -14,6 +14,7 @@ import { usePathWithOrigin } from '../../../hooks/usePathWithOrigin';
 import { LoginPathSearchParams } from '../../paths';
 import { useClientConfig } from '../../../hooks/useClientConfig';
 import { takeLogoutReason } from '../../../../client/sessionEnd';
+import { QrSignIn } from './QrSignIn';
 
 const getLoginTokenSearchParam = () => {
   // when using hasRouter query params in existing route
@@ -91,6 +92,7 @@ export function Login() {
           <span data-spacing-node />
         </>
       )}
+      <QrSignIn />
       {!parsedFlows.password && !parsedFlows.sso && (
         <>
           <Text style={{ color: color.Critical.Main }}>

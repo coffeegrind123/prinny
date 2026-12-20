@@ -165,8 +165,7 @@ export const importIdentityKeyFile = async (
   data: ArrayBuffer,
   password: string,
 ): Promise<void> => {
-  const deviceId = mx.getDeviceId();
-  if (!deviceId) throw new Error('This session has no device ID.');
+  if (!mx.getDeviceId()) throw new Error('This session has no device ID.');
   if (!crypto.importSecretsBundle) {
     throw new Error('This version of the encryption library cannot import identity keys.');
   }
@@ -190,6 +189,26 @@ export const importIdentityKeyFile = async (
   if (file && file.user_id !== mx.getSafeUserId()) {
     throw new Error(`This file holds the identity of ${String(file.user_id)}, not this account.`);
   }
+
+  await importCheckedSecretsBundle(mx, crypto, bundle);
+};
+
+/**
+ * Install a secrets bundle on this device once its keys match the identity the account publishes,
+ * and sign this device with it. For a bundle from an identity file or from another device of the
+ * account (sign in with QR).
+ */
+export const importCheckedSecretsBundle = async (
+  mx: MatrixClient,
+  crypto: CryptoApi,
+  bundle: unknown,
+): Promise<void> => {
+  const deviceId = mx.getDeviceId();
+  if (!deviceId) throw new Error('This session has no device ID.');
+  if (!crypto.importSecretsBundle) {
+    throw new Error('This version of the encryption library cannot import identity keys.');
+  }
+  if (!isBundle(bundle)) throw new Error('This does not contain identity keys.');
 
   await assertPublishedIdentity(mx, bundle.cross_signing);
   await crypto.importSecretsBundle(bundle);
