@@ -36,6 +36,7 @@ import { Page, PageContent, PageContentCenter, PageHeader } from '../../../compo
 import { SequenceCard } from '../../../components/sequence-card';
 import { PrivacySettings } from './PrivacySettings';
 import { AudioSettings } from './AudioSettings';
+import { MessageSearchSettings } from './MessageSearchSettings';
 import { useAutostart } from '../../../hooks/useAutostart';
 import { useSetting } from '../../../state/hooks/settings';
 import {
@@ -2139,6 +2140,7 @@ export function General({ requestClose }: GeneralProps) {
                 <DateAndTime />
                 <Editor />
                 <Messages />
+                <MessageSearchSettings />
                 <AudioSettings />
                 <ForkFeatures />
                 <PrivacySettings />

@@ -9,7 +9,7 @@ import { ResultGroup, ResultItem, SearchResult } from './useMessageSearch';
 // until we've scanned the room or hit a safety cap. Results are cached per term
 // so the infinite-query pages slice an already-built list.
 
-const PAGE_SIZE = 20;
+export const PAGE_SIZE = 20;
 // Hard ceiling on how many events a single search will walk. Individual chats
 // (the common case) are far smaller; this only guards pathological rooms from
 // hanging the UI with thousands of back-pagination round-trips.
@@ -64,7 +64,7 @@ const toEventWithRoomId = (mEvent: MatrixEvent, roomId: string): IEventWithRoomI
     room_id: roomId,
   }) as IEventWithRoomId;
 
-const groupMatches = (events: MatrixEvent[], roomId: string): ResultGroup[] => {
+export const groupMatches = (events: MatrixEvent[], roomId: string): ResultGroup[] => {
   if (events.length === 0) return [];
 
   const items: ResultItem[] = events.map((mEvent, index) => ({
@@ -85,7 +85,7 @@ const groupMatches = (events: MatrixEvent[], roomId: string): ResultGroup[] => {
   return [{ key: `${roomId}/${items[0]?.event.event_id ?? 'empty'}`, roomId, items }];
 };
 
-const eventMatches = (mEvent: MatrixEvent, needle: string, words: string[]): boolean => {
+export const eventMatches = (mEvent: MatrixEvent, needle: string, words: string[]): boolean => {
   if (mEvent.getType() !== EventType.RoomMessage) return false;
   if (mEvent.isRedacted()) return false;
 

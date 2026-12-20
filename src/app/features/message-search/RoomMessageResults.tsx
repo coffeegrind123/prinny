@@ -10,6 +10,8 @@ import { mDirectAtom } from '../../state/mDirectList';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import { MessageSearchParams, useMessageSearch } from './useMessageSearch';
 import { ClientScanProgress, useClientRoomSearch } from './useClientRoomSearch';
+import { useIndexedRoomSearch } from './useIndexedRoomSearch';
+import { useEventIndex } from '../../utils/eventIndex/activeIndexer';
 import { SearchResultGroup } from './SearchResultGroup';
 import {
   SearchProgressBar,
@@ -100,13 +102,22 @@ export function RoomMessageResults({
     setScanProgress(progress);
   }, []);
 
+  // Encrypted rooms read the desktop search index when it is open
+  // (utils/eventIndex/), else walk the room's history.
+  const { indexer, status: indexStatus } = useEventIndex();
+  const indexed = encrypted && !!indexer && indexStatus.state === 'ready';
+  let mode = 'server';
+  if (encrypted) mode = indexed ? 'index' : 'client';
+
   const serverSearchMessages = useMessageSearch(msgSearchParams);
   const clientSearchMessages = useClientRoomSearch(room, term, handleScanProgress);
-  const searchMessages = encrypted ? clientSearchMessages : serverSearchMessages;
+  const indexedSearchMessages = useIndexedRoomSearch(indexer, room, term, handleScanProgress);
+  let searchMessages = serverSearchMessages;
+  if (encrypted) searchMessages = indexed ? indexedSearchMessages : clientSearchMessages;
 
   const { status, data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     enabled: !!term,
-    queryKey: ['room-search', room.roomId, encrypted ? 'client' : 'server', term],
+    queryKey: ['room-search', room.roomId, mode, term],
     // A search shows messages sent since the last one with the same term.
     staleTime: 0,
     // Consume `signal` so query-core aborts the in-flight scan when this query
@@ -130,7 +141,7 @@ export function RoomMessageResults({
   // walked, rather than prematurely reporting "no messages" — but only up to
   // MAX_AUTO_SEARCH_PAGES, after which the user must ask for more explicitly.
   const autoPagesRef = useRef(0);
-  const searchGeneration = `${room.roomId}|${encrypted}|${term ?? ''}`;
+  const searchGeneration = `${room.roomId}|${mode}|${term ?? ''}`;
   const generationRef = useRef(searchGeneration);
   if (generationRef.current !== searchGeneration) {
     // New term (or room) = fresh budget. Reset in render rather than in an

@@ -67,6 +67,7 @@ import { ProfileCallPublisher } from '../../hooks/useProfileCallPublisher';
 import { contentForDisplay, getPerMessageProfile } from '../../utils/perMessageProfile';
 import { DebugHandle } from '../../hooks/useDebugHandle';
 import { stripOptionalText, stripUnsafeTextChars } from '../../utils/unsafeText';
+import { EventIndexFeature } from '../../features/event-index/EventIndexFeature';
 
 function SystemEmojiFeature() {
   const [twitterEmoji] = useSetting(settingsAtom, 'twitterEmoji');
@@ -785,6 +786,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <PageZoomFeature />
       <SpellcheckFeature />
       <MediaDeviceFeature />
+      <EventIndexFeature />
       <FaviconUpdater />
       <TaskbarBadgeUpdater />
       <SystemTray />

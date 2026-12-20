@@ -22,6 +22,8 @@ import {
   resetClientStorageError,
 } from './storageStatus';
 import { isTauri } from '../app/utils/desktop-notifications';
+import { deleteAllIndexes, deleteIndex, eventIndexSupported } from '../app/utils/eventIndex/api';
+import { getActiveIndexer, setActiveIndexer } from '../app/utils/eventIndex/activeIndexer';
 import { USER_PROFILE_FIELDS } from '../types/matrix/profile';
 import { isPrivateHost } from '../app/utils/safeUrl';
 import { trackClockSkew } from '../app/utils/clockSkew';
@@ -455,9 +457,28 @@ export const clearClientStores = async (mx: MatrixClient): Promise<void> => {
   }
 };
 
+/**
+ * The desktop search index holds this session's decrypted messages; it goes
+ * with the session. Never blocks logout: a failure is logged and logout goes on.
+ */
+const deleteSearchIndex = async (mx: MatrixClient) => {
+  try {
+    if (!(await eventIndexSupported())) return;
+    const indexer = getActiveIndexer();
+    setActiveIndexer(null);
+    await indexer?.close();
+    const userId = mx.getUserId();
+    const deviceId = mx.getDeviceId();
+    if (userId && deviceId) await deleteIndex(userId, deviceId);
+  } catch (e) {
+    console.warn('[event-index] could not delete the search index at logout', e);
+  }
+};
+
 export const logoutClient = async (mx: MatrixClient) => {
   pushSessionToSW();
   mx.stopClient();
+  await deleteSearchIndex(mx);
   try {
     await mx.logout();
   } catch {
@@ -470,6 +491,13 @@ export const logoutClient = async (mx: MatrixClient) => {
 };
 
 export const clearLoginData = async () => {
+  // No client here to name the account: every search index on this machine goes.
+  try {
+    if (await eventIndexSupported()) await deleteAllIndexes();
+  } catch (e) {
+    console.warn('[event-index] could not delete the search indexes', e);
+  }
+
   const dbs = await window.indexedDB.databases();
 
   dbs.forEach((idbInfo) => {

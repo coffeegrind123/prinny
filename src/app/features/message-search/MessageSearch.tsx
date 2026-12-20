@@ -18,7 +18,8 @@ import { decodeSearchParamValueArray, encodeSearchParamValueArray } from '../../
 import { useDirects, useRooms } from '../../state/hooks/roomList';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import { mDirectAtom } from '../../state/mDirectList';
-import { MessageSearchParams, useMessageSearch } from './useMessageSearch';
+import { MessageSearchParams } from './useMessageSearch';
+import { useCombinedMessageSearch } from './useCombinedMessageSearch';
 import {
   makeResultFilter,
   parseSearchQuery,
@@ -192,7 +193,8 @@ export function MessageSearch({
     };
   }, [resolvedQuery, searchPathSearchParams, scopeRooms, searchParamsSenders, senders]);
 
-  const searchMessages = useMessageSearch(msgSearchParams);
+  // Encrypted rooms come from the desktop search index when it is open.
+  const { search: searchMessages, indexed } = useCombinedMessageSearch(msgSearchParams);
 
   const { status, data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     enabled: !!msgSearchParams.term,
@@ -205,6 +207,7 @@ export function MessageSearch({
       msgSearchParams.rooms,
       msgSearchParams.senders,
       msgSearchParams.containsUrl,
+      indexed,
     ],
     queryFn: ({ pageParam, signal }) => searchMessages(pageParam, signal),
     initialPageParam: '',

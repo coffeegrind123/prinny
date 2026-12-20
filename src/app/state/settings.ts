@@ -6,6 +6,7 @@ import { atom } from 'jotai';
 import type { GifProviderId } from '../utils/klipy';
 import type { AppPresencePolicy, KnownApps } from '../utils/appPresence';
 import { Design } from '../design/scope';
+import type { IndexTokenizer } from '../utils/eventIndex/api';
 
 const STORAGE_KEY = 'settings';
 export type DateFormat =
@@ -374,6 +375,16 @@ export interface Settings {
   // Discord's markdown dialect when sending: # to ### headings only, `>>> ` quotes the rest,
   // `-# ` subtext (sent as <sub>), stricter * and _ italics, <url> links. Changes what others receive.
   discordMarkdown: boolean;
+  /**
+   * Desktop only: keep an encrypted, persistent search index of the encrypted rooms on this
+   * device (src-tauri/src/event_index/), so searching them reads the index instead of walking
+   * history. Off by default: it stores decrypted messages on disk.
+   */
+  encryptedSearchIndex: boolean;
+  /** How the index splits text into terms. Changing it rebuilds the index from what it holds. */
+  eventIndexTokenizer: IndexTokenizer;
+  /** Milliseconds the index crawler waits between `/messages` requests (at least 100). */
+  eventIndexCrawlDelay: number;
 }
 
 const defaultSettings: Settings = {
@@ -535,6 +546,9 @@ const defaultSettings: Settings = {
   extraThemes: false,
   searchOperators: false,
   discordMarkdown: false,
+  encryptedSearchIndex: false,
+  eventIndexTokenizer: 'words',
+  eventIndexCrawlDelay: 3000,
 };
 
 /** Settings that existed under a different shape in an older build. */

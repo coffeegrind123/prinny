@@ -198,6 +198,19 @@ export function SearchResultGroup({
           />
         );
       },
+      // Room names and topics are searchable (the homeserver's index and ours both hold them).
+      [StateEvent.RoomName]: (event) => (
+        <Text size="T400" priority="300">
+          {'Room name: '}
+          {typeof event.content.name === 'string' ? event.content.name : ''}
+        </Text>
+      ),
+      [StateEvent.RoomTopic]: (event) => (
+        <Text size="T400" priority="300">
+          {'Topic: '}
+          {typeof event.content.topic === 'string' ? event.content.topic : ''}
+        </Text>
+      ),
       [StateEvent.RoomTombstone]: (event) => {
         const { content } = event;
         return (
