@@ -8,7 +8,11 @@ import * as nav from '../../components/nav/styles.css';
 import { ResizeHandle } from '../../components/resize-handle/ResizeHandle.css';
 import * as editor from '../../components/editor/Editor.css';
 import * as layout from '../../components/message/layout/layout.css';
-import { MembersDrawer, MembersDrawerHeader } from '../../features/room/MembersDrawer.css';
+import {
+  MembersDrawer,
+  MembersDrawerHeader,
+  MembersDrawerOverlay,
+} from '../../features/room/MembersDrawer.css';
 import {
   ThreadPane,
   ThreadPanelHeader,
@@ -138,9 +142,12 @@ globalStyle(
 );
 
 // `Background` is see-through in this design; the timeline is right behind it.
-globalStyle(`${LIQUID} ${sel(ThreadPanelOverlay)}`, {
-  backgroundColor: color.Surface.Container,
-});
+globalStyle(
+  [ThreadPanelOverlay, MembersDrawerOverlay].map((o) => `${LIQUID} ${sel(o)}`).join(', '),
+  {
+    backgroundColor: color.Surface.Container,
+  },
+);
 
 /* ── The page: an opaque content card ─────────────────────────────────────── */
 
