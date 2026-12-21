@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 21.12.2026
 
+- `c77efd5` Added **the Harper spellchecker** on web, desktop and Android — misspelled English words are underlined in the message box, in threads, while editing a message, and in topics, bios, notes, reasons and descriptions. Right-click an underlined word (or tap it on a phone) to pick a correction, add it to your dictionary or ignore it. Everything is checked on your device and nothing you write is sent anywhere. Links, code, mentions, commands and common chat slang are skipped, and messages in other languages are left to the system spellchecker. Settings › General › Editor › Spellchecker switches between Harper, System and Off (it replaces Disable Spellcheck; if you had that on, it stays off), and has the English dialect, a **Check Grammar and Style** switch (off by default) and your personal dictionary. The first use downloads about 9 MB on the web. Self-hosters: both nginx configs now compress WebAssembly, scripts and styles (`55f2027`).
 - `18d1d6f` Fixed **the Threads menu not closing** — the menu opened by the Threads button (in the sidebar, or in the top bar) stayed open and blocked the rest of the app. It now closes with a click outside it, another click on the button, or Escape. A room list section's ⋯ menu had the same fault and got the same fix.
 - `4ab8842` Improved **calls: Element Call updated to v0.30.2** (from v0.30.1) (its release notes mention security fixes: v0.30.2), with Prinny's 7 call patches in `element-call/patches` reapplied.
 
