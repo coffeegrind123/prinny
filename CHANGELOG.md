@@ -2,6 +2,11 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 22.12.2026
+
+- `864ac3c` Fixed **the conversation jumping up while you scroll** — a link preview that loaded above you during a scroll pushed the messages down, and your place was only held if you were sitting still. Loading older history could shift the view by a couple of thousand pixels at once. Your place is now kept in both cases. PageUp and PageDown can still shift a little when a preview loads during their animation.
+- `fab4dd7` Fixed **the Threads panel being see-through** — in a narrower window the conversation showed through the thread list and through an open thread. Both now have a background. In the Liquid design the panel beside the conversation is glass, like the member list.
+
 ## 21.12.2026
 
 - `c77efd5` Added **the Harper spellchecker** on web, desktop and Android — misspelled English words are underlined in the message box, in threads, while editing a message, and in topics, bios, notes, reasons and descriptions. Right-click an underlined word (or tap it on a phone) to pick a correction, add it to your dictionary or ignore it. Everything is checked on your device and nothing you write is sent anywhere. Links, code, mentions, commands and common chat slang are skipped, and messages in other languages are left to the system spellchecker. Settings › General › Editor › Spellchecker switches between Harper, System and Off (it replaces Disable Spellcheck; if you had that on, it stays off), and has the English dialect, a **Check Grammar and Style** switch (off by default) and your personal dictionary. The first use downloads about 9 MB on the web. Self-hosters: both nginx configs now compress WebAssembly, scripts and styles (`55f2027`).
