@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Box } from 'folds';
 import { useParams } from 'react-router-dom';
+import classNames from 'classnames';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { RoomView } from './RoomView';
@@ -22,6 +23,8 @@ import { RoomKnocksBar } from './RoomKnocksBar';
 import { LiveLocationBanner } from './location/LiveLocationBanner';
 import { ThreadView } from './thread/ThreadView';
 import { ThreadListPanel } from './thread/ThreadListPanel';
+import { ThreadPane, ThreadPanelOverlay } from './thread/ThreadPanel.css';
+import { ContainerColor } from '../../styles/ContainerColor.css';
 import { threadViewAtom } from '../../state/threadView';
 import { ChatEffects } from './ChatEffects';
 import { callChatAtom } from '../../state/callEmbed';
@@ -176,7 +179,10 @@ export function Room() {
         room, matching how search behaves — a 360px panel beside a
         phone-width timeline would leave neither usable. */}
       {threadPanelOpen && screenSize !== ScreenSize.Desktop && (
-        <Box style={{ position: 'absolute', inset: 0, zIndex: 11 }}>
+        <Box
+          className={classNames(ContainerColor({ variant: 'Background' }), ThreadPanelOverlay)}
+          style={{ position: 'absolute', inset: 0, zIndex: 11 }}
+        >
           {/* Full-screen here, so Android Back must close it rather than
             pop the room route underneath. From a thread opened out of the
             list, Back returns to the list first. */}
@@ -254,7 +260,11 @@ export function Room() {
           {!roomCallView && screenSize === ScreenSize.Desktop && threadPanelOpen && (
             <>
               <ResizeHandle paneId="threadPane" side="After" label="thread panel" />
-              <Box shrink="No" style={threadPane.style}>
+              <Box
+                className={classNames(ContainerColor({ variant: 'Background' }), ThreadPane)}
+                shrink="No"
+                style={threadPane.style}
+              >
                 {threadPanel}
               </Box>
             </>

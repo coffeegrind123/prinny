@@ -9,6 +9,11 @@ import { ResizeHandle } from '../../components/resize-handle/ResizeHandle.css';
 import * as editor from '../../components/editor/Editor.css';
 import * as layout from '../../components/message/layout/layout.css';
 import { MembersDrawer, MembersDrawerHeader } from '../../features/room/MembersDrawer.css';
+import {
+  ThreadPane,
+  ThreadPanelHeader,
+  ThreadPanelOverlay,
+} from '../../features/room/thread/ThreadPanel.css';
 import { SequenceCard } from '../../components/sequence-card/style.css';
 import * as auth from '../../pages/auth/styles.css';
 import { LIQUID, MOBILE_MEDIA } from '../scope';
@@ -111,7 +116,7 @@ globalStyle(
 
 /* ── Room list and drawers: glass panels ──────────────────────────────────── */
 
-const panels = [base(page.PageNav), sel(MembersDrawer)];
+const panels = [base(page.PageNav), sel(MembersDrawer), sel(ThreadPane)];
 
 globalStyle(panels.map((p) => `${LIQUID} ${p}`).join(', '), {
   ...regularGlass,
@@ -121,12 +126,21 @@ globalStyle(panels.map((p) => `${LIQUID} ${p}`).join(', '), {
 
 // A panel's own header sits on the glass: no fill of its own, no rule under it.
 globalStyle(
-  [`${LIQUID} ${base(page.PageNavHeader)}`, `${LIQUID} ${sel(MembersDrawerHeader)}`].join(', '),
+  [
+    `${LIQUID} ${base(page.PageNavHeader)}`,
+    `${LIQUID} ${sel(MembersDrawerHeader)}`,
+    `${LIQUID} ${sel(ThreadPanelHeader)}`,
+  ].join(', '),
   {
     backgroundColor: 'transparent',
     borderBottomColor: 'transparent',
   },
 );
+
+// `Background` is see-through in this design; the timeline is right behind it.
+globalStyle(`${LIQUID} ${sel(ThreadPanelOverlay)}`, {
+  backgroundColor: color.Surface.Container,
+});
 
 /* ── The page: an opaque content card ─────────────────────────────────────── */
 

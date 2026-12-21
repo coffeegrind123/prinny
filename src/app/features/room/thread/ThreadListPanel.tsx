@@ -23,6 +23,7 @@ import { Time } from '../../../components/message';
 import { getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart } from '../../../utils/matrix';
 import { ThreadUnread, threadRootPreview } from '../../../utils/threads';
+import { ThreadPanelHeader } from './ThreadPanel.css';
 
 /** Re-renders when `mEvent` finishes decrypting, so its preview stops saying "Encrypted". */
 const useDecryptedRevision = (mEvent: MatrixEvent): number => {
@@ -160,6 +161,7 @@ export function ThreadListPanel({ room, onOpen, onClose }: ThreadListPanelProps)
   return (
     <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
       <Header
+        className={ThreadPanelHeader}
         size="600"
         style={{
           padding: `0 ${config.space.S200} 0 ${config.space.S400}`,

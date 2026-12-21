@@ -52,6 +52,7 @@ import { contentForDisplay, getPerMessageProfile } from '../../../utils/perMessa
 import colorMXID from '../../../../util/colorMXID';
 import { markThreadAsRead } from '../../../utils/notifications';
 import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
+import { ThreadPanelHeader } from './ThreadPanel.css';
 
 type ThreadMessageProps = {
   room: Room;
@@ -241,6 +242,7 @@ export function ThreadView({ room, rootId, onClose, onBack }: ThreadViewProps) {
   return (
     <Box grow="Yes" direction="Column" ref={containerRef}>
       <Header
+        className={ThreadPanelHeader}
         size="600"
         style={{
           padding: `0 ${config.space.S200} 0 ${config.space.S400}`,
