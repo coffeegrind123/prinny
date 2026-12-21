@@ -2,6 +2,10 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 21.12.2026
+
+- `4ab8842` Improved **calls: Element Call updated to v0.30.2** (from v0.30.1) (its release notes mention security fixes: v0.30.2), with Prinny's 7 call patches in `element-call/patches` reapplied.
+
 ## 20.12.2026
 
 - `c50c2f2` Improved **the Prinny logo** (`9ecad25`) — a new Prinny, drawn as a vector, replaces the old icon everywhere: the app and taskbar icon on Windows, macOS and Linux, the Android launcher icon (now on the artwork's yellow), the installer, the browser tab icon with its unread and mention dots, the icons for adding the web app to a phone's home screen, and prinny.app.
