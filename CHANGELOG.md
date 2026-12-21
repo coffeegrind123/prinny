@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 21.12.2026
 
+- `18d1d6f` Fixed **the Threads menu not closing** — the menu opened by the Threads button (in the sidebar, or in the top bar) stayed open and blocked the rest of the app. It now closes with a click outside it, another click on the button, or Escape. A room list section's ⋯ menu had the same fault and got the same fix.
 - `4ab8842` Improved **calls: Element Call updated to v0.30.2** (from v0.30.1) (its release notes mention security fixes: v0.30.2), with Prinny's 7 call patches in `element-call/patches` reapplied.
 
 ## 20.12.2026
