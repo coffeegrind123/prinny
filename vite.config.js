@@ -124,6 +124,12 @@ const copyFiles = {
       dest: '',
     },
     {
+      // Apache-2.0 asks for a copy of the license with the binary.
+      src: 'node_modules/harper.js/LICENSE',
+      dest: 'public/licenses',
+      rename: { stripBase: true, name: 'harper.txt' },
+    },
+    {
       src: 'public/manifest.json',
       dest: '',
       rename: { stripBase: 1 },

@@ -1,19 +1,7 @@
 import { FormEventHandler, useCallback, useEffect, useState } from 'react';
 import { MatrixError, Room, JoinRule } from 'matrix-js-sdk';
-import {
-  Box,
-  Button,
-  Chip,
-  color,
-  config,
-  Icon,
-  Icons,
-  Input,
-  Spinner,
-  Switch,
-  Text,
-  TextArea,
-} from 'folds';
+import { Box, Button, Chip, color, config, Icon, Icons, Input, Spinner, Switch, Text } from 'folds';
+import { ProseTextArea } from '../../components/spellcheck';
 import { SettingTile } from '../../components/setting-tile';
 import { SequenceCard } from '../../components/sequence-card';
 import {
@@ -197,7 +185,7 @@ export function CreateRoomForm({
       </Box>
       <Box shrink="No" direction="Column" gap="100">
         <Text size="L400">Topic (Optional)</Text>
-        <TextArea
+        <ProseTextArea
           name="topicTextAria"
           size="500"
           variant="SurfaceVariant"

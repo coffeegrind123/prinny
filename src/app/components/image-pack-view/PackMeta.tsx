@@ -9,9 +9,9 @@ import {
   Icon,
   Icons,
   Input,
-  TextArea,
   Chip,
 } from 'folds';
+import { ProseTextArea } from '../spellcheck';
 import Linkify from 'linkify-react';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -205,7 +205,7 @@ export function ImagePackProfileEdit({ meta, onCancel, onSave }: ImagePackProfil
       </Box>
       <Box direction="Inherit" gap="100">
         <Text size="L400">Attribution</Text>
-        <TextArea
+        <ProseTextArea
           name="attributionTextArea"
           defaultValue={meta.attribution}
           variant="Secondary"

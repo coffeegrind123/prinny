@@ -23,7 +23,7 @@ import {
   showBrowserNotification,
 } from '../../utils/desktop-notifications';
 import { useSetting } from '../../state/hooks/settings';
-import { settingsAtom } from '../../state/settings';
+import { Spellchecker, settingsAtom } from '../../state/settings';
 import { allInvitesAtom } from '../../state/room-list/inviteList';
 import { usePreviousValue } from '../../hooks/usePreviousValue';
 import { useSystemTray } from '../../hooks/useSystemTray';
@@ -94,13 +94,13 @@ function PageZoomFeature() {
 }
 
 // Editable elements without their own spellcheck attribute inherit it from
-// <body>, so this one switch covers the composer and every input.
+// <body>, so this covers every input. Fields Harper checks set their own.
 function SpellcheckFeature() {
-  const [disableSpellcheck] = useSetting(settingsAtom, 'disableSpellcheck');
+  const [spellchecker] = useSetting(settingsAtom, 'spellchecker');
 
   useEffect(() => {
-    document.body.spellcheck = !disableSpellcheck;
-  }, [disableSpellcheck]);
+    document.body.spellcheck = spellchecker !== Spellchecker.Off;
+  }, [spellchecker]);
 
   return null;
 }

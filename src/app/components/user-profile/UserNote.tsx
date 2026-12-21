@@ -8,7 +8,8 @@ import {
   useState,
 } from 'react';
 import parse from 'html-react-parser';
-import { Box, Button, Icon, Icons, Spinner, Text, TextArea, color, config } from 'folds';
+import { Box, Button, Icon, Icons, Spinner, Text, color, config } from 'folds';
+import { ProseTextArea } from '../spellcheck';
 import * as css from './styles.css';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -518,7 +519,7 @@ export function UserNote({ userId }: UserNoteProps) {
     return (
       <Box direction="Column" gap="100">
         {heading}
-        <TextArea
+        <ProseTextArea
           ref={textAreaRef}
           {...{ [NOTE_EDITOR_ATTR]: '' }}
           aria-label="Note"

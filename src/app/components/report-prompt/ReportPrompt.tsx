@@ -16,8 +16,8 @@ import {
   Button,
   Spinner,
   Checkbox,
-  TextArea,
 } from 'folds';
+import { ProseTextArea } from '../spellcheck';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../utils/keyboard';
 import { errorMessage } from '../../utils/errorMessage';
@@ -117,7 +117,7 @@ export function ReportPrompt({
               </Text>
               <Box direction="Column" gap="100">
                 <Text size="L400">Reason</Text>
-                <TextArea
+                <ProseTextArea
                   aria-label="Reason"
                   name="reasonInput"
                   variant="Background"

@@ -22,13 +22,13 @@ import {
   Button,
   Spinner,
   color,
-  TextArea,
   Dialog,
   Menu,
   toRem,
   Scroll,
   MenuItem,
 } from 'folds';
+import { ProseTextArea } from '../spellcheck';
 import { Room } from 'matrix-js-sdk';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { FocusTrap } from 'focus-trap-react';
@@ -262,7 +262,7 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                 </Box>
                 <Box direction="Column" gap="100">
                   <Text size="L400">Reason (Optional)</Text>
-                  <TextArea
+                  <ProseTextArea
                     size="500"
                     name="reasonInput"
                     variant="Background"

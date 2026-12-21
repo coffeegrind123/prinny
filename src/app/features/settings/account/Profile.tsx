@@ -23,12 +23,12 @@ import {
   Header,
   config,
   Spinner,
-  TextArea,
   color,
   PopOut,
   RectCords,
   Switch,
 } from 'folds';
+import { ProseTextArea } from '../../../components/spellcheck';
 import { FocusTrap } from 'focus-trap-react';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -950,7 +950,7 @@ function ProfileBiography({ profile }: { profile: UserProfile }) {
       description="Public information shown on your profile."
     >
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="200" grow="Yes">
-        <TextArea
+        <ProseTextArea
           aria-label="Biography"
           value={value}
           onChange={(event) => setValue(event.currentTarget.value)}

@@ -7,6 +7,7 @@ import type { GifProviderId } from '../utils/klipy';
 import type { AppPresencePolicy, KnownApps } from '../utils/appPresence';
 import { Design } from '../design/scope';
 import type { IndexTokenizer } from '../utils/eventIndex/api';
+import type { EnglishDialect } from '../spellcheck/types';
 
 const STORAGE_KEY = 'settings';
 export type DateFormat =
@@ -25,6 +26,14 @@ export enum MessageLayout {
   Compact = 1,
   Bubble = 2,
 }
+
+export enum Spellchecker {
+  Harper = 'harper',
+  System = 'system',
+  Off = 'off',
+}
+
+export type SpellcheckDialect = 'auto' | EnglishDialect;
 
 export interface Settings {
   /** Design language: Prinny (default) or Liquid. See app/design/scope.ts. */
@@ -363,9 +372,15 @@ export interface Settings {
    * (labs `feature_mjolnir`).
    */
   policyLists: boolean;
-  // Turn off the browser's spellcheck in the composer and every other text field (they inherit
-  // <body spellcheck>).
-  disableSpellcheck: boolean;
+  // Who underlines mistakes in the composers and prose text areas. Every other field inherits
+  // <body spellcheck>, which only Off turns off.
+  spellchecker: Spellchecker;
+  spellcheckDialect: SpellcheckDialect;
+  // Harper's grammar and style rules, on top of spelling.
+  spellcheckGrammar: boolean;
+  // Words added from the suggestions menu. Kept on this device: account data would show them to
+  // the homeserver.
+  spellcheckDictionary: string[];
   // Offer the extra dark themes (src/app/themes/extra) in the theme pickers. Off hides them, and
   // a selected one falls back to the default theme.
   extraThemes: boolean;
@@ -542,7 +557,10 @@ const defaultSettings: Settings = {
   compactRoomList: false,
   roomListSections: false,
   policyLists: false,
-  disableSpellcheck: false,
+  spellchecker: Spellchecker.Harper,
+  spellcheckDialect: 'auto',
+  spellcheckGrammar: false,
+  spellcheckDictionary: [],
   extraThemes: false,
   searchOperators: false,
   discordMarkdown: false,
@@ -555,6 +573,8 @@ const defaultSettings: Settings = {
 type LegacySettings = Partial<Settings> & {
   /** One switch over typing AND read receipts, split in two — see `Settings`. */
   hideActivity?: boolean;
+  /** Replaced by `spellchecker`. */
+  disableSpellcheck?: boolean;
 };
 
 /**
@@ -566,7 +586,10 @@ type LegacySettings = Partial<Settings> & {
  * dropped from the result, so it disappears from storage on the next write.
  */
 const migrateSettings = (stored: LegacySettings): Partial<Settings> => {
-  const { hideActivity, ...settings } = stored;
+  const { hideActivity, disableSpellcheck, ...settings } = stored;
+  if (disableSpellcheck && settings.spellchecker === undefined) {
+    settings.spellchecker = Spellchecker.Off;
+  }
   if (typeof hideActivity !== 'boolean') return settings;
 
   return {

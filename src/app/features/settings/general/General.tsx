@@ -36,6 +36,7 @@ import { Page, PageContent, PageContentCenter, PageHeader } from '../../../compo
 import { SequenceCard } from '../../../components/sequence-card';
 import { PrivacySettings } from './PrivacySettings';
 import { AudioSettings } from './AudioSettings';
+import { SpellcheckSettings } from './SpellcheckSettings';
 import { MessageSearchSettings } from './MessageSearchSettings';
 import { useAutostart } from '../../../hooks/useAutostart';
 import { useSetting } from '../../../state/hooks/settings';
@@ -1136,7 +1137,6 @@ function Editor() {
   const [scrollOnSend, setScrollOnSend] = useSetting(settingsAtom, 'scrollOnSend');
   const [longPasteAsFile, setLongPasteAsFile] = useSetting(settingsAtom, 'longPasteAsFile');
   const [discordMarkdown, setDiscordMarkdown] = useSetting(settingsAtom, 'discordMarkdown');
-  const [disableSpellcheck, setDisableSpellcheck] = useSetting(settingsAtom, 'disableSpellcheck');
   const [isMarkdown, setIsMarkdown] = useSetting(settingsAtom, 'isMarkdown');
   const [hideReadReceipts, setHideReadReceipts] = useSetting(settingsAtom, 'hideReadReceipts');
   const [hideTypingStatus, setHideTypingStatus] = useSetting(settingsAtom, 'hideTypingStatus');
@@ -1200,13 +1200,7 @@ function Editor() {
         />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
-        <SettingTile
-          title="Disable Spellcheck"
-          description="Stop underlining misspelled words in the message box and other text fields."
-          after={
-            <Switch variant="Primary" value={disableSpellcheck} onChange={setDisableSpellcheck} />
-          }
-        />
+        <SpellcheckSettings />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile

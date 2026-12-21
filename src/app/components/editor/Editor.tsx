@@ -27,6 +27,9 @@ import { BlockType } from './types';
 import { RenderElement, RenderLeaf } from './Elements';
 import { CustomElement } from './slate';
 import * as css from './Editor.css';
+import { SpellcheckMenu } from '../spellcheck/SpellcheckMenu';
+import { createSlateAdapter } from '../../spellcheck/slateAdapter';
+import { useSpellcheckField } from '../../spellcheck/useSpellcheckField';
 import { toggleKeyboardShortcut } from './keyboard';
 import {
   insertQuotedLines,
@@ -139,6 +142,17 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
     // Per-instance, and never regenerated: `<Slate>` reads it once on mount.
     const [initialValue] = useState(createInitialValue);
 
+    const getSpellcheckTarget = useCallback(() => {
+      try {
+        const element = ReactEditor.toDOMNode(editor, editor);
+        return { element, adapter: createSlateAdapter(editor) };
+      } catch {
+        return undefined;
+      }
+    }, [editor]);
+    const spellcheck = useSpellcheckField(getSpellcheckTarget);
+    const { refresh: refreshSpellcheck } = spellcheck;
+
     const renderElement = useCallback(
       (props: RenderElementProps) => <RenderElement {...props} />,
       [],
@@ -193,9 +207,10 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
     const handleChange: EditorChangeHandler = useCallback(
       (value) => {
         rememberSelection(editor);
+        refreshSpellcheck();
         onChange?.(value);
       },
-      [editor, onChange],
+      [editor, onChange, refreshSpellcheck],
     );
 
     /**
@@ -327,6 +342,7 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
                 data-editable-name={editableName}
                 className={css.EditorTextarea}
                 placeholder={placeholder}
+                spellCheck={spellcheck.spellCheck}
                 renderPlaceholder={renderPlaceholder}
                 renderElement={renderElement}
                 renderLeaf={renderLeaf}
@@ -350,6 +366,7 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
             )}
           </Box>
           {bottom}
+          <SpellcheckMenu controls={spellcheck} />
         </Slate>
       </div>
     );

@@ -12,8 +12,8 @@ import {
   Scroll,
   Spinner,
   Text,
-  TextArea,
 } from 'folds';
+import { ProseTextArea } from '../spellcheck';
 import classNames from 'classnames';
 import Linkify from 'linkify-react';
 import * as css from './style.css';
@@ -116,7 +116,7 @@ export const RoomTopicViewer = as<
         <Box className={css.ModalContent} direction="Column" gap="300">
           {editing ? (
             <Box as="form" onSubmit={handleSubmit} direction="Column" gap="300">
-              <TextArea
+              <ProseTextArea
                 name="topicTextArea"
                 defaultValue={topic}
                 variant="Secondary"

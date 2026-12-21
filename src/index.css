@@ -11,6 +11,16 @@
   }
 }
 
+/* Harper's underlines (src/app/spellcheck). Literal colours: older webviews do not resolve custom
+   properties in a highlight. Both read on light and dark. */
+::highlight(prinny-spelling) {
+  text-decoration: underline wavy #e5484d 1px;
+}
+
+::highlight(prinny-grammar) {
+  text-decoration: underline wavy #3e8bff 1px;
+}
+
 :root {
   --tc-link: hsl(213deg 100% 45%);
 

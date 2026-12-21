@@ -270,6 +270,27 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            href="https://github.com/Automattic/harper"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                          >
+                            Harper
+                          </a>{' '}
+                          spellchecker is © Automattic and its contributors, used under the terms of{' '}
+                          <a
+                            href="http://www.apache.org/licenses/LICENSE-2.0"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                          >
+                            Apache 2.0
+                          </a>
+                          .
+                        </Text>
+                      </li>
+                      <li>
+                        <Text size="T300">
+                          The{' '}
+                          <a
                             href="https://github.com/TCOTC/twemoji-colr"
                             target="_blank"
                             rel="noreferrer noopener"

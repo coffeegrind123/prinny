@@ -1,16 +1,5 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Chip,
-  color,
-  Icon,
-  Icons,
-  Input,
-  Spinner,
-  Text,
-  TextArea,
-} from 'folds';
+import { Avatar, Box, Button, Chip, color, Icon, Icons, Input, Spinner, Text } from 'folds';
+import { ProseTextArea } from '../../../components/spellcheck';
 import { FormEventHandler, useCallback, useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import Linkify from 'linkify-react';
@@ -222,7 +211,7 @@ export function RoomProfileEdit({
       </Box>
       <Box direction="Inherit" gap="100">
         <Text size="L400">Topic</Text>
-        <TextArea
+        <ProseTextArea
           name="topicTextArea"
           defaultValue={topic}
           variant="Secondary"
