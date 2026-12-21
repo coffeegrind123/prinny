@@ -4,6 +4,9 @@ User-facing changes per commit. Most recent at the top.
 
 ## 22.12.2026
 
+- `76f6a14` Added **a grid for several links in a row** — two or more link previews become a grid of tiles with a picture and title each, and clicking a tile opens the full preview below it. Links someone sends one after another share one grid too. Settings → General → Group Link Previews has Off, Same Message and Across Messages (the default).
+- `b0a6dfe` Fixed **rooms opening above the newest message** — a fault in today's earlier scrolling fix (`864ac3c`): with link previews near the end of a conversation, the room could open well short of the newest message.
+- `e0b079f` Fixed **the search panel being see-through in the Liquid design** — in a narrower window the conversation showed through it.
 - `864ac3c` Fixed **the conversation jumping up while you scroll** — a link preview that loaded above you during a scroll pushed the messages down, and your place was only held if you were sitting still. Loading older history could shift the view by a couple of thousand pixels at once. Your place is now kept in both cases. PageUp and PageDown can still shift a little when a preview loads during their animation.
 - `fab4dd7` Fixed **the Threads panel being see-through** — in a narrower window the conversation showed through the thread list and through an open thread. Both now have a background. In the Liquid design the panel beside the conversation is glass, like the member list.
 
