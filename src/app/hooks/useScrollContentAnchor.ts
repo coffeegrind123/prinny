@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { AnchorReading, AnchorRow, findAnchor } from '../utils/scrollAnchor';
+import { isSmoothScrolling } from '../utils/smoothScroll';
 
 /**
  * Within this many pixels of the bottom the view counts as following the live
@@ -16,18 +18,11 @@ const MIN_CORRECTION_PX = 0.5;
  */
 const MAX_ANCHOR_DEPTH = 8;
 
-type Anchor = {
-  /** The `itemSelector` element the anchor was found in. */
-  item: Element;
-  /** `item`'s position in the scroller's content, at `scrollTop`. */
-  itemTop: number;
-  /** The deepest element inside `item` still crossing the top edge. */
-  el: Element;
-  /** `el`'s position in the scroller's content, at `scrollTop`. */
-  elTop: number;
-  /** The scroll position both readings were taken at. */
-  scrollTop: number;
-};
+/**
+ * How far above and below the viewport rows are read, in viewport heights. The
+ * reader can scroll this far between two frames and still be corrected.
+ */
+const READ_MARGIN_VIEWPORTS = 1;
 
 /**
  * An element's top in the scroller's *content* coordinates — the same space
@@ -121,12 +116,19 @@ const deepestAnchorIn = (item: Element, viewportTop: number): Element => {
  * and suppresses itself in cases it considers ambiguous. An explicit anchor is
  * the same idea with a known answer on every engine.
  *
- * **How it works.** The topmost element still crossing the top edge is recorded
- * along with its layout position and the scroll position. When the content box
- * changes height, that element's layout position is read again: the difference
- * is exactly how much the content *above* it grew or shrank, and adding it to
- * the recorded scroll position puts the reader back on the same pixel. Growth
- * *below* the anchor moves nothing and is correctly ignored.
+ * **How it works.** The content positions of the rows around the viewport are
+ * recorded, and of the deepest element crossing the top edge. When the content
+ * box changes height, whatever the reader is at now is looked up in that record
+ * and its position read again: the difference is exactly how much the content
+ * *above* it grew or shrank, and adding it to the scroll position puts the
+ * reader back on the same pixel. Growth *below* moves nothing and is ignored.
+ *
+ * **Every new reading settles the old one first.** Reading rects forces layout,
+ * so a reading taken from the scroll handler already contains a card that was
+ * committed earlier in the same frame, and the resize that follows measures no
+ * change. A resize that found the reader had moved used to give up as well. So
+ * a preview landing while the reader scrolled was never corrected: measured in
+ * Chrome, 22 to 25 jumps of 50 to 260px in nine seconds of scrolling up.
  *
  * **There is always an anchor.** The first version recorded one only from the
  * scroll handler, and only while `enabled` said so — and that is how the jump
@@ -168,13 +170,13 @@ export const useScrollContentAnchor = (
   invalidateKey: unknown,
   bottomFollowPx: number = NEAR_BOTTOM_PX,
 ): void => {
-  const anchorRef = useRef<Anchor | undefined>(undefined);
+  const readingRef = useRef<AnchorReading<Element> | undefined>(undefined);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
   const bottomFollowRef = useRef(bottomFollowPx);
   bottomFollowRef.current = bottomFollowPx;
 
-  const capture = useCallback((): Anchor | undefined => {
+  const capture = useCallback((): AnchorReading<Element> | undefined => {
     const scrollEl = getScrollElement();
     const contentEl = getContentElement();
     if (!scrollEl || !contentEl) return undefined;
@@ -218,14 +220,39 @@ export const useScrollContentAnchor = (
 
     if (found === -1) return undefined;
 
-    const item = items[found];
-    const el = deepestAnchorIn(item, viewportTop);
-    return {
-      item,
-      itemTop: contentTop(item, scrollTop, viewportTop),
+    const margin = scrollEl.clientHeight * READ_MARGIN_VIEWPORTS;
+    const readTop = viewportTop - margin;
+    const readBottom = viewportTop + scrollEl.clientHeight + margin;
+    const toRow = (el: Element, rect: DOMRect): AnchorRow<Element> => ({
       el,
-      elTop: contentTop(el, scrollTop, viewportTop),
-      scrollTop,
+      top: scrollTop + rect.top - viewportTop,
+      bottom: scrollTop + rect.bottom - viewportTop,
+    });
+
+    const above: AnchorRow<Element>[] = [];
+    let first = found;
+    while (first > 0) {
+      const rect = items[first - 1].getBoundingClientRect();
+      if (rect.bottom < readTop) break;
+      first -= 1;
+      above.push(toRow(items[first], rect));
+    }
+    const rows = above.reverse();
+    for (let i = found; i < items.length; i += 1) {
+      const rect = items[i].getBoundingClientRect();
+      if (rect.top > readBottom) break;
+      rows.push(toRow(items[i], rect));
+    }
+
+    const inner = deepestAnchorIn(items[found], viewportTop);
+    return {
+      rows,
+      atListStart: first === 0,
+      inner: {
+        rowEl: items[found],
+        el: inner,
+        top: contentTop(inner, scrollTop, viewportTop),
+      },
     };
   }, [getScrollElement, getContentElement, itemSelector]);
 
@@ -239,7 +266,7 @@ export const useScrollContentAnchor = (
   // reason — the paginator's scroll restore is a layout effect declared before
   // this hook is called.
   useLayoutEffect(() => {
-    anchorRef.current = captureRef.current();
+    readingRef.current = captureRef.current();
   }, [invalidateKey]);
 
   useEffect(() => {
@@ -250,22 +277,15 @@ export const useScrollContentAnchor = (
     let frame: number | undefined;
 
     const recapture = () => {
-      anchorRef.current = captureRef.current();
+      readingRef.current = captureRef.current();
     };
 
-    const onScroll = () => {
-      if (frame !== undefined) return;
-      frame = requestAnimationFrame(() => {
-        frame = undefined;
-        recapture();
-      });
-    };
-
-    const observer = new ResizeObserver(() => {
-      const anchor = anchorRef.current;
+    const settle = () => {
+      const reading = readingRef.current;
       // Nothing recorded yet, or the caller is holding off: still take a
-      // reading, so the next resize has one to work from.
-      if (!anchor || !enabledRef.current) {
+      // reading, so the next change has one to work from. A write would also
+      // cut a smooth scroll short.
+      if (!reading || !enabledRef.current || isSmoothScrolling(scrollEl)) {
         recapture();
         return;
       }
@@ -277,7 +297,8 @@ export const useScrollContentAnchor = (
       // in that second would move them), and "not following" just after they
       // arrive back at the bottom (so a compensation would drag them back off
       // it, and new messages would stop scrolling into view).
-      const distanceFromBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
+      const { scrollTop } = scrollEl;
+      const distanceFromBottom = scrollEl.scrollHeight - scrollTop - scrollEl.clientHeight;
       // Strictly less than, so a caller passing 0 is exempting nothing at all —
       // sitting exactly at the bottom still gets its place kept.
       if (distanceFromBottom < bottomFollowRef.current) {
@@ -285,45 +306,30 @@ export const useScrollContentAnchor = (
         return;
       }
 
-      // The reader moved between the reading and this resize — a scroll whose
-      // event has not been through the animation frame yet, or a programmatic
-      // scroll by the caller. Correcting would put back a position they have
-      // already left, so take a fresh reading and let the next resize use it.
-      if (scrollEl.scrollTop !== anchor.scrollTop) {
-        recapture();
-        return;
+      // Nothing found when the reader jumped further than was read, or the
+      // message was removed. There is nothing to measure against, so leave the
+      // scroll alone.
+      const anchor = findAnchor(reading, scrollTop, (el) => el.isConnected);
+      if (anchor) {
+        const viewportTop = scrollEl.getBoundingClientRect().top;
+        const delta = contentTop(anchor.el, scrollTop, viewportTop) - anchor.top;
+        if (Math.abs(delta) >= MIN_CORRECTION_PX) {
+          scrollEl.scrollTop = scrollTop + delta;
+        }
       }
-
-      // The deep anchor can be replaced by the very growth being measured — a
-      // loading placeholder swapped for the card that replaces it — so the
-      // message it was found in is kept as a coarser fallback rather than
-      // giving up on the correction.
-      let el: Element | undefined;
-      let recorded = 0;
-      if (anchor.el.isConnected) {
-        el = anchor.el;
-        recorded = anchor.elTop;
-      } else if (anchor.item.isConnected) {
-        el = anchor.item;
-        recorded = anchor.itemTop;
-      }
-      // Both gone (the range moved, the message was redacted). There is nothing
-      // to measure against, so leave the scroll alone.
-      if (!el) {
-        recapture();
-        return;
-      }
-
-      const viewportTop = scrollEl.getBoundingClientRect().top;
-      const delta = contentTop(el, anchor.scrollTop, viewportTop) - recorded;
-      if (Math.abs(delta) < MIN_CORRECTION_PX) return;
-
-      scrollEl.scrollTop = anchor.scrollTop + delta;
-      // Record where that actually landed — the write is clamped to the
-      // scrollable range — so a second resize in the same frame measures
-      // against what we just did rather than against what we asked for.
+      // After the write, which is clamped to the scrollable range.
       recapture();
-    });
+    };
+
+    const onScroll = () => {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        settle();
+      });
+    };
+
+    const observer = new ResizeObserver(settle);
 
     observer.observe(contentEl);
     scrollEl.addEventListener('scroll', onScroll, { passive: true });

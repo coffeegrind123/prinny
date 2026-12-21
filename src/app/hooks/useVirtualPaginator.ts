@@ -6,6 +6,7 @@ import {
   isInScrollView,
   isIntersectingScrollView,
 } from '../utils/dom';
+import { markSmoothScroll } from '../utils/smoothScroll';
 
 const PAGINATOR_ANCHOR_ATTR = 'data-paginator-anchor';
 
@@ -224,6 +225,9 @@ export const useVirtualPaginator = <TScrollElement extends HTMLElement>(
         scrollTo = element.offsetTop - Math.round(scrollInfo.viewHeight) + element.clientHeight;
       }
 
+      if (opts?.behavior === 'smooth') {
+        markSmoothScroll(scrollElement);
+      }
       scrollElement.scrollTo({
         top: scrollTo - (opts?.offset ?? 0),
         behavior: opts?.behavior,

@@ -20,6 +20,7 @@ import { useSpaces } from '../../state/hooks/roomList';
 import { useNavRoomOrder } from '../../state/hooks/navRoomOrder';
 import { markAsRead } from '../../utils/notifications';
 import { isSpace } from '../../utils/room';
+import { markSmoothScroll } from '../../utils/smoothScroll';
 import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 
 // True when an editable element is focused (text input, textarea, or any
@@ -258,6 +259,7 @@ export function GlobalKeybinds() {
     const el = getActiveTimelineScrollContainer();
     if (!el) return;
     const page = el.clientHeight * factor;
+    markSmoothScroll(el);
     el.scrollBy({ top: dir * page, behavior: 'smooth' });
   };
   useKeybind('scroll-chat-up', () => scrollActiveTimeline(-1));

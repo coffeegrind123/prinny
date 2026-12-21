@@ -1,3 +1,5 @@
+import { markSmoothScroll } from './smoothScroll';
+
 export const targetFromEvent = (evt: Event, selector: string): Element | undefined => {
   const targets = evt.composedPath() as Element[];
   return targets.find((target) => target.matches?.(selector));
@@ -201,6 +203,9 @@ export const getScrollInfo = (target: HTMLElement): ScrollInfo => ({
 });
 
 export const scrollToBottom = (scrollEl: HTMLElement, behavior?: 'auto' | 'instant' | 'smooth') => {
+  if (behavior === 'smooth') {
+    markSmoothScroll(scrollEl);
+  }
   scrollEl.scrollTo({
     top: Math.round(scrollEl.scrollHeight - scrollEl.clientHeight),
     behavior,
