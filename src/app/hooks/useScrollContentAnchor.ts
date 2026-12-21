@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { AnchorReading, AnchorRow, findAnchor } from '../utils/scrollAnchor';
+import { AnchorReading, AnchorRow, findAnchor, wasNearEnd } from '../utils/scrollAnchor';
 import { isSmoothScrolling } from '../utils/smoothScroll';
 
 /**
@@ -248,6 +248,8 @@ export const useScrollContentAnchor = (
     return {
       rows,
       atListStart: first === 0,
+      scrollHeight: scrollEl.scrollHeight,
+      clientHeight: scrollEl.clientHeight,
       inner: {
         rowEl: items[found],
         el: inner,
@@ -301,7 +303,15 @@ export const useScrollContentAnchor = (
       const distanceFromBottom = scrollEl.scrollHeight - scrollTop - scrollEl.clientHeight;
       // Strictly less than, so a caller passing 0 is exempting nothing at all —
       // sitting exactly at the bottom still gets its place kept.
-      if (distanceFromBottom < bottomFollowRef.current) {
+      //
+      // And measured before the growth as well as after it. When a room opens,
+      // cards load above and below the reader at once: the end is far away by
+      // now, and a correction here would make the timeline's own check read
+      // the reader as scrolled up and stop following.
+      if (
+        distanceFromBottom < bottomFollowRef.current ||
+        wasNearEnd(reading, scrollTop, bottomFollowRef.current)
+      ) {
         recapture();
         return;
       }

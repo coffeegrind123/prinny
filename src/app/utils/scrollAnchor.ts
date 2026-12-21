@@ -12,6 +12,8 @@ export type AnchorReading<T> = {
   rows: AnchorRow<T>[];
   /** `rows[0]` is the first row of the list, so nothing above it was left out. */
   atListStart: boolean;
+  scrollHeight: number;
+  clientHeight: number;
   /** The deepest element inside the row that crossed the top edge. */
   inner?: AnchorPoint<T> & { rowEl: T };
 };
@@ -47,3 +49,10 @@ export const findAnchor = <T>(
   }
   return isConnected(row.el) ? { el: row.el, top: row.top } : undefined;
 };
+
+/**
+ * Whether a reader at `position` was within `px` of the end in the layout
+ * `reading` describes, that is, before the growth being settled.
+ */
+export const wasNearEnd = <T>(reading: AnchorReading<T>, position: number, px: number): boolean =>
+  reading.scrollHeight - position - reading.clientHeight < px;

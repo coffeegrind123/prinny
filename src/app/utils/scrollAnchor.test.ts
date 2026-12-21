@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AnchorReading, findAnchor } from './scrollAnchor';
+import { AnchorReading, findAnchor, wasNearEnd } from './scrollAnchor';
 
 // Ten rows of 100px. The reader is at 450, so row 4 crosses the top edge.
 const reading = (over: Partial<AnchorReading<string>> = {}): AnchorReading<string> => ({
@@ -9,6 +9,8 @@ const reading = (over: Partial<AnchorReading<string>> = {}): AnchorReading<strin
     bottom: (i + 1) * 100,
   })),
   atListStart: false,
+  scrollHeight: 1000,
+  clientHeight: 300,
   inner: { rowEl: 'row4', el: 'card', top: 420 },
   ...over,
 });
@@ -51,5 +53,24 @@ describe('findAnchor', () => {
       el: 'row3',
       top: 300,
     });
+  });
+});
+
+describe('wasNearEnd', () => {
+  // A room opens at 700 of 1000, then its previews load both above and below
+  // the reader. The distance is large by the time anyone looks, but the reader
+  // was at the end, and correcting for the growth above would take them off it.
+  it('answers from the layout before the growth', () => {
+    expect(wasNearEnd(reading(), 700, 120)).toBe(true);
+    expect(wasNearEnd(reading(), 600, 120)).toBe(true);
+  });
+
+  it('is false for a reader who has scrolled up', () => {
+    expect(wasNearEnd(reading(), 580, 120)).toBe(false);
+    expect(wasNearEnd(reading(), 450, 120)).toBe(false);
+  });
+
+  it('exempts nobody in a list without a live end', () => {
+    expect(wasNearEnd(reading(), 700, 0)).toBe(false);
   });
 });
