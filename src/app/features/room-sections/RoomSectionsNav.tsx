@@ -3,6 +3,7 @@ import {
   MouseEventHandler,
   ReactNode,
   RefObject,
+  forwardRef,
   useMemo,
   useRef,
   useState,
@@ -178,71 +179,73 @@ type SectionMenuProps = {
   requestClose: () => void;
 };
 
-function SectionMenu({ tag, sections, onEdit, onRemove, requestClose }: SectionMenuProps) {
-  const actions = useSectionActions();
-  const up = neighbourInOrder(sections, tag, 'up');
-  const down = neighbourInOrder(sections, tag, 'down');
+const SectionMenu = forwardRef<HTMLDivElement, SectionMenuProps>(
+  ({ tag, sections, onEdit, onRemove, requestClose }, ref) => {
+    const actions = useSectionActions();
+    const up = neighbourInOrder(sections, tag, 'up');
+    const down = neighbourInOrder(sections, tag, 'down');
 
-  const move = (target: typeof up) => {
-    if (!target) return;
-    actions.reorder(tag, target).catch(() => undefined);
-    requestClose();
-  };
+    const move = (target: typeof up) => {
+      if (!target) return;
+      actions.reorder(tag, target).catch(() => undefined);
+      requestClose();
+    };
 
-  return (
-    <Menu style={{ maxWidth: toRem(200), width: '100vw' }}>
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          size="300"
-          radii="300"
-          onClick={onEdit}
-          after={<Icon size="100" src={Icons.Pencil} />}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Edit Section
-          </Text>
-        </MenuItem>
-        <MenuItem
-          size="300"
-          radii="300"
-          disabled={!up}
-          onClick={() => move(up)}
-          after={<Icon size="100" src={Icons.ArrowTop} />}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Move Up
-          </Text>
-        </MenuItem>
-        <MenuItem
-          size="300"
-          radii="300"
-          disabled={!down}
-          onClick={() => move(down)}
-          after={<Icon size="100" src={Icons.ArrowBottom} />}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Move Down
-          </Text>
-        </MenuItem>
-      </Box>
-      <Line variant="Surface" size="300" />
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          size="300"
-          radii="300"
-          variant="Critical"
-          fill="None"
-          onClick={onRemove}
-          after={<Icon size="100" src={Icons.Delete} />}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Remove Section
-          </Text>
-        </MenuItem>
-      </Box>
-    </Menu>
-  );
-}
+    return (
+      <Menu ref={ref} style={{ maxWidth: toRem(200), width: '100vw' }}>
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <MenuItem
+            size="300"
+            radii="300"
+            onClick={onEdit}
+            after={<Icon size="100" src={Icons.Pencil} />}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Edit Section
+            </Text>
+          </MenuItem>
+          <MenuItem
+            size="300"
+            radii="300"
+            disabled={!up}
+            onClick={() => move(up)}
+            after={<Icon size="100" src={Icons.ArrowTop} />}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Move Up
+            </Text>
+          </MenuItem>
+          <MenuItem
+            size="300"
+            radii="300"
+            disabled={!down}
+            onClick={() => move(down)}
+            after={<Icon size="100" src={Icons.ArrowBottom} />}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Move Down
+            </Text>
+          </MenuItem>
+        </Box>
+        <Line variant="Surface" size="300" />
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <MenuItem
+            size="300"
+            radii="300"
+            variant="Critical"
+            fill="None"
+            onClick={onRemove}
+            after={<Icon size="100" src={Icons.Delete} />}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Remove Section
+            </Text>
+          </MenuItem>
+        </Box>
+      </Menu>
+    );
+  },
+);
 
 type SectionCategoryProps = {
   tag: SectionTag;

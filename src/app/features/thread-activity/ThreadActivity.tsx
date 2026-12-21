@@ -1,4 +1,4 @@
-import { MouseEventHandler, useState } from 'react';
+import { MouseEventHandler, forwardRef, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   Box,
@@ -79,47 +79,61 @@ function ThreadActivityItem({
   );
 }
 
+type ThreadActivityMenuProps = {
+  requestClose: () => void;
+};
+
 /**
  * Element's Threads Activity Centre: every room with unread thread messages,
  * across spaces. Picking one opens that room with its thread list showing.
  */
-export function ThreadActivityMenu({ requestClose }: { requestClose: () => void }) {
-  const { rooms } = useThreadActivity();
-  const { navigateRoom } = useRoomNavigate();
-  const setThreadView = useSetAtom(threadViewAtom);
+export const ThreadActivityMenu = forwardRef<HTMLDivElement, ThreadActivityMenuProps>(
+  ({ requestClose }, ref) => {
+    const { rooms } = useThreadActivity();
+    const { navigateRoom } = useRoomNavigate();
+    const setThreadView = useSetAtom(threadViewAtom);
 
-  const handleOpen = (roomId: string) => {
-    navigateRoom(roomId);
-    setThreadView({ roomId });
-    requestClose();
-  };
+    const handleOpen = (roomId: string) => {
+      navigateRoom(roomId);
+      setThreadView({ roomId });
+      requestClose();
+    };
 
-  return (
-    <Menu
-      style={{ width: toRem(280), maxHeight: toRem(420), display: 'flex', flexDirection: 'column' }}
-    >
-      <Header size="400" style={{ padding: `0 ${config.space.S300}` }}>
-        <Box grow="Yes" alignItems="Center" gap="200">
-          <Icon size="100" src={Icons.Thread} />
-          <Text size="H5">Threads activity</Text>
-        </Box>
-      </Header>
-      <Scroll size="300" hideTrack visibility="Hover">
-        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-          {rooms.length === 0 ? (
-            <Text size="T200" priority="300" style={{ padding: config.space.S300 }}>
-              No unread threads.
-            </Text>
-          ) : (
-            rooms.map((entry) => (
-              <ThreadActivityItem key={entry.room.roomId} entry={entry} onOpen={handleOpen} />
-            ))
-          )}
-        </Box>
-      </Scroll>
-    </Menu>
-  );
-}
+    return (
+      <Menu
+        ref={ref}
+        data-thread-activity-menu
+        tabIndex={-1}
+        style={{
+          width: toRem(280),
+          maxHeight: toRem(420),
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <Header size="400" style={{ padding: `0 ${config.space.S300}` }}>
+          <Box grow="Yes" alignItems="Center" gap="200">
+            <Icon size="100" src={Icons.Thread} />
+            <Text size="H5">Threads activity</Text>
+          </Box>
+        </Header>
+        <Scroll size="300" hideTrack visibility="Hover">
+          <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+            {rooms.length === 0 ? (
+              <Text size="T200" priority="300" style={{ padding: config.space.S300 }}>
+                No unread threads.
+              </Text>
+            ) : (
+              rooms.map((entry) => (
+                <ThreadActivityItem key={entry.room.roomId} entry={entry} onOpen={handleOpen} />
+              ))
+            )}
+          </Box>
+        </Scroll>
+      </Menu>
+    );
+  },
+);
 
 /** Anchors the activity menu to whatever trigger opened it. */
 export const useThreadActivityMenu = () => {
@@ -138,6 +152,8 @@ export const useThreadActivityMenu = () => {
         <FocusTrap
           focusTrapOptions={{
             initialFocus: false,
+            // With no unread threads the menu has no control, and the trap throws without a fallback.
+            fallbackFocus: '[data-thread-activity-menu]',
             returnFocusOnDeactivate: false,
             onDeactivate: () => setAnchor(undefined),
             clickOutsideDeactivates: true,
