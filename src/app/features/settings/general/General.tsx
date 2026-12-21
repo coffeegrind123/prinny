@@ -43,6 +43,7 @@ import { useSetting } from '../../../state/hooks/settings';
 import {
   DateFormat,
   InboxTabId,
+  LinkPreviewGrouping,
   MessageLayout,
   MessageSpacing,
   settingsAtom,
@@ -1511,6 +1512,80 @@ function SelectMessageLayout() {
   );
 }
 
+const LINK_PREVIEW_GROUPING_ITEMS = [
+  { value: LinkPreviewGrouping.Off, name: 'Off' },
+  { value: LinkPreviewGrouping.Message, name: 'Same Message' },
+  { value: LinkPreviewGrouping.Run, name: 'Across Messages' },
+];
+
+function SelectLinkPreviewGrouping() {
+  const [menuCords, setMenuCords] = useState<RectCords>();
+  const [grouping, setGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
+
+  const handleMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
+    setMenuCords(evt.currentTarget.getBoundingClientRect());
+  };
+
+  const handleSelect = (value: LinkPreviewGrouping) => {
+    setGrouping(value);
+    setMenuCords(undefined);
+  };
+
+  return (
+    <>
+      <Button
+        size="300"
+        variant="Secondary"
+        outlined
+        fill="Soft"
+        radii="300"
+        after={<Icon size="300" src={Icons.ChevronBottom} />}
+        onClick={handleMenu}
+      >
+        <Text size="T300">
+          {LINK_PREVIEW_GROUPING_ITEMS.find((i) => i.value === grouping)?.name ?? grouping}
+        </Text>
+      </Button>
+      <PopOut
+        anchor={menuCords}
+        offset={5}
+        position="Bottom"
+        align="End"
+        content={
+          <FocusTrap
+            focusTrapOptions={{
+              initialFocus: false,
+              onDeactivate: () => setMenuCords(undefined),
+              clickOutsideDeactivates: true,
+              isKeyForward: (evt: KeyboardEvent) =>
+                evt.key === 'ArrowDown' || evt.key === 'ArrowRight',
+              isKeyBackward: (evt: KeyboardEvent) =>
+                evt.key === 'ArrowUp' || evt.key === 'ArrowLeft',
+              escapeDeactivates: stopPropagation,
+            }}
+          >
+            <Menu>
+              <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+                {LINK_PREVIEW_GROUPING_ITEMS.map((item) => (
+                  <MenuItem
+                    key={item.value}
+                    size="300"
+                    variant={grouping === item.value ? 'Primary' : 'Surface'}
+                    radii="300"
+                    onClick={() => handleSelect(item.value)}
+                  >
+                    <Text size="T300">{item.name}</Text>
+                  </MenuItem>
+                ))}
+              </Box>
+            </Menu>
+          </FocusTrap>
+        }
+      />
+    </>
+  );
+}
+
 function SelectMessageSpacing() {
   const [menuCords, setMenuCords] = useState<RectCords>();
   const [messageSpacing, setMessageSpacing] = useSetting(settingsAtom, 'messageSpacing');
@@ -1742,6 +1817,13 @@ function Messages() {
         <SettingTile
           title="URL Preview"
           after={<Switch variant="Primary" value={urlPreview} onChange={setUrlPreview} />}
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Group Link Previews"
+          description="Two or more link previews in a row become a grid of tiles; click one to open its full preview. Across Messages also joins links someone sends one after another."
+          after={<SelectLinkPreviewGrouping />}
         />
       </SequenceCard>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">

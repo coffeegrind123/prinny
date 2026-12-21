@@ -22,6 +22,7 @@ import {
   EventType,
   MatrixClient,
   MatrixEvent,
+  MsgType,
   RelationType,
   Room,
   RoomEvent,
@@ -97,7 +98,7 @@ import {
   receiptIncludesUser,
 } from '../../utils/room';
 import { useSetting } from '../../state/hooks/settings';
-import { MessageLayout, settingsAtom } from '../../state/settings';
+import { LinkPreviewGrouping, MessageLayout, settingsAtom } from '../../state/settings';
 import { useMatrixEventRenderer } from '../../hooks/useMatrixEventRenderer';
 import { Reactions, Message, Event, EncryptedContent } from './message';
 import { MembershipEventGroup } from './message/MembershipEventGroup';
@@ -163,6 +164,17 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { eventToTranscriptLine, TranscriptForm } from '../../utils/copyTranscript';
 import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 import { useDecryptedRelation } from '../../hooks/useDecryptedRelation';
+import { useDecryptedLinks } from '../../hooks/useDecryptedLinks';
+import { usePolicyMatcher } from '../../hooks/usePolicyLists';
+import { LinkRunProvider } from '../../components/url-preview';
+import { isMediaAutoEmbedUrl } from '../../utils/mediaAutoEmbed';
+import { extractPreviewUrls } from '../../utils/messageUrls';
+import {
+  buildLinkRuns,
+  isLinkOnlyBody,
+  messagePreviewLinks,
+  SentPreviewLink,
+} from '../../utils/linkPreviews';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -313,6 +325,8 @@ type RenderedTimelineRow = {
   item: number;
   mEventId: string;
   mEvent: MatrixEvent;
+  /** Drawn without a header, as part of the message group above. */
+  collapsed: boolean;
   eventJSX: ReactNode;
   newDividerJSX: ReactNode;
   dayDividerJSX: ReactNode;
@@ -747,6 +761,12 @@ export function RoomTimeline({
   const renderMaths = useKatex(mathsEnabled);
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
   const showUrlPreview = room.hasEncryptionStateEvent() ? encUrlPreview : urlPreview;
+  const [linkPreviewGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
+  const [readBundledUrlPreviews] = useSetting(settingsAtom, 'readBundledUrlPreviews');
+  const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
+  const [autoEmbedHosts] = useSetting(settingsAtom, 'mediaAutoEmbedHosts');
+  const policyMatcher = usePolicyMatcher();
+  const groupLinkRuns = showUrlPreview && linkPreviewGrouping === LinkPreviewGrouping.Run;
   const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
   const [threadRepliesInTimeline] = useSetting(settingsAtom, 'threadRepliesInTimeline');
   const [showDeveloperTools] = useSetting(settingsAtom, 'developerTools');
@@ -1263,6 +1283,12 @@ export function RoomTimeline({
   // event; re-render once it is aggregated.
   useDecryptedRelation(
     room,
+    useCallback(() => setTimeline((ct) => ({ ...ct })), []),
+  );
+
+  useDecryptedLinks(
+    room,
+    groupLinkRuns,
     useCallback(() => setTimeline((ct) => ({ ...ct })), []),
   );
 
@@ -2942,7 +2968,7 @@ export function RoomTimeline({
     if (newDividerJSX) newDivider = false;
     if (dayDividerJSX) dayDivider = false;
 
-    return { item, mEventId, mEvent, eventJSX, newDividerJSX, dayDividerJSX };
+    return { item, mEventId, mEvent, collapsed, eventJSX, newDividerJSX, dayDividerJSX };
   };
 
   const renderRow = (row: RenderedTimelineRow) => {
@@ -2966,6 +2992,58 @@ export function RoomTimeline({
     .map(eventRenderer)
     .filter((row): row is RenderedTimelineRow => row !== undefined);
   drawnItemsRef.current = new Set(renderedRows.map((row) => row.item));
+
+  /**
+   * The previews of a message that can share a grid with its neighbours: links
+   * and nothing else. A reply, a reaction, a thread or buttons belong to one
+   * message, so they keep its previews with it.
+   */
+  const runLinksOf = ({ mEvent, mEventId }: RenderedTimelineRow): SentPreviewLink[] | undefined => {
+    if (mEvent.getType() !== MessageEvent.RoomMessage || mEvent.isRedacted()) return undefined;
+    if (mEvent.replyEventId || mEvent.threadRootId || mEvent.isThreadRoot) return undefined;
+
+    const timelineSet = room.getUnfilteredTimelineSet();
+    const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
+    const content = editedEvent?.getContent()['m.new_content'] ?? mEvent.getContent();
+    const { msgtype, body, formatted_body: formattedBody } = content;
+    if (msgtype !== MsgType.Text || typeof body !== 'string' || !isLinkOnlyBody(body)) {
+      return undefined;
+    }
+    if (content[BotContentKey.ReplyMarkup]) return undefined;
+    const reactions = getEventReactions(timelineSet, mEventId)?.getSortedAnnotationsByKey();
+    if (reactions && reactions.length > 0) return undefined;
+    // Hidden until the reader asks for it, one message at a time.
+    const sender = mEvent.getSender();
+    if (sender && sender !== mx.getUserId() && policyMatcher?.matchUser(sender)) return undefined;
+
+    const urls = extractPreviewUrls(
+      body,
+      typeof formattedBody === 'string' ? formattedBody : undefined,
+    );
+    const links = messagePreviewLinks(content, urls, {
+      readBundled: readBundledUrlPreviews,
+      bundledOnly:
+        readBundledUrlPreviews && encUrlPreviewBundledOnly && room.hasEncryptionStateEvent(),
+    });
+    if (links.length === 0) return undefined;
+    // Played in place, in its own message.
+    if (links.some((link) => isMediaAutoEmbedUrl(link.url, autoEmbedHosts))) return undefined;
+    return links.map((link) => ({ ...link, ts: mEvent.getTs(), eventId: mEventId }));
+  };
+  const linkRuns = groupLinkRuns
+    ? buildLinkRuns(
+        renderedRows,
+        (row) => row.mEventId,
+        runLinksOf,
+        (row) => row.collapsed && !row.newDividerJSX && !row.dayDividerJSX,
+      )
+    : new Map<string, SentPreviewLink[]>();
+  // Every message reads the runs from context, so an equal map must stay the
+  // same object or each pass would render all of them again.
+  const linkRunsKey = JSON.stringify([...linkRuns]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableLinkRuns = useMemo(() => linkRuns, [linkRunsKey]);
+
   const timelineRows = groupMembership
     ? groupMembershipRuns(
         renderedRows,
@@ -3147,7 +3225,7 @@ export function RoomTimeline({
               </>
             ))}
 
-          {timelineJSX}
+          <LinkRunProvider value={stableLinkRuns}>{timelineJSX}</LinkRunProvider>
 
           {(!liveTimelineLinked || !rangeAtEnd) &&
             (messageLayout === MessageLayout.Compact ? (

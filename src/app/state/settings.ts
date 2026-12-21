@@ -27,6 +27,16 @@ export enum MessageLayout {
   Bubble = 2,
 }
 
+/** How several link previews in a row are laid out. */
+export enum LinkPreviewGrouping {
+  /** One card under another. */
+  Off = 'off',
+  /** The links of one message share a grid. */
+  Message = 'message',
+  /** So do link-only messages sent back to back. */
+  Run = 'run',
+}
+
 export enum Spellchecker {
   Harper = 'harper',
   System = 'system',
@@ -127,6 +137,7 @@ export interface Settings {
   mediaAutoLoad: boolean;
   mediaFeedViewer: boolean;
   urlPreview: boolean;
+  linkPreviewGrouping: LinkPreviewGrouping;
   encUrlPreview: boolean;
   /**
    * MSC4095: build a link's card from the preview its sender attached to the
@@ -449,6 +460,7 @@ const defaultSettings: Settings = {
   // as the tap target; the feed keeps its own zoom control either way.
   mediaFeedViewer: true,
   urlPreview: true,
+  linkPreviewGrouping: LinkPreviewGrouping.Run,
   // On by default (product decision, 2026-08-11). Worth stating plainly rather
   // than leaving implicit: asking for a preview of a URL inside an end-to-end
   // encrypted message sends that URL to the homeserver, which could not read it

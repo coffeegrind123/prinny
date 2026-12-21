@@ -29,12 +29,11 @@ import {
   VideoContent,
   VoiceContent,
 } from './message';
-import { GatedUrlPreviewCard, UrlPreviewHolder } from './url-preview';
+import { GatedUrlPreviewCard, LinkPreviewGrid, UrlPreviewHolder, useLinkRun } from './url-preview';
 import { Image } from './media';
 import { ImageViewer } from './image-viewer';
 import { PdfViewer } from './Pdf-viewer';
 import { TextViewer } from './text-viewer';
-import { testMatrixTo } from '../plugins/matrix-to';
 import {
   IAudioContent,
   IGalleryContent,
@@ -44,10 +43,10 @@ import {
 import { getVoiceAudioBlock, isVoiceMessageContent } from '../utils/voice-message';
 import { effectForMsgType } from '../plugins/effects';
 import { isMediaAutoEmbedUrl } from '../utils/mediaAutoEmbed';
-import { bundledPreviewUrls, parseBundledUrlPreviews } from '../utils/bundledUrlPreviews';
+import { messagePreviewLinks } from '../utils/linkPreviews';
 import { MediaAutoEmbed } from './message/content';
 import { useSetting } from '../state/hooks/settings';
-import { settingsAtom } from '../state/settings';
+import { LinkPreviewGrouping, settingsAtom } from '../state/settings';
 import { mediaFeedRequestAtom } from '../state/roomGallery';
 
 type RenderMessageContentProps = {
@@ -77,8 +76,6 @@ type RenderMessageContentProps = {
   decryptionFailureCode?: DecryptionFailureCode | null;
 };
 
-const MAX_URL_PREVIEWS = 6;
-
 export function RenderMessageContent({
   displayName,
   msgType,
@@ -101,6 +98,8 @@ export function RenderMessageContent({
   const [mediaFeedViewer] = useSetting(settingsAtom, 'mediaFeedViewer');
   const [readBundledUrlPreviews] = useSetting(settingsAtom, 'readBundledUrlPreviews');
   const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
+  const [linkPreviewGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
+  const linkRun = useLinkRun(eventId);
   const setMediaFeedRequest = useSetAtom(mediaFeedRequestAtom);
 
   const feedAvailable = mediaFeedViewer && !!roomId && !!eventId;
@@ -109,29 +108,28 @@ export function RenderMessageContent({
     setMediaFeedRequest({ roomId, eventId });
   }, [roomId, eventId, setMediaFeedRequest]);
   const renderUrlsPreview = (urls: string[]) => {
-    // Each card is a homeserver /preview_url request and often a third-party
-    // fetch, so a message pasting dozens of links stops at the first few
-    // (upstream 7ace8789).
-    // MSC4095: a bundle decides which links get a card and supplies their
-    // data. The dedicated embeds (YouTube, X, Bluesky, ...) still own their
-    // links; a bundle only stands in for the homeserver's /preview_url answer.
-    const bundle = readBundledUrlPreviews
-      ? parseBundledUrlPreviews(getContent<IContent>())
-      : undefined;
-    const bundledOnly = readBundledUrlPreviews && encUrlPreviewBundledOnly && !!encryptedRoom;
-    const bundledPreview = (url: string) =>
-      bundle && !bundle.optedOut ? bundle.previews.get(url) : undefined;
+    // This message is part of a back-to-back run; the last one draws them all.
+    if (linkRun) {
+      if (linkRun.length === 0) return undefined;
+      return (
+        <LinkPreviewGrid links={linkRun} roomId={roomId} mediaPreviews={mediaAutoLoad !== false} />
+      );
+    }
 
-    const filteredUrls = bundledPreviewUrls(urls, bundle)
-      .filter((url) => !testMatrixTo(url))
-      .slice(0, MAX_URL_PREVIEWS);
-    if (filteredUrls.length === 0) return undefined;
+    const links = messagePreviewLinks(getContent<IContent>(), urls, {
+      readBundled: readBundledUrlPreviews,
+      bundledOnly: readBundledUrlPreviews && encUrlPreviewBundledOnly && !!encryptedRoom,
+    });
+    if (links.length === 0) return undefined;
 
     // A direct video link on a trusted host is played in place; everything else
     // gets the usual preview card. The trusted list is empty by default, so
     // this partition is a no-op until the user fills it in.
-    const mediaUrls = filteredUrls.filter((url) => isMediaAutoEmbedUrl(url, autoEmbedHosts));
-    const previewUrls = filteredUrls.filter((url) => !isMediaAutoEmbedUrl(url, autoEmbedHosts));
+    const mediaUrls = links
+      .map((link) => link.url)
+      .filter((url) => isMediaAutoEmbedUrl(url, autoEmbedHosts));
+    const previewLinks = links.filter((link) => !isMediaAutoEmbedUrl(link.url, autoEmbedHosts));
+    const grouped = linkPreviewGrouping !== LinkPreviewGrouping.Off && previewLinks.length > 1;
 
     return (
       <>
@@ -142,18 +140,25 @@ export function RenderMessageContent({
             ))}
           </Box>
         )}
-        {previewUrls.length > 0 && (
+        {grouped && (
+          <LinkPreviewGrid
+            links={previewLinks.map((link) => ({ ...link, ts, eventId }))}
+            roomId={roomId}
+            mediaPreviews={mediaAutoLoad !== false}
+          />
+        )}
+        {!grouped && previewLinks.length > 0 && (
           <UrlPreviewHolder>
-            {previewUrls.map((url) => (
+            {previewLinks.map((link) => (
               <GatedUrlPreviewCard
-                key={url}
-                url={url}
+                key={link.url}
+                url={link.url}
                 ts={ts}
                 roomId={roomId}
                 eventId={eventId}
                 mediaPreviews={mediaAutoLoad}
-                bundled={bundledPreview(url)}
-                homeserverPreview={!bundledOnly}
+                bundled={link.bundled}
+                homeserverPreview={link.homeserverPreview}
               />
             ))}
           </UrlPreviewHolder>
