@@ -175,10 +175,9 @@ export function SharePrompt({ payload, requestClose }: SharePromptProps) {
         }
 
         const files: File[] = [];
-        // Sequential, not Promise.all. Each file is materialised whole in
-        // memory (base64 over the bridge, then the decoded bytes, then the
-        // File) and the cap is 100 MiB apiece — reading a multi-file share in
-        // parallel is how a phone gets its WebView killed mid-share.
+        // Sequential, not Promise.all. The cap is 100 MiB apiece, and reading
+        // a multi-file share in parallel is how a phone gets its WebView
+        // killed mid-share.
         for (const ref of payload.files) {
           try {
             files.push(await readSharedFile(ref.token));

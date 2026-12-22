@@ -19,6 +19,14 @@ export type SharedFileRef = {
   token: string;
 };
 
+type SharedFileChunk = {
+  name: string;
+  mime: string;
+  base64: string;
+  /** The file ends with this chunk. */
+  done: boolean;
+};
+
 export type SharePayload = {
   /** `Intent.EXTRA_TEXT` — usually the URL or the selected text. */
   text: string;
@@ -57,23 +65,25 @@ export const shareText = (payload: SharePayload): string => {
  * Reads one shared file by token.
  *
  * The token is consumed by the read, so this cannot be retried and must not be
- * called twice for the same file. Bytes come over the bridge as base64 — see
- * the size cap and reasoning in ShareTargetPlugin.kt.
+ * called twice for the same file. Bytes come over the bridge as base64, a chunk
+ * per call — see the size cap and reasoning in ShareTargetPlugin.kt.
  */
 export const readSharedFile = async (token: string): Promise<File> => {
   const { invoke } = await import('@tauri-apps/api/core');
-  const result = await invoke<{ name: string; mime: string; base64: string }>(
-    'plugin:share-target|read_shared_file',
-    { token },
-  );
+  // Blobs, not arrays: the browser keeps a Blob's bytes outside the JS heap.
+  const parts: Blob[] = [];
+  for (;;) {
+    const chunk = await invoke<SharedFileChunk>('plugin:share-target|read_shared_file', { token });
 
-  const binary = atob(result.base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+    const binary = atob(chunk.base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    parts.push(new Blob([bytes]));
+
+    if (chunk.done) return new File(parts, chunk.name, { type: chunk.mime });
   }
-
-  return new File([bytes], result.name, { type: result.mime });
 };
 
 /**
