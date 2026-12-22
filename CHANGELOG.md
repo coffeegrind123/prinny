@@ -2,10 +2,13 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 23.12.2026
+
+- `ca4e0e0` Fixed **Prinny closing right after it opened on Android** (`ca9ade2`) — sharing to it from some apps, or opening or sharing to it just after swiping it away, opened Prinny and closed it again at once. It now stays open and the share arrives.
+- `e31bd33` Fixed **sharing large files to Prinny on Android** (`ca9ade2`) — files of about 30 MB and up failed with "Nothing from that share could be read". They now work up to the 100 MB limit.
+
 ## 22.12.2026
 
-- `ca9ade2` Fixed **Prinny closing right after it opened on Android** — sharing to it from some apps, or opening or sharing to it just after swiping it away, opened Prinny and closed it again at once. It now stays open and the share arrives.
-- `e31bd33` Fixed **sharing large files to Prinny on Android** (`ca9ade2`) — files of about 30 MB and up failed with "Nothing from that share could be read". They now work up to the 100 MB limit.
 - `76f6a14` Added **a grid for several links in a row** — two or more link previews become a grid of tiles with a picture and title each, and clicking a tile opens the full preview below it. Links someone sends one after another share one grid too. Settings → General → Group Link Previews has Off, Same Message and Across Messages (the default).
 - `b0a6dfe` Fixed **rooms opening above the newest message** — a fault in today's earlier scrolling fix (`864ac3c`): with link previews near the end of a conversation, the room could open well short of the newest message.
 - `e0b079f` Fixed **the search panel being see-through in the Liquid design** — in a narrower window the conversation showed through it.
