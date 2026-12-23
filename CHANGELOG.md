@@ -2,6 +2,13 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 24.12.2026
+
+- `19ac196` Changed **the frame of the Prinny design** — the chat fills the window to its edges instead of sitting in a rounded pane, with a thin line between the columns. Drag the line to resize, as before.
+- `19ac196` Improved **buttons** in Prinny — they have a visible border, and so do switches that are off.
+- `19ac196` Changed **corners** in Prinny — less round on buttons, fields, cards, menus and dialogs. Bubbles and profile pictures keep theirs. Prinny Classic looks as it did.
+- `19ac196` Improved **spacing** in Prinny — less empty space between sections in Settings, in a space's lobby and under page titles on phones.
+
 ## 23.12.2026
 
 - `1a7da64` Fixed **your own status showing as Online after you picked Away or Invisible** — in the People list, beside your messages, and on your card opened from either. Going back to Online also shows at once now.
