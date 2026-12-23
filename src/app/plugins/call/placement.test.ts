@@ -28,7 +28,11 @@ describe('callEmbedPlacement', () => {
   });
 
   it('keeps the size of the content box', () => {
-    const borders = { ...slot({ x: 100, y: 20 }, { left: 100, top: 20 }), clientLeft: 1, clientTop: 1 };
+    const borders = {
+      ...slot({ x: 100, y: 20 }, { left: 100, top: 20 }),
+      clientLeft: 1,
+      clientTop: 1,
+    };
     // Inside a 1 px border: the content starts one pixel in.
     expect(callEmbedPlacement(borders)).toEqual({ top: 21, left: 101, width: 1077, height: 472 });
   });
