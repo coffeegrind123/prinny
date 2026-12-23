@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { FormEvent, ReactNode } from 'react';
 import {
   Overlay,
   OverlayBackdrop,
@@ -29,7 +29,15 @@ export function UIAFlowOverlay({
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
       <FocusTrap focusTrapOptions={{ initialFocus: false, escapeDeactivates: false }}>
-        <Box style={{ height: '100%' }} direction="Column" grow="Yes" gap="400">
+        <Box
+          style={{ height: '100%' }}
+          direction="Column"
+          grow="Yes"
+          gap="400"
+          // A portal's events still bubble through React: a stage's submit also submitted the form
+          // that asked for it, sending its request a second time.
+          onSubmit={(evt: FormEvent) => evt.stopPropagation()}
+        >
           <Box grow="Yes" direction="Column" alignItems="Center" justifyContent="Center">
             {children}
           </Box>
