@@ -4,6 +4,8 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `5d19f3f` Added **Switch Account** — sign in to more than one account and change between them from your profile card. One is active at a time, and only that one sends notifications. Each keeps its own rooms, drafts and encryption keys; settings are shared. Logging out affects only the account you are in.
+- `5d19f3f` Fixed **encryption keys staying on the device** after "Log out and delete local data" on the screen shown when the server can't be reached.
 - `7b7c53a` Added **your profile card** — click your avatar for your picture, banner, name, pronouns and status, to go Online, Away or Invisible, to edit your profile, to open Settings, or to copy your user ID. It used to need three top bar settings; the Profile Menu setting is gone.
 - `7b7c53a` Fixed **Invisible not lasting** — after a restart you could show as online again. Going back online on another device now reaches this one too.
 - `375b182` Added **a new design, Prinny** — one flat background with the current page raised on it, drawn in the theme you already use. Everyone gets it once. The old look is Prinny Classic, under Settings → Appearance → Design. It replaces Liquid, which is gone.
