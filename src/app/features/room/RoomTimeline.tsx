@@ -74,6 +74,8 @@ import {
   EventContent,
 } from '../../components/message';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
+import { useRoomMembersRevision } from '../../hooks/useRoomMembersRevision';
+import { TimelineRowCache, timelineRowInputs } from '../../utils/timelineRowCache';
 import {
   factoryRenderLinkifyWithMention,
   getReactCustomHtmlParser,
@@ -1712,14 +1714,14 @@ export function RoomTimeline({
     markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
   };
 
-  const handleOpenReply: MouseEventHandler = useCallback(
-    async (evt) => {
-      const targetId = evt.currentTarget.getAttribute('data-event-id');
-      if (!targetId) return;
-      handleOpenEvent(targetId);
-    },
-    [handleOpenEvent],
-  );
+  // `handleOpenEvent` is new with every event; through the ref the rows keep one handler.
+  const handleOpenEventRef = useRef(handleOpenEvent);
+  handleOpenEventRef.current = handleOpenEvent;
+  const handleOpenReply: MouseEventHandler = useCallback(async (evt) => {
+    const targetId = evt.currentTarget.getAttribute('data-event-id');
+    if (!targetId) return;
+    handleOpenEventRef.current(targetId);
+  }, []);
 
   const handleUserClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (evt) => {
@@ -2826,6 +2828,54 @@ export function RoomTimeline({
     [room, hour24Clock],
   );
 
+  const membersRevision = useRoomMembersRevision(room);
+  const rowCacheRef = useRef<TimelineRowCache<ReactNode>>(undefined);
+  rowCacheRef.current ??= new TimelineRowCache();
+  const rowCache = rowCacheRef.current;
+  // Every value the `renderMatrixEvent` renderers above read that is not the row's own (those are
+  // in `timelineRowInputs`). One missing here leaves rows stale until something else changes them.
+  rowCache.begin([
+    mx,
+    room,
+    room.hasEncryptionStateEvent(),
+    membersRevision,
+    // Timestamps say "Today" and "Yesterday".
+    new Date().toDateString(),
+    t,
+    messageLayout,
+    messageSpacing,
+    hour24Clock,
+    dateFormatString,
+    legacyUsernameColor,
+    direct,
+    hideMembershipEvents,
+    hideNickAvatarEvents,
+    hideOthersReadReceipts,
+    showHiddenEvents,
+    showDeveloperTools,
+    showUrlPreview,
+    mediaAutoLoad,
+    renderBotKeyboards,
+    renderLocationMap,
+    htmlReactParserOptions,
+    linkifyOpts,
+    imagePackRooms,
+    canRedact,
+    canDeleteOwn,
+    canSendReaction,
+    canPinEvent,
+    getMemberPowerTag,
+    accessiblePowerTagColors,
+    // `parseMemberEvent` is built from this one.
+    handleUserClick,
+    handleReplyClick,
+    handleOpenReply,
+    handleOpenThread,
+    handleReactionToggle,
+    handleSwitchInline,
+    handleEdit,
+  ]);
+
   let prevEvent: MatrixEvent | undefined;
   /**
    * The previous event this pass *looked at*, rendered or not.
@@ -2906,32 +2956,47 @@ export function RoomTimeline({
     if (!collapsed) groupHeadEventId = mEventId;
     const eventGroupHeadId = groupHeadEventId ?? mEventId;
 
-    const renderedEvent = reactionOrEditEvent(mEvent)
+    const renderRowEvent = (): ReactNode => {
+      const renderedEvent = renderMatrixEvent(
+        mEvent.getType(),
+        typeof mEvent.getStateKey() === 'string',
+        mEventId,
+        mEvent,
+        item,
+        timelineSet,
+        collapsed,
+        eventGroupHeadId,
+      );
+      // One event that cannot render (hostile or malformed content) must not take the room, or the
+      // app, down with it: it shows as a failed message instead.
+      return (
+        renderedEvent && (
+          <ErrorBoundary
+            key={mEventId}
+            fallback={
+              <MessageBase space={messageSpacing}>
+                <MessageFailedContent />
+              </MessageBase>
+            }
+          >
+            {renderedEvent}
+          </ErrorBoundary>
+        )
+      );
+    };
+    const eventJSX = reactionOrEditEvent(mEvent)
       ? null
-      : renderMatrixEvent(
-          mEvent.getType(),
-          typeof mEvent.getStateKey() === 'string',
+      : rowCache.row(
           mEventId,
-          mEvent,
-          item,
-          timelineSet,
-          collapsed,
-          eventGroupHeadId,
+          timelineRowInputs(mEventId, mEvent, timelineSet, {
+            item,
+            collapsed,
+            groupHeadEventId: eventGroupHeadId,
+            highlighted: focusItem?.index === item && focusItem.highlight,
+            editing: editId === mEventId,
+          }),
+          renderRowEvent,
         );
-    // One event that cannot render (hostile or malformed content) must not take the room, or the
-    // app, down with it: it shows as a failed message instead.
-    const eventJSX = renderedEvent && (
-      <ErrorBoundary
-        key={mEventId}
-        fallback={
-          <MessageBase space={messageSpacing}>
-            <MessageFailedContent />
-          </MessageBase>
-        }
-      >
-        {renderedEvent}
-      </ErrorBoundary>
-    );
     prevEvent = mEvent;
     isPrevRendered = !!eventJSX;
 
@@ -2991,6 +3056,7 @@ export function RoomTimeline({
   const renderedRows = getItems()
     .map(eventRenderer)
     .filter((row): row is RenderedTimelineRow => row !== undefined);
+  rowCache.end();
   drawnItemsRef.current = new Set(renderedRows.map((row) => row.item));
 
   /**
