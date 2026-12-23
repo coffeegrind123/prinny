@@ -128,7 +128,6 @@ import { RenderMessageContent } from '../../components/RenderMessageContent';
 import { PolicyHiddenContent, PolicyRuleChangeText } from '../../components/policy-hidden';
 import { ALL_RULE_TYPES } from '../../utils/policyLists';
 import { Image } from '../../components/media';
-import { ImageViewer } from '../../components/image-viewer';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { useMentionClickHandler } from '../../hooks/useMentionClickHandler';
 import { useSpoilerClickHandler } from '../../hooks/useSpoilerClickHandler';
@@ -2086,7 +2085,6 @@ export function RoomTimeline({
                             {...props}
                             autoPlay={mediaAutoLoad}
                             renderImage={(p) => <Image {...p} loading="lazy" />}
-                            renderViewer={(p) => <ImageViewer {...p} />}
                           />
                         )}
                       />
@@ -2218,7 +2216,6 @@ export function RoomTimeline({
                       {...props}
                       autoPlay={mediaAutoLoad}
                       renderImage={(p) => <Image {...p} loading="lazy" />}
-                      renderViewer={(p) => <ImageViewer {...p} />}
                     />
                   )}
                 />

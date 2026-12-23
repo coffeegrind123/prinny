@@ -4,8 +4,7 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useObjectURL } from '../../../hooks/useObjectURL';
 import { fitWithin } from '../../../utils/common';
 import { onEnterOrSpace } from '../../../utils/keyboard';
-import { ImageOverlay } from '../../ImageOverlay';
-import { ImageViewer } from '../../image-viewer';
+import { PhotoViewer } from '../../photo-viewer';
 import { Image, Video } from '../../media';
 import { Attachment, AttachmentBox } from '../attachment';
 import * as css from './style.css';
@@ -89,13 +88,14 @@ export function MediaAutoEmbed({ url, autoLoad = true }: MediaAutoEmbedProps) {
                     onKeyDown={(event) => onEnterOrSpace(() => setViewer(true))(event)}
                     onClick={() => setViewer(true)}
                   />
-                  <ImageOverlay
-                    src={mediaUrl}
-                    alt="Embedded image"
-                    viewer={viewer}
-                    requestClose={() => setViewer(false)}
-                    renderViewer={(props) => <ImageViewer {...props} />}
-                  />
+                  {viewer && (
+                    <PhotoViewer
+                      src={mediaUrl}
+                      alt="Embedded image"
+                      requestClose={() => setViewer(false)}
+                      externalUrl={url}
+                    />
+                  )}
                 </>
               ) : (
                 <Video

@@ -6,9 +6,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
   Spinner,
   Text,
   as,
@@ -18,8 +15,6 @@ import {
   Chip,
   toRem,
 } from 'folds';
-import { FocusTrap } from '../focus-trap';
-import { RenderViewerProps, ImageOverlay } from '../ImageOverlay';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { UrlPreview, UrlPreviewContent, UrlPreviewImg } from './UrlPreview';
@@ -28,8 +23,8 @@ import * as urlPreviewCss from './UrlPreview.css';
 import { tryDecodeURIComponent } from '../../utils/dom';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { ImageViewer } from '../image-viewer';
-import { stopPropagation, onEnterOrSpace } from '../../utils/keyboard';
+import { PhotoViewer } from '../photo-viewer';
+import { onEnterOrSpace } from '../../utils/keyboard';
 import { useSetting } from '../../state/hooks/settings';
 import { useUrlPreviewDismissed } from '../../state/hooks/dismissedUrlPreviews';
 import { settingsAtom } from '../../state/settings';
@@ -396,7 +391,6 @@ export const UrlPreviewCard = as<
   {
     url: string;
     ts: number;
-    renderViewer?: (props: RenderViewerProps) => ReactNode;
     /**
      * Where the message carrying this link lives.
      *
@@ -418,7 +412,7 @@ export const UrlPreviewCard = as<
     /** False when this room shows only sent previews: never ask the homeserver. */
     homeserverPreview?: boolean;
   }
->(({ url, ts, renderViewer, roomId, eventId, bundled, homeserverPreview, ...props }, ref) => {
+>(({ url, ts, roomId, eventId, bundled, homeserverPreview, ...props }, ref) => {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [useVxTwitter] = useSetting(settingsAtom, 'useVxTwitter');
@@ -635,10 +629,9 @@ export const UrlPreviewCard = as<
     setDirectVideoFailed(false);
   }, [url]);
 
-  const [mediaFeedViewer] = useSetting(settingsAtom, 'mediaFeedViewer');
   const setMediaFeedRequest = useSetAtom(mediaFeedRequestAtom);
   /** Whether a picture in this card can be opened in the room's media feed. */
-  const feedAvailable = mediaFeedViewer && !!roomId && !!eventId;
+  const feedAvailable = !!roomId && !!eventId;
 
   /**
    * Open one picture of this post in the room's media feed.
@@ -649,11 +642,9 @@ export const UrlPreviewCard = as<
    * videos in separate rows, so its own layout order is not it. Matching the
    * clicked URL against the normalised list is what bridges the two.
    *
-   * Returns false when there is nothing to open — no room context, the feed
-   * switched off, or a picture that is not part of the post at all (a link
-   * card's thumbnail, which the gallery deliberately does not collect). The
-   * callers fall back to the plain single-image viewer on false, so switching
-   * `mediaFeedViewer` off restores exactly the old behaviour.
+   * Returns false when there is nothing to open — no room context, or a picture
+   * that is not part of the post at all (a link card's thumbnail, which the
+   * gallery deliberately does not collect). The callers open it on its own then.
    */
   const openPostMediaInFeed = useCallback(
     (post: SocialEmbedPost | undefined, mediaUrl: string | undefined): boolean => {
@@ -959,36 +950,13 @@ export const UrlPreviewCard = as<
               {`${vxData.likes ?? 0} likes · ${vxData.retweets ?? 0} retweets · ${vxData.replies ?? 0} replies`}
             </Text>
           </UrlPreviewContent>
-          {viewerSrc && renderViewer && (
-            <ImageOverlay
+          {viewerSrc && (
+            <PhotoViewer
               src={viewerSrc}
               alt={vxData.text || 'Image'}
-              viewer={!!viewerSrc}
               requestClose={() => setViewerSrc(undefined)}
-              renderViewer={renderViewer}
               externalUrl={url}
             />
-          )}
-          {viewerSrc && !renderViewer && (
-            <Overlay open backdrop={<OverlayBackdrop />}>
-              <OverlayCenter>
-                <FocusTrap
-                  focusTrapOptions={{
-                    initialFocus: false,
-                    onDeactivate: () => setViewerSrc(undefined),
-                    clickOutsideDeactivates: true,
-                    escapeDeactivates: stopPropagation,
-                  }}
-                >
-                  <ImageViewer
-                    src={viewerSrc}
-                    alt={vxData.text || 'Image'}
-                    requestClose={() => setViewerSrc(undefined)}
-                    externalUrl={url}
-                  />
-                </FocusTrap>
-              </OverlayCenter>
-            </Overlay>
           )}
         </Box>
       </UrlPreview>
@@ -1205,36 +1173,13 @@ export const UrlPreviewCard = as<
               }`}
             </Text>
           </UrlPreviewContent>
-          {viewerSrc && renderViewer && (
-            <ImageOverlay
+          {viewerSrc && (
+            <PhotoViewer
               src={viewerSrc}
               alt={record.text || 'Image'}
-              viewer={!!viewerSrc}
               requestClose={() => setViewerSrc(undefined)}
-              renderViewer={renderViewer}
               externalUrl={url}
             />
-          )}
-          {viewerSrc && !renderViewer && (
-            <Overlay open backdrop={<OverlayBackdrop />}>
-              <OverlayCenter>
-                <FocusTrap
-                  focusTrapOptions={{
-                    initialFocus: false,
-                    onDeactivate: () => setViewerSrc(undefined),
-                    clickOutsideDeactivates: true,
-                    escapeDeactivates: stopPropagation,
-                  }}
-                >
-                  <ImageViewer
-                    src={viewerSrc}
-                    alt={record.text || 'Image'}
-                    requestClose={() => setViewerSrc(undefined)}
-                    externalUrl={url}
-                  />
-                </FocusTrap>
-              </OverlayCenter>
-            </Overlay>
           )}
         </Box>
       </UrlPreview>
@@ -1516,36 +1461,13 @@ export const UrlPreviewCard = as<
             )}
           </UrlPreviewContent>
 
-          {viewerSrc && renderViewer && (
-            <ImageOverlay
+          {viewerSrc && (
+            <PhotoViewer
               src={viewerSrc}
               alt={mediaAlt}
-              viewer={!!viewerSrc}
               requestClose={() => setViewerSrc(undefined)}
-              renderViewer={renderViewer}
               externalUrl={url}
             />
-          )}
-          {viewerSrc && !renderViewer && (
-            <Overlay open backdrop={<OverlayBackdrop />}>
-              <OverlayCenter>
-                <FocusTrap
-                  focusTrapOptions={{
-                    initialFocus: false,
-                    onDeactivate: () => setViewerSrc(undefined),
-                    clickOutsideDeactivates: true,
-                    escapeDeactivates: stopPropagation,
-                  }}
-                >
-                  <ImageViewer
-                    src={viewerSrc}
-                    alt={mediaAlt}
-                    requestClose={() => setViewerSrc(undefined)}
-                    externalUrl={url}
-                  />
-                </FocusTrap>
-              </OverlayCenter>
-            </Overlay>
           )}
         </Box>
       </UrlPreview>
@@ -1728,36 +1650,13 @@ export const UrlPreviewCard = as<
             </Box>
           </UrlPreviewContent>
 
-          {viewerSrc && renderViewer && (
-            <ImageOverlay
+          {viewerSrc && (
+            <PhotoViewer
               src={viewerSrc}
               alt={mediaAlt}
-              viewer={!!viewerSrc}
               requestClose={() => setViewerSrc(undefined)}
-              renderViewer={renderViewer}
               externalUrl={url}
             />
-          )}
-          {viewerSrc && !renderViewer && (
-            <Overlay open backdrop={<OverlayBackdrop />}>
-              <OverlayCenter>
-                <FocusTrap
-                  focusTrapOptions={{
-                    initialFocus: false,
-                    onDeactivate: () => setViewerSrc(undefined),
-                    clickOutsideDeactivates: true,
-                    escapeDeactivates: stopPropagation,
-                  }}
-                >
-                  <ImageViewer
-                    src={viewerSrc}
-                    alt={mediaAlt}
-                    requestClose={() => setViewerSrc(undefined)}
-                    externalUrl={url}
-                  />
-                </FocusTrap>
-              </OverlayCenter>
-            </Overlay>
           )}
         </Box>
       </UrlPreview>
@@ -2421,37 +2320,13 @@ export const UrlPreviewCard = as<
             })()}
         </UrlPreviewContent>
 
-        {/* Image viewer — use renderViewer if provided, fall back to FocusTrap */}
-        {viewerSrc && renderViewer && (
-          <ImageOverlay
+        {viewerSrc && (
+          <PhotoViewer
             src={viewerSrc}
             alt={title || 'Image'}
-            viewer={!!viewerSrc}
             requestClose={() => setViewerSrc(undefined)}
-            renderViewer={renderViewer}
             externalUrl={url}
           />
-        )}
-        {viewerSrc && !renderViewer && (
-          <Overlay open backdrop={<OverlayBackdrop />}>
-            <OverlayCenter>
-              <FocusTrap
-                focusTrapOptions={{
-                  initialFocus: false,
-                  onDeactivate: () => setViewerSrc(undefined),
-                  clickOutsideDeactivates: true,
-                  escapeDeactivates: stopPropagation,
-                }}
-              >
-                <ImageViewer
-                  src={viewerSrc}
-                  alt={title || 'Image'}
-                  requestClose={() => setViewerSrc(undefined)}
-                  externalUrl={url}
-                />
-              </FocusTrap>
-            </OverlayCenter>
-          </Overlay>
         )}
       </Box>
     );

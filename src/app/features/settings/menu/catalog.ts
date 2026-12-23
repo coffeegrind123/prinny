@@ -755,12 +755,6 @@ export const SETTINGS_MENU: SettingsGroup[] = [
               { block: SettingBlock.MediaPreviews, covers: ['Show Media Previews'] },
               { title: 'Load Media Automatically', toggle: 'mediaAutoLoad' },
               {
-                title: 'Open Media in Feed',
-                description:
-                  "Tapping a photo or video opens the room's media feed at it — swipe up for the next attachment. Off opens the single-image viewer instead.",
-                toggle: 'mediaFeedViewer',
-              },
-              {
                 title: 'Inline Video Hosts',
                 description:
                   'Comma-separated hosts whose direct video links play in place instead of showing a preview card. Empty means none — a video plays only from a host you name here.',

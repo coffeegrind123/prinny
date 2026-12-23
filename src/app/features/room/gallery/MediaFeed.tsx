@@ -2,9 +2,6 @@ import {
   MouseEventHandler,
   PointerEvent as ReactPointerEvent,
   PointerEventHandler,
-  ReactEventHandler,
-  TouchEvent as ReactTouchEvent,
-  WheelEvent as ReactWheelEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -45,7 +42,6 @@ import { AsyncStatus } from '../../../hooks/useAsyncCallback';
 import { BlurhashCanvas } from '../../../components/BlurhashCanvas';
 import { UserAvatar } from '../../../components/user-avatar';
 import { EmojiBoard } from '../../../components/emoji-board';
-import { useZoom } from '../../../hooks/useZoom';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { bytesToSize, nameInitials } from '../../../utils/common';
@@ -56,7 +52,8 @@ import { stopPropagation } from '../../../utils/keyboard';
 import { SOCIAL_EMBED_PROVIDER_LABEL } from '../../../utils/socialEmbed';
 import { useKeyDown } from '../../../hooks/useKeyDown';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
-import * as css from './MediaFeed.css';
+import { useStageZoom } from '../../../components/photo-viewer/useStageZoom';
+import * as css from '../../../components/photo-viewer/viewer.css';
 import { finalAttachmentMessage } from '../../../components/message/content/AttachmentLoadError';
 
 /** Pages either side of the active one that get real media elements. */
@@ -158,12 +155,6 @@ type FeedContentProps = {
    */
   onChromePin: (key: string, pinned: boolean) => void;
 };
-
-/** Zoom the double-click / Zoom button jumps to, and the wheel/pinch bounds. */
-const ZOOM_STEP = 0.25;
-const ZOOM_SNAP = 2.5;
-const ZOOM_MIN = 1;
-const ZOOM_MAX = 8;
 
 /**
  * One attachment, filling the stage, with everything that acts on it.
@@ -271,40 +262,12 @@ function MediaFeedContent({
   // top of it. The feed is the media viewer now, so a photo has to be
   // inspectable where it already is — opening a second full-screen surface to
   // do the one thing you opened the first one for is a seam, not a feature.
-  const { zoom, setZoom } = useZoom(ZOOM_STEP, ZOOM_MIN, ZOOM_MAX);
-  const zoomedIn = zoom !== 1;
-  const [pan, setPan] = useState({ translateX: 0, translateY: 0 });
-  const mediaRef = useRef<HTMLElement | null>(null);
-  // Read by the drag handlers, which are installed on the document and would
-  // otherwise close over the zoom level they were installed at.
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
-  // Two-finger pinch, and one-finger drag once zoomed. Held in a ref because
-  // every move event reads it and re-rendering per touchmove is what makes a
-  // pinch feel like it is fighting back.
-  const touchRef = useRef<{
-    baseDist: number;
-    baseZoom: number;
-    lastX: number;
-    lastY: number;
-    fingers: number;
-  } | null>(null);
+  const stage = useStageZoom(item.type !== 'video' && revealed);
+  const { zoomedIn, hitMedia, mediaRef, reset: resetZoom, resetFit } = stage;
   // A plain image gets its URL immediately and then spends real time fetching
   // the pixels behind it, so `src` alone is not "ready" — without this the
   // blurhash disappears the moment the URL resolves and leaves a blank stage.
   const [imageLoaded, setImageLoaded] = useState(false);
-  /**
-   * How much the stage is already shrinking the picture to make it fit.
-   *
-   * A zoom figure means nothing without this. "150%" of a 6000px photo scaled
-   * down to fit a laptop screen is still smaller than the file, and a viewer
-   * that says 150% while showing you less than half the pixels is lying about
-   * the only thing the number is for. Everything the user sees is therefore
-   * expressed against the image's own size, and 100% means one image pixel per
-   * device pixel.
-   */
-  const [fitScale, setFitScale] = useState(1);
-
   const isVideo = item.type === 'video';
   /**
    * Whether there is still nothing to look at.
@@ -410,44 +373,17 @@ function MediaFeedContent({
   // A page the user has left goes back to 1x, so returning to it later shows
   // the whole picture rather than wherever they had dragged it to.
   useEffect(() => {
-    if (!active) setZoom(1);
-  }, [active, setZoom]);
+    if (!active) resetZoom();
+  }, [active, resetZoom]);
 
   // Each page measures its own picture; carrying the previous one's fit ratio
   // over would put a wrong percentage on the next image until it loaded.
   useEffect(() => {
-    setFitScale(1);
+    resetFit();
     setImageLoaded(false);
     setVideoReady(false);
     setMediaError(false);
-  }, [src]);
-
-  // Zooming back out re-centres. A picture that fits the stage has nowhere to
-  // be panned to, and leaving an old offset applied would show it off-centre.
-  useEffect(() => {
-    if (!zoomedIn) setPan({ translateX: 0, translateY: 0 });
-  }, [zoomedIn]);
-
-  // Drag-to-pan, on the document so the gesture survives the pointer leaving
-  // the image — which it does constantly at high zoom.
-  const handleStageMouseDown: MouseEventHandler<HTMLElement> = (evt) => {
-    if (zoomRef.current === 1) return;
-    if (!hitMedia(evt.clientX, evt.clientY)) return;
-    evt.preventDefault();
-    const onMove = (moveEvt: MouseEvent) => {
-      moveEvt.preventDefault();
-      setPan((current) => ({
-        translateX: current.translateX + moveEvt.movementX / zoomRef.current,
-        translateY: current.translateY + moveEvt.movementY / zoomRef.current,
-      }));
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  };
+  }, [src, resetFit]);
 
   // Tell the feed whether a portal-rendered menu of ours is open — see
   // `onPopOutChange`.
@@ -601,40 +537,6 @@ function MediaFeedContent({
     seekFromPointer(evt);
   };
 
-  /** True when a pointer event landed on the media itself rather than beside it. */
-  const hitMedia = (clientX: number, clientY: number): boolean => {
-    const rect = mediaRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return false;
-    return (
-      clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
-    );
-  };
-
-  /** Zoom value at which one image pixel covers one device pixel. */
-  const originalZoom = fitScale > 0 ? 1 / fitScale : 1;
-  const atOriginal = Math.abs(zoom - originalZoom) < 0.01;
-
-  const toggleZoom = useCallback(() => {
-    setZoom((current) => {
-      if (current !== 1) return 1;
-      // Zooming in goes to the image's own size when that is a magnification
-      // worth making — otherwise to a fixed step, because a picture already
-      // displayed larger than its file has nothing to reveal at 1:1.
-      const original = fitScale > 0 ? 1 / fitScale : 1;
-      return original > 1.05 ? Math.min(ZOOM_MAX, original) : ZOOM_SNAP;
-    });
-  }, [setZoom, fitScale]);
-
-  const handleImageLoad: ReactEventHandler<HTMLImageElement> = (evt) => {
-    setImageLoaded(true);
-    const img = evt.currentTarget;
-    // `clientWidth` is the laid-out width at zoom 1 — the element is scaled by
-    // a transform, which does not change layout.
-    if (img.naturalWidth > 0 && img.clientWidth > 0) {
-      setFitScale(img.clientWidth / img.naturalWidth);
-    }
-  };
-
   // Tapping the stage pauses a video, the way it does in any short-video feed.
   // A tap *beside* the media closes the feed instead: the letterboxing either
   // side of a portrait photo is the backdrop, and clicking a backdrop to
@@ -655,88 +557,6 @@ function MediaFeedContent({
       return;
     }
     setExpandedCaption((expanded) => !expanded);
-  };
-
-  const handleStageDoubleClick: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    if (isVideo || !revealed) return;
-    if (!hitMedia(evt.clientX, evt.clientY)) return;
-    evt.preventDefault();
-    toggleZoom();
-  };
-
-  // Ctrl/⌘ + wheel zooms, the way it does in every other picture surface.
-  // A bare wheel is left to the scroller, because that is how the feed moves
-  // between attachments and stealing it would break the whole gesture.
-  const handleStageWheel = (evt: ReactWheelEvent<HTMLElement>) => {
-    if (isVideo || !revealed) return;
-    if (!evt.ctrlKey && !evt.metaKey) return;
-    evt.preventDefault();
-    const factor = Math.exp(-evt.deltaY / 300);
-    setZoom((current) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current * factor)));
-  };
-
-  const handleTouchStart = (evt: ReactTouchEvent<HTMLElement>) => {
-    if (isVideo || !revealed) return;
-    if (evt.touches.length === 1 && !hitMedia(evt.touches[0].clientX, evt.touches[0].clientY)) {
-      return;
-    }
-    if (evt.touches.length === 2) {
-      const [t1, t2] = [evt.touches[0], evt.touches[1]];
-      touchRef.current = {
-        baseDist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY),
-        baseZoom: zoom,
-        lastX: (t1.clientX + t2.clientX) / 2,
-        lastY: (t1.clientY + t2.clientY) / 2,
-        fingers: 2,
-      };
-      return;
-    }
-    if (evt.touches.length === 1 && zoomedIn) {
-      const [t1] = [evt.touches[0]];
-      touchRef.current = {
-        baseDist: 0,
-        baseZoom: zoom,
-        lastX: t1.clientX,
-        lastY: t1.clientY,
-        fingers: 1,
-      };
-    }
-  };
-
-  const handleTouchMove = (evt: ReactTouchEvent<HTMLElement>) => {
-    const gesture = touchRef.current;
-    if (!gesture) return;
-
-    if (gesture.fingers === 2 && evt.touches.length === 2) {
-      const [t1, t2] = [evt.touches[0], evt.touches[1]];
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      if (gesture.baseDist === 0) return;
-      // Suppress the browser's own pinch-zoom, which would otherwise scale the
-      // whole app around our scaled image.
-      evt.preventDefault();
-      const next = gesture.baseZoom * (dist / gesture.baseDist);
-      setZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)));
-      return;
-    }
-
-    if (gesture.fingers === 1 && evt.touches.length === 1 && zoomedIn) {
-      const [t1] = [evt.touches[0]];
-      const dx = t1.clientX - gesture.lastX;
-      const dy = t1.clientY - gesture.lastY;
-      gesture.lastX = t1.clientX;
-      gesture.lastY = t1.clientY;
-      // Without this the drag reaches the snap scroller and pages the feed
-      // instead of moving the picture.
-      evt.preventDefault();
-      setPan((current) => ({
-        translateX: current.translateX + dx / zoom,
-        translateY: current.translateY + dy / zoom,
-      }));
-    }
-  };
-
-  const handleTouchEnd = (evt: ReactTouchEvent<HTMLElement>) => {
-    if (evt.touches.length === 0) touchRef.current = null;
   };
 
   const paused = isVideo && elementPaused;
@@ -778,7 +598,7 @@ function MediaFeedContent({
         <BlurhashCanvas
           // z-index 0 with the backdrop: this is what is *behind* the
           // attachment while it arrives, not something drawn over it. See the
-          // layer table in MediaFeed.css.ts.
+          // layer table in viewer.css.ts.
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}
           width={32}
           height={32}
@@ -822,19 +642,17 @@ function MediaFeedContent({
           alt={item.filename}
           style={{
             ...(blurred ? { filter: 'blur(44px)' } : undefined),
-            transform: `scale(${zoom}) translate(${pan.translateX}px, ${pan.translateY}px)`,
-            transformOrigin: 'center center',
-            // Past its own resolution, smoothing invents detail that is not in
-            // the file. Anyone zoomed in that far is inspecting pixels — pixel
-            // art, a screenshot, a crop — and wants to see the actual ones.
-            imageRendering: zoom > originalZoom + 0.01 ? 'pixelated' : undefined,
+            ...stage.imageStyle,
           }}
           draggable={false}
           // `pbs.twimg.com` answers 403 to a cross-origin referrer, and an
           // `<img>` is the one element that honours this attribute — which is
           // why embed stills need no proxy while embed *video* does.
           referrerPolicy={isEmbed ? 'no-referrer' : undefined}
-          onLoad={handleImageLoad}
+          onLoad={(evt) => {
+            setImageLoaded(true);
+            stage.handleImageLoad(evt);
+          }}
           // Without this a still that never arrives leaves the spinner turning
           // for the rest of the session: `imageLoaded` is what clears it and
           // only a successful load sets that.
@@ -863,21 +681,8 @@ function MediaFeedContent({
       <button
         type="button"
         className={css.FeedTapTarget}
-        style={{
-          // Once the picture is bigger than the stage the browser's own
-          // pinch-zoom and the feed's snap scrolling would both fire underneath
-          // our handlers.
-          touchAction: zoomedIn ? 'none' : undefined,
-          cursor: zoomedIn ? 'grab' : undefined,
-        }}
         onClick={handleStageClick}
-        onDoubleClick={handleStageDoubleClick}
-        onWheel={handleStageWheel}
-        onMouseDown={handleStageMouseDown}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        {...stage.stageHandlers}
         aria-label={stageActionLabel}
       />
 
@@ -1030,19 +835,13 @@ function MediaFeedContent({
           <button
             type="button"
             className={css.FeedRailButton}
-            onClick={toggleZoom}
+            onClick={stage.toggleZoom}
             aria-pressed={zoomedIn}
-            aria-label={
-              zoomedIn
-                ? `${Math.round(zoom * fitScale * 100)}%, fit the image to the screen`
-                : atOriginal
-                  ? 'Zoom into this image'
-                  : 'Zoom to this image’s own size'
-            }
+            aria-label={stage.zoomLabel}
           >
             <Icon size="400" src={zoomedIn ? Icons.Minus : Icons.Plus} />
             <Text as="span" size="L400">
-              {zoomedIn ? `${Math.round(zoom * fitScale * 100)}%` : 'Zoom'}
+              {zoomedIn ? stage.percent : 'Zoom'}
             </Text>
           </button>
         )}

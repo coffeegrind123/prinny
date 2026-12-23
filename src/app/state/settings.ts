@@ -135,7 +135,6 @@ export interface Settings {
    */
   threadRepliesInTimeline: boolean;
   mediaAutoLoad: boolean;
-  mediaFeedViewer: boolean;
   urlPreview: boolean;
   linkPreviewGrouping: LinkPreviewGrouping;
   encUrlPreview: boolean;
@@ -455,7 +454,6 @@ const defaultSettings: Settings = {
   // rather than a single-image lightbox — the same list the gallery shows, so
   // the next attachment is one flick away. Off puts the zoom/pan viewer back
   // as the tap target; the feed keeps its own zoom control either way.
-  mediaFeedViewer: true,
   urlPreview: true,
   linkPreviewGrouping: LinkPreviewGrouping.Run,
   // On by default (product decision, 2026-08-11). Worth stating plainly rather

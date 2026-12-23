@@ -31,7 +31,6 @@ import {
 } from './message';
 import { GatedUrlPreviewCard, LinkPreviewGrid, UrlPreviewHolder, useLinkRun } from './url-preview';
 import { Image } from './media';
-import { ImageViewer } from './image-viewer';
 import { PdfViewer } from './Pdf-viewer';
 import { TextViewer } from './text-viewer';
 import {
@@ -95,14 +94,13 @@ export function RenderMessageContent({
   decryptionFailureCode,
 }: RenderMessageContentProps) {
   const [autoEmbedHosts] = useSetting(settingsAtom, 'mediaAutoEmbedHosts');
-  const [mediaFeedViewer] = useSetting(settingsAtom, 'mediaFeedViewer');
   const [readBundledUrlPreviews] = useSetting(settingsAtom, 'readBundledUrlPreviews');
   const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
   const [linkPreviewGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
   const linkRun = useLinkRun(eventId);
   const setMediaFeedRequest = useSetAtom(mediaFeedRequestAtom);
 
-  const feedAvailable = mediaFeedViewer && !!roomId && !!eventId;
+  const feedAvailable = !!roomId && !!eventId;
   const openInFeed = useCallback(() => {
     if (!roomId || !eventId) return;
     setMediaFeedRequest({ roomId, eventId });
@@ -323,7 +321,6 @@ export function RenderMessageContent({
               renderImage={(p) => (
                 <Image {...p} loading="lazy" onClick={feedAvailable ? openInFeed : p.onClick} />
               )}
-              renderViewer={(p) => <ImageViewer {...p} />}
             />
           )}
           outlined={outlineAttachment}

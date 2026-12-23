@@ -6,9 +6,6 @@ import {
   Chip,
   Icon,
   Icons,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
   Spinner,
   Text,
   Tooltip,
@@ -17,7 +14,6 @@ import {
 } from 'folds';
 import classNames from 'classnames';
 import { BlurhashCanvas } from '../../BlurhashCanvas';
-import { FocusTrap } from '../../focus-trap';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import {
   IImageInfo,
@@ -27,10 +23,10 @@ import {
 } from '../../../../types/matrix/common';
 import { AsyncStatus, useAsyncLoad } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { PhotoViewer } from '../../photo-viewer';
 import * as css from './style.css';
 import { bytesToSize } from '../../../utils/common';
 import { FALLBACK_MIMETYPE } from '../../../utils/mimeTypes';
-import { stopPropagation } from '../../../utils/keyboard';
 import { decryptFile, downloadEncryptedMedia, mxcUrlToHttp } from '../../../utils/matrix';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { useObjectURL } from '../../../hooks/useObjectURL';
@@ -41,11 +37,6 @@ import { useHoverPlay } from '../../../hooks/useHoverPlay';
 import { StillImage } from '../../media';
 import { clearFailure, isBackedOff, recordFailure } from '../../../utils/requestBackoff';
 
-type RenderViewerProps = {
-  src: string;
-  alt: string;
-  requestClose: () => void;
-};
 type RenderImageProps = {
   alt: string;
   title: string;
@@ -64,7 +55,6 @@ export type ImageContentProps = {
   autoPlay?: boolean;
   markedAsSpoiler?: boolean;
   spoilerReason?: string;
-  renderViewer: (props: RenderViewerProps) => ReactNode;
   renderImage: (props: RenderImageProps) => ReactNode;
 };
 export const ImageContent = as<'div', ImageContentProps>(
@@ -79,7 +69,6 @@ export const ImageContent = as<'div', ImageContentProps>(
       autoPlay,
       markedAsSpoiler,
       spoilerReason,
-      renderViewer,
       renderImage,
       ...props
     },
@@ -191,25 +180,8 @@ export const ImageContent = as<'div', ImageContentProps>(
         {...props}
         ref={ref}
       >
-        {src && !suppressed && (
-          <Overlay open={viewer} backdrop={<OverlayBackdrop />}>
-            <OverlayCenter>
-              <FocusTrap
-                focusTrapOptions={{
-                  initialFocus: false,
-                  onDeactivate: () => setViewer(false),
-                  clickOutsideDeactivates: true,
-                  escapeDeactivates: stopPropagation,
-                }}
-              >
-                {renderViewer({
-                  src,
-                  alt: body,
-                  requestClose: () => setViewer(false),
-                })}
-              </FocusTrap>
-            </OverlayCenter>
-          </Overlay>
+        {viewer && src && !suppressed && (
+          <PhotoViewer src={src} alt={body} requestClose={() => setViewer(false)} />
         )}
         {typeof blurHash === 'string' && !load && (
           <BlurhashCanvas
