@@ -59,14 +59,8 @@ globalStyle(scoped(`${button}${sel(buttonSizes['500'])}`), {
   '@media': { [MOBILE_MEDIA]: { height: CONTROL_TOUCH } },
 });
 
-// Outlines give way to the raised fill, which already has an edge.
-globalStyle(scoped(button), { borderWidth: 0 });
-globalStyle(
-  scoped(
-    `${button}${sel(Button.classNames.variants.fill.Soft)}${sel(Button.classNames.variants.variant.Secondary)}`,
-  ),
-  { boxShadow: design.Shade.Lift },
-);
+// The edge is a shadow, so it takes no room and every variant has the same one.
+globalStyle(scoped(button), { borderWidth: 0, boxShadow: design.Shade.Edge });
 
 // A solid Secondary button is folds' plain action, and fills with the text
 // colour: louder than the primary. The plain action here is the raised one.
@@ -74,7 +68,6 @@ const plainAction = `${button}${sel(Button.classNames.variants.fill.Solid)}${sel
 globalStyle(scoped(plainAction), {
   backgroundColor: design.Surface.Raised,
   color: design.Ink.Main,
-  boxShadow: design.Shade.Lift,
 });
 globalStyle(scoped(`${plainAction}:hover`, `${plainAction}:focus-visible`), {
   backgroundColor: color.Secondary.ContainerHover,
@@ -118,9 +111,15 @@ globalStyle(
     borderRadius: design.Radius.Small,
   },
 );
-globalStyle(scoped(`${chip}[aria-pressed=true]`, `${chip}[aria-selected=true]`), {
-  boxShadow: design.Shade.Lift,
-});
+globalStyle(
+  scoped(
+    `${chip}[aria-pressed=true]`,
+    `${chip}[aria-selected=true]`,
+    `${chip}${sel(Chip.classNames.variants.fill.Soft)}`,
+    `${chip}${sel(Chip.classNames.variants.outlined.true)}`,
+  ),
+  { boxShadow: design.Shade.Edge },
+);
 
 // Filters mark the active one in Success green or in the accent; selection is
 // always the raised fill.
@@ -185,7 +184,11 @@ globalStyle(scoped(`${switchBase}::before`), {
   position: 'absolute',
   inset: `${toRem(-10)} 0`,
 });
-globalStyle(scoped(`${switchBase}[aria-checked=false]`), { opacity: 1 });
+globalStyle(scoped(`${switchBase}[aria-checked=false]`), {
+  opacity: 1,
+  // Only the track says this is a switch, so its edge is stronger than a button's.
+  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${design.Ink.Main} 45%, transparent)`,
+});
 globalStyle(scoped(`${switchBase}[aria-checked=true]`), { backgroundColor: color.Primary.Main });
 globalStyle(scoped(`${switchBase} ${thumb}`), {
   width: toRem(18),
@@ -202,7 +205,7 @@ globalStyle(scoped(`${switchBase}[aria-checked=true] ${thumb}`), {
   color: 'transparent',
 });
 
-globalStyle(scoped(base(Checkbox)), { borderRadius: toRem(6) });
+globalStyle(scoped(base(Checkbox)), { borderRadius: design.Radius.Small });
 
 /* ── Badges: always round, never outlined ─────────────────────────────────── */
 

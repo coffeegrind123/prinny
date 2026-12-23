@@ -20,7 +20,7 @@ export type PrinnyPalette = {
 export type PrinnyTokens = {
   /** Behind everything: the rail, the room list, the side panel. */
   canvas: string;
-  /** The raised sheet that holds the current page. */
+  /** The current page. */
   page: string;
   /** Set into the page: fields, cards, code. */
   inset: string;

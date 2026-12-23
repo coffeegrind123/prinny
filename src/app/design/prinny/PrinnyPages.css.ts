@@ -70,6 +70,7 @@ const filters = '[data-filters]';
 globalStyle(scoped(`${filters} > ${chip}`), {
   backgroundColor: design.Surface.Inset,
   color: design.Ink.Dim,
+  boxShadow: design.Shade.Edge,
 });
 globalStyle(scoped(`${filters} > ${chip}:hover`), { color: design.Ink.Main });
 globalStyle(scoped(`${filters} > ${chip}[aria-pressed=true]`), {
@@ -88,6 +89,7 @@ globalStyle(scoped(...sortChips.map((control) => `${control} > svg:last-child`))
 globalStyle(scoped(`${sel(members.DrawerGroup)} ${chip}`), {
   color: design.Ink.Dim,
   backgroundColor: 'transparent',
+  boxShadow: 'none',
 });
 globalStyle(scoped(`${sel(members.DrawerGroup)} p[title$=Members]`), {
   textTransform: 'lowercase',
@@ -128,7 +130,7 @@ const community = sel(roomCard.RoomCardBase);
 globalStyle(scoped(invite), {
   padding: `${toRem(12)} ${toRem(16)} !important`,
   borderRadius: `${design.Radius.Large} !important`,
-  border: 'none',
+  border: `1px solid ${design.Tint.Line}`,
 });
 globalStyle(scoped(`${invite} ${base(Avatar)}`), { width: toRem(40), height: toRem(40) });
 globalStyle(scoped(`${invite} ${button} > *`, `${community} ${button} > *`), {
@@ -152,7 +154,13 @@ globalStyle(scoped(`${roomRow} ${textSize('H5')}`), {
 });
 globalStyle(scoped(`${roomRow} [data-count]`), { textTransform: 'lowercase' });
 const openRoom = `${roomRow} ${chip}[aria-label='Open Room']`;
-globalStyle(scoped(openRoom), { position: 'static', width: 0, minWidth: 0, padding: 0 });
+globalStyle(scoped(openRoom), {
+  position: 'static',
+  width: 0,
+  minWidth: 0,
+  padding: 0,
+  boxShadow: 'none',
+});
 globalStyle(scoped(`${openRoom} > svg`), { display: 'none' });
 globalStyle(scoped(`${openRoom}::after`), {
   content: '""',
@@ -180,8 +188,12 @@ globalStyle(
 // A section is headed by its name, as in the room list; the picture is in the rail.
 const section = base(lobbySpace.SpaceItemCard);
 const heading = sel(lobbySpace.HeaderChip);
-globalStyle(scoped(section), { paddingTop: toRem(16) });
-globalStyle(scoped(`${section} ${heading}`), { padding: 0, backgroundColor: 'transparent' });
+globalStyle(scoped(section), { paddingTop: toRem(8) });
+globalStyle(scoped(`${section} ${heading}`), {
+  padding: 0,
+  backgroundColor: 'transparent',
+  boxShadow: 'none',
+});
 globalStyle(scoped(`${section} ${heading}[data-ui-before=true] > ${base(Avatar)}`), {
   display: 'none',
 });
@@ -191,7 +203,7 @@ globalStyle(scoped(`${section} ${chip}:not(${heading})`), {
   borderRadius: design.Radius.Medium,
   backgroundColor: design.Surface.Raised,
   color: design.Ink.Main,
-  boxShadow: design.Shade.Lift,
+  boxShadow: design.Shade.Edge,
   '@media': { [MOBILE_MEDIA]: { height: CONTROL_TOUCH } },
 });
 globalStyle(scoped(`${section} ${chip}:not(${heading}):hover`), {
@@ -209,7 +221,6 @@ globalStyle(scoped(addToSection), {
   justifyContent: 'center',
   backgroundColor: 'transparent',
   color: design.Ink.Dim,
-  boxShadow: 'none',
 });
 globalStyle(scoped(`${addToSection} > :not(svg)`), spokenOnly);
 globalStyle(scoped(`${addToSection} > svg`), { width: toRem(18), height: toRem(18) });
@@ -223,7 +234,7 @@ globalStyle(scoped(browse), { alignItems: 'flex-start' });
 globalStyle(scoped(`${browse} > ${button}`), {
   backgroundColor: design.Surface.Raised,
   color: design.Ink.Main,
-  boxShadow: design.Shade.Lift,
+  boxShadow: design.Shade.Edge,
   '@media': {
     [DESKTOP_MEDIA]: {
       position: 'absolute',
@@ -276,6 +287,7 @@ globalStyle(scoped(community), {
     "action action action" auto / ${toRem(40)} minmax(0, 1fr) auto`,
   columnGap: toRem(12),
   rowGap: 0,
+  border: `1px solid ${design.Tint.Line}`,
   borderRadius: design.Radius.Large,
 });
 // Its boxes stack what the grid places, so they step aside.
@@ -341,6 +353,7 @@ globalStyle(scoped(`${form} ${base(Input)}`), {
 // A choice is a name with what it means under it.
 const choice = `${form} button${card}`;
 globalStyle(scoped(choice), { padding: `${toRem(10)} ${toRem(14)} !important` });
+globalStyle(scoped(`${choice}[aria-pressed=false]`), { boxShadow: design.Shade.Edge });
 globalStyle(scoped(`${choice} :has(> ${textSize('H6')})`), {
   display: 'grid',
   gridTemplateColumns: 'auto 1fr',

@@ -12,7 +12,7 @@ import { prinnyPalettes } from './themes';
  * Four surfaces, each one step up from the last:
  *
  *   canvas    rail, room list, side panel
- *     └ page      the raised sheet with the current page
+ *     └ page      the current page
  *         └ inset     fields, cards, code: set into the page
  *   raised    selected rows, menus: lifted off whatever they are on
  */
@@ -20,9 +20,9 @@ export const design = createThemeContract({
   Surface: { Canvas: '', Page: '', Inset: '', Raised: '' },
   Ink: { Main: '', Dim: '' },
   Shade: {
-    /** Selected and raised controls: a lit top edge and a hairline. */
-    Lift: '',
-    /** Menus, dialogs: the same edge plus one soft shadow. */
+    /** What can be pressed: a 1px edge in the control's own text colour. */
+    Edge: '',
+    /** Menus, dialogs: a line around them plus one soft shadow. */
     Float: '',
   },
   Tint: {
@@ -33,8 +33,8 @@ export const design = createThemeContract({
     Mention: '',
     MessageHover: '',
   },
-  Radius: { Small: '', Medium: '', Large: '', Tile: '', Touch: '' },
-  Space: { Gutter: '', Page: '' },
+  Radius: { Small: '', Medium: '', Large: '', Bubble: '', Touch: '' },
+  Space: { Page: '' },
 });
 
 export const FAST = '130ms cubic-bezier(0.2, 0.8, 0.2, 1)';
@@ -98,18 +98,18 @@ const typeVars = (phone: boolean): Record<string, string> => {
 globalStyle(PRINNY, {
   vars: {
     ...assignVars(design.Radius, {
-      Small: toRem(8),
-      Medium: toRem(12),
-      Large: toRem(18),
-      Tile: toRem(14),
-      Touch: toRem(24),
+      Small: toRem(6),
+      Medium: toRem(8),
+      Large: toRem(12),
+      Bubble: toRem(18),
+      Touch: toRem(16),
     }),
-    ...assignVars(design.Space, { Gutter: toRem(8), Page: toRem(18) }),
+    ...assignVars(design.Space, { Page: toRem(18) }),
     ...assignVars(config.radii, {
       R0: '0',
-      R300: toRem(8),
-      R400: toRem(12),
-      R500: toRem(18),
+      R300: toRem(6),
+      R400: toRem(8),
+      R500: toRem(12),
       Round: '50%',
       Pill: '9999px',
     }),
@@ -125,7 +125,6 @@ globalStyle(PRINNY, {
     [MOBILE_MEDIA]: {
       vars: {
         ...typeVars(true),
-        [design.Space.Gutter]: '0px',
         [design.Space.Page]: toRem(12),
       },
     },
@@ -135,7 +134,6 @@ globalStyle(PRINNY, {
 Object.entries(prinnyPalettes).forEach(([themeId, palette]) => {
   const tokens = derivePrinnyTokens(palette);
   const { canvas, page, inset, raised, ink, ink2, accent, link, users, code } = tokens;
-  const edge = palette.light ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.07)';
   const shade = palette.light ? '30, 34, 42' : '0, 0, 0';
   const tint = (amount: number) =>
     `color-mix(in srgb, ${ink} ${Math.round(amount * 100)}%, transparent)`;
@@ -146,13 +144,13 @@ Object.entries(prinnyPalettes).forEach(([themeId, palette]) => {
       ...assignVars(design.Surface, { Canvas: canvas, Page: page, Inset: inset, Raised: raised }),
       ...assignVars(design.Ink, { Main: ink, Dim: ink2 }),
       ...assignVars(design.Shade, {
-        Lift: `inset 0 1px 0 ${edge}, 0 0 0 1px ${tint(0.05)}, 0 1px 2px rgba(${shade}, 0.14)`,
-        Float: `inset 0 1px 0 ${edge}, 0 0 0 1px ${tint(0.09)}, 0 20px 48px -10px rgba(${shade}, 0.5)`,
+        Edge: 'inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent)',
+        Float: `0 0 0 1px ${tint(0.12)}, 0 16px 40px -10px rgba(${shade}, 0.45)`,
       }),
       ...assignVars(design.Tint, {
         Hover: tint(0.06),
         Press: tint(0.12),
-        Line: tint(0.1),
+        Line: tint(0.12),
         Mention: mix(page, accent, palette.light ? 0.09 : 0.17),
         MessageHover: mix(page, ink, 0.035),
       }),

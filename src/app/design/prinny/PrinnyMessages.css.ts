@@ -74,6 +74,7 @@ globalStyle(scoped('[data-thread-summary]'), {
   marginLeft: toRem(-6),
   padding: `0 ${toRem(10)} 0 ${toRem(6)} !important`,
   border: 'none !important',
+  boxShadow: 'none',
   borderRadius: `${design.Radius.Small} !important`,
 });
 globalStyle(scoped('[data-thread-summary]:hover'), {
@@ -164,7 +165,7 @@ globalStyle(scoped(`${bubble} ${bubbleText}`), {
   maxWidth: '100%',
   margin: `${toRem(2)} 0`,
   padding: `${toRem(7)} ${toRem(13)}`,
-  borderRadius: design.Radius.Large,
+  borderRadius: design.Radius.Bubble,
   borderTopLeftRadius: toRem(6),
   backgroundColor: design.Surface.Inset,
 });
@@ -173,7 +174,7 @@ globalStyle(scoped(own), { color: design.Ink.Main });
 globalStyle(scoped(`${own} > *`), { alignItems: 'flex-end' });
 globalStyle(scoped(`${own} ${bubbleText}`), {
   marginLeft: 'auto',
-  borderRadius: design.Radius.Large,
+  borderRadius: design.Radius.Bubble,
   borderTopRightRadius: toRem(6),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,

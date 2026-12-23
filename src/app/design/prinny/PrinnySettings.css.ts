@@ -134,7 +134,6 @@ const loud = `${rowButton}:not([type=submit])${sel(fill.Solid)}:is(${sel(variant
 globalStyle(scoped(loud), {
   backgroundColor: design.Surface.Raised,
   color: design.Ink.Main,
-  boxShadow: design.Shade.Lift,
 });
 globalStyle(scoped(`${loud}:hover`), { backgroundColor: color.Secondary.ContainerHover });
 // Save is the main action while there is something to save, in the accent like any other.

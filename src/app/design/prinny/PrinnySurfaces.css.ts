@@ -42,7 +42,7 @@ import { MOBILE_MEDIA } from '../scope';
 import { FAST, design } from './PrinnyTokens.css';
 import { base, scoped, sel } from './selector';
 
-/** Forms stop here; everything else uses the whole sheet. */
+/** Forms stop here; everything else uses the whole page. */
 const FORM_WIDTH = toRem(640);
 
 const menu = base(Menu);
@@ -70,7 +70,7 @@ const inPage = `${sel(page.PageContent)} ${hero}`;
 globalStyle(scoped(inPage), {
   maxWidth: FORM_WIDTH,
   margin: 0,
-  padding: `${toRem(10)} 0 ${toRem(20)}`,
+  padding: `${toRem(10)} 0 ${toRem(12)}`,
   vars: { [config.fontSize.H2]: config.fontSize.H3, [config.lineHeight.H2]: config.lineHeight.H3 },
 });
 globalStyle(scoped(`${inPage} [data-page-hero]`), { alignItems: 'flex-start', gap: toRem(2) });
@@ -90,6 +90,11 @@ globalStyle(
   ),
   { '@media': { [MOBILE_MEDIA]: { display: 'none' } } },
 );
+
+// Without its title, what is left of it is only space.
+globalStyle(scoped(`${sel(page.Page)}:has(${sel(page.PageHeaderTitle)}) ${inPage}`), {
+  '@media': { [MOBILE_MEDIA]: { padding: 0 } },
+});
 
 globalStyle(scoped(sel(ChangelogContent)), {
   maxWidth: 'none',
@@ -162,7 +167,6 @@ globalStyle(
   scoped(`:hover > div > ${sel(ItemDraggableTarget)}`, `:hover > ${sel(ItemDraggableTarget)}`),
   { opacity: 1 },
 );
-globalStyle(scoped(`${sel(page.Page)} + ${base(Line)}`), { borderColor: 'transparent', width: 0 });
 globalStyle(scoped(base(lobbySpace.SpaceItemCard)), { borderBottomColor: 'transparent' });
 
 /* ── Grouped lists and cards ──────────────────────────────────────────────── */
@@ -442,6 +446,7 @@ globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}`, menuButton), {
   borderRadius: design.Radius.Medium,
   fontWeight: config.fontWeight.W400,
   backgroundColor: 'transparent',
+  boxShadow: 'none',
   '@media': { [MOBILE_MEDIA]: { height: toRem(41.7) } },
 });
 globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}:hover`, `${menuButton}:hover`), {
@@ -528,8 +533,6 @@ globalStyle(scoped(`${dialog} ${base(page.PageNav)}`), {
   width: toRem(256),
   '@media': { [MOBILE_MEDIA]: { width: '100%' } },
 });
-globalStyle(scoped(`${dialog} ${sel(page.PageRoot)} > ${base(Line)}`), { width: 0 });
-globalStyle(scoped(`${dialog} ${base(page.PageNavHeader)}`), { marginTop: 0 });
 globalStyle(scoped(`${dialog} ${header}`), {
   paddingLeft: toRem(28),
   '@media': { [MOBILE_MEDIA]: { paddingLeft: toRem(4) } },
@@ -552,6 +555,8 @@ const rows = [
 const anyRow = `:is(${rows.join(', ')})`;
 const settingRow = `${dialog} ${anyRow}`;
 globalStyle(scoped(`${dialog} *:has(> ${anyRow})`), { gap: 0 });
+// The last row's own padding is part of the space between two sections.
+globalStyle(scoped(`${dialog} ${sel(page.PageContent)} > div`), { gap: toRem(20) });
 globalStyle(scoped(settingRow), {
   padding: `${toRem(12)} 0`,
   borderRadius: '0 !important',
@@ -578,7 +583,6 @@ globalStyle(scoped(`${dialog} h3`), {
 
 globalStyle(scoped(`${dialog} ${base(MenuItem)}[aria-pressed=true]`), {
   backgroundColor: design.Surface.Raised,
-  boxShadow: design.Shade.Lift,
 });
 
 /* ── Segments: one inset track, the picked part raised ────────────────────── */
@@ -599,6 +603,7 @@ globalStyle(scoped(segment), {
   flexShrink: 0,
   padding: `0 ${toRem(12)}`,
   backgroundColor: 'transparent',
+  boxShadow: 'none',
   color: design.Ink.Dim,
 });
 // The part is as tall as the track's inside; a tap counts on the whole track.
@@ -611,5 +616,5 @@ globalStyle(scoped(`${segment}:hover`), { color: design.Ink.Main });
 globalStyle(scoped(`${segment}[aria-checked=true]`), {
   backgroundColor: design.Surface.Raised,
   color: design.Ink.Main,
-  boxShadow: design.Shade.Lift,
+  boxShadow: design.Shade.Edge,
 });

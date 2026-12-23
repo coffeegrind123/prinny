@@ -46,7 +46,7 @@ export function DesignSelector() {
           {palette && (
             <span className={css.DesignPicture} style={{ backgroundColor: palette.bg0 }}>
               <span
-                className={value === Design.Prinny ? css.RaisedPage : css.RuledPage}
+                className={value === Design.Prinny ? css.PlainPage : css.RuledPage}
                 style={{ backgroundColor: value === Design.Prinny ? palette.bg1 : undefined }}
               >
                 <span className={css.PictureAccent} style={{ backgroundColor: palette.accent }} />

@@ -16,11 +16,10 @@ const page = {
   padding: toRem(5),
 } as const;
 
-/** Prinny: one sheet with a gutter around it. */
-export const RaisedPage = style({
+/** Prinny: the page is told from the columns by its colour. */
+export const PlainPage = style({
   ...page,
-  margin: `${toRem(4)} ${toRem(4)} ${toRem(4)} 0`,
-  borderRadius: toRem(6),
+  borderLeft: `${config.borderWidth.B300} solid rgba(128, 128, 128, 0.25)`,
 });
 /** Classic: columns with rules between them. */
 export const RuledPage = style({
