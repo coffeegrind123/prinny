@@ -54,11 +54,7 @@ import {
   EmojiItemRow,
   EmojiBoardLayout,
 } from './components';
-import {
-  getSupportedEmojiGroups,
-  getSupportedEmojis,
-  warmEmojiSupport,
-} from '../../plugins/emojiSupport';
+import { getSupportedEmojiGroups, getSupportedEmojis } from '../../plugins/emojiSupport';
 import { EmojiBoardTab, EmojiItemInfo, EmojiType } from './types';
 import { VirtualTile } from '../virtualizer';
 import { GifPicker } from './GifPicker';
@@ -77,12 +73,6 @@ import { recordPickerRecent } from '../../plugins/recent-picker-emoji';
 // board would make every emoji picker pay for a tab most openings never touch,
 // so it arrives on first use instead.
 const MashupPicker = lazy(() => import('./MashupPicker'));
-
-// Deciding which emoji the platform can draw is ~1,950 canvas measurements, and
-// it used to happen inside the click that opened the picker. It is the same
-// answer every time, so it is taken here instead — in idle slices, once the
-// fonts have settled, as soon as the room UI that owns a picker is loaded.
-warmEmojiSupport();
 
 const RECENT_GROUP_ID = 'recent_group';
 const FAVORITES_GROUP_ID = 'favorites_group';

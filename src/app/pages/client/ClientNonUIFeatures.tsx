@@ -13,6 +13,7 @@ import LogoHighlightSVG from '../../../../public/res/svg/prinny-highlight.svg';
 import { getSoundUrl } from '../../sound/soundPacks';
 import { setFavicon } from '../../utils/dom';
 import { renderFaviconWithBadge } from '../../utils/favicon-badge';
+import { warmEmojiSupport } from '../../plugins/emojiSupport';
 import {
   isNotificationPermissionGrantedSync,
   sendDesktopNotification,
@@ -191,6 +192,19 @@ function SystemTray() {
   useSystemTray();
   useToggleWindowShortcut();
   useContentProtection();
+  return null;
+}
+
+/**
+ * Deciding which emoji the platform can draw is ~1,950 canvas measurements, too many for the
+ * click that opens the picker. Taken here, in idle slices: this mounts after the first sync, so
+ * it competes neither with the login page nor with the client starting.
+ */
+function EmojiSupportWarmup() {
+  useEffect(() => {
+    warmEmojiSupport();
+  }, []);
+
   return null;
 }
 
@@ -787,6 +801,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <SpellcheckFeature />
       <MediaDeviceFeature />
       <EventIndexFeature />
+      <EmojiSupportWarmup />
       <FaviconUpdater />
       <TaskbarBadgeUpdater />
       <SystemTray />
