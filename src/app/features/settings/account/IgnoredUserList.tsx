@@ -55,6 +55,7 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
     <Box as="form" onSubmit={handleSubmit} gap="200" aria-disabled={ignoring}>
       <Box grow="Yes" direction="Column">
         <Input
+          aria-label="User ID"
           required
           name="userIdInput"
           value={userId}

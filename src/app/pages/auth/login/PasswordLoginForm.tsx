@@ -7,7 +7,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -17,7 +16,8 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuKind } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Link } from 'react-router-dom';
 import { MatrixError } from 'matrix-js-sdk';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../../utils/matrix';
@@ -59,7 +59,7 @@ function UsernameHint({ server }: { server: string }) {
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu>
+          <Menu kind={MenuKind.Panel} aria-label="About Usernames">
             <Header size="300" style={{ padding: `0 ${config.space.S200}` }}>
               <Text size="L400">Hint</Text>
             </Header>
@@ -93,12 +93,15 @@ function UsernameHint({ server }: { server: string }) {
       }
     >
       <IconButton
+        aria-label="About usernames"
         tabIndex={-1}
         onClick={handleOpenMenu}
         type="button"
         variant="Background"
         size="300"
         radii="300"
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
         aria-pressed={!!anchor}
       >
         <Icon style={{ opacity: config.opacity.P300 }} size="100" src={Icons.Info} />
@@ -222,6 +225,7 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
           Username
         </Text>
         <Input
+          aria-label="Username"
           defaultValue={defaultUsername ?? defaultEmail}
           style={{ paddingRight: config.space.S300 }}
           name="usernameInput"
@@ -246,7 +250,14 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
         <Text as="label" size="L400" priority="300">
           Password
         </Text>
-        <PasswordInput name="passwordInput" variant="Background" size="500" outlined required />
+        <PasswordInput
+          aria-label="Password"
+          name="passwordInput"
+          variant="Background"
+          size="500"
+          outlined
+          required
+        />
         <Box alignItems="Start" justifyContent="SpaceBetween" gap="200">
           {loginState.status === AsyncStatus.Error && (
             <>

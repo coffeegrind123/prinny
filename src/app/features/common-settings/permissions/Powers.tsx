@@ -1,19 +1,8 @@
 /* eslint-disable react/no-array-index-key */
 import { useState, MouseEventHandler, ReactNode } from 'react';
-import { FocusTrap } from 'focus-trap-react';
-import {
-  Box,
-  Button,
-  Chip,
-  Text,
-  RectCords,
-  PopOut,
-  Menu,
-  Scroll,
-  toRem,
-  config,
-  color,
-} from 'folds';
+import { FocusTrap } from '../../../components/focus-trap';
+import { Box, Button, Chip, Text, RectCords, PopOut, Scroll, toRem, config, color } from 'folds';
+import { Menu, MenuKind } from '../../../components/menu';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { getPowers, usePowerLevelTags } from '../../../hooks/usePowerLevelTags';
@@ -58,6 +47,8 @@ function PeekPermissions({ powerLevels, power, permissionGroups, children }: Pee
           }}
         >
           <Menu
+            kind={MenuKind.Panel}
+            aria-label="Permissions"
             style={{
               maxHeight: '75vh',
               maxWidth: toRem(300),
@@ -191,6 +182,8 @@ export function Powers({ powerLevels, permissionGroups, onEdit }: PowersProps) {
                     <Chip
                       onClick={openMenu}
                       variant="Secondary"
+                      aria-haspopup="dialog"
+                      aria-expanded={opened}
                       aria-pressed={opened}
                       radii="300"
                       before={<PowerColorBadge color={tag.color} />}

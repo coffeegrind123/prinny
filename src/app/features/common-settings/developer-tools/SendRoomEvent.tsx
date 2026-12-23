@@ -140,6 +140,7 @@ export function SendRoomEvent({ type, stateKey, requestClose }: SendRoomEventPro
             <Box gap="300">
               <Box grow="Yes" direction="Column">
                 <Input
+                  aria-label="Event type"
                   variant="Background"
                   name="typeInput"
                   size="400"
@@ -171,6 +172,7 @@ export function SendRoomEvent({ type, stateKey, requestClose }: SendRoomEventPro
             <Box shrink="No" direction="Column" gap="100">
               <Text size="L400">State Key (Optional)</Text>
               <Input
+                aria-label="State Key (Optional)"
                 variant="Background"
                 name="stateKeyInput"
                 size="400"

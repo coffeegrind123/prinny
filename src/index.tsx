@@ -9,9 +9,11 @@ enableMapSet();
 
 import './index.css';
 import './app/styles/SafeArea.css';
+import './app/styles/Accessibility.css';
 
 import { trimTrailingSlash } from './app/utils/common';
 import App from './app/pages/App';
+import { preventFieldZoom } from './app/utils/fieldZoom';
 import { initBlobLinkHandler } from './app/utils/blob-links';
 
 // import i18n (needs to be bundled ;))
@@ -25,6 +27,7 @@ import { listenForDesktopEdits } from './app/features/custom-css/externalEditor'
 
 document.body.classList.add(configClass, varsClass);
 
+preventFieldZoom();
 followActiveAccount();
 // With nobody signed in no client starts, and nothing else would finish them.
 finishDatabaseDeletes();

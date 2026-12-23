@@ -7,7 +7,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -17,7 +16,8 @@ import {
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { RoomWidget, useRoomWidgets } from '../../../hooks/useRoomWidgets';
@@ -107,7 +107,7 @@ export function RoomWidgetsPrompt({ room, requestClose }: RoomWidgetsPromptProps
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">{open ? 'Widget' : 'Widgets'}</Text>
+                  <DialogTitle size="H4">{open ? 'Widget' : 'Widgets'}</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -185,6 +185,7 @@ export function RoomWidgetsPrompt({ room, requestClose }: RoomWidgetsPromptProps
                         <Box as="form" onSubmit={handleAdd} direction="Column" gap="200">
                           <Text size="L400">Add a widget</Text>
                           <Input
+                            aria-label="Widget name"
                             value={name}
                             onChange={(evt) => setName(evt.currentTarget.value)}
                             variant="Background"
@@ -193,6 +194,7 @@ export function RoomWidgetsPrompt({ room, requestClose }: RoomWidgetsPromptProps
                             placeholder="Name"
                           />
                           <Input
+                            aria-label="Widget address"
                             value={url}
                             onChange={(evt) => setUrl(evt.currentTarget.value)}
                             variant="Background"

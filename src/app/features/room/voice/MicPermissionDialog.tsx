@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
-import { Box, Button, Dialog, Header, Spinner, Text, color, config } from 'folds';
+import { Box, Button, Header, Spinner, Text, color, config } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import { MicrophonePermission } from '../../../hooks/useMicrophonePermission';
 
 type MicPermissionDialogProps = {
@@ -41,7 +42,7 @@ export const MicPermissionDialog = forwardRef<HTMLDivElement, MicPermissionDialo
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">Microphone access</Text>
+            <DialogTitle size="H4">Microphone access</DialogTitle>
           </Box>
         </Header>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">

@@ -77,6 +77,7 @@ function ExportIdentityKeys() {
                 <Box grow="Yes" direction="Column" gap="100">
                   <Text size="L400">New Password</Text>
                   <PasswordInput
+                    aria-label="New Password"
                     ref={passRef}
                     name="passwordInput"
                     size="400"
@@ -91,6 +92,7 @@ function ExportIdentityKeys() {
                 <Box grow="Yes" direction="Column" gap="100">
                   <Text size="L400">Confirm Password</Text>
                   <PasswordInput
+                    aria-label="Confirm Password"
                     ref={confPassRef}
                     style={{ color: match ? undefined : color.Critical.Main }}
                     name="confirmPasswordInput"
@@ -180,6 +182,7 @@ function ImportIdentityKeys({ file, onDone }: { file: File; onDone: () => void }
           <Box grow="Yes" direction="Column" gap="100">
             <Text size="L400">Password</Text>
             <PasswordInput
+              aria-label="Password"
               name="passwordInput"
               size="400"
               variant="Secondary"

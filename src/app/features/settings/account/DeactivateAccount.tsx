@@ -2,8 +2,6 @@ import { FormEventHandler, useCallback, useState } from 'react';
 import {
   Box,
   Button,
-  Checkbox,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -17,7 +15,9 @@ import {
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Checkbox } from '../../../components/labelled-control';
+import { Dialog, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { AuthDict, IAuthData, MatrixError, UIAFlow } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -99,7 +99,7 @@ function DeactivateDialog({ requestClose }: { requestClose: () => void }) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Deactivate Account</Text>
+                <DialogTitle size="H4">Deactivate Account</DialogTitle>
               </Box>
               <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -135,6 +135,7 @@ function DeactivateDialog({ requestClose }: { requestClose: () => void }) {
               <Box direction="Column" gap="100">
                 <Text size="L400">{`Type ${userId} to confirm`}</Text>
                 <Input
+                  aria-label="Your user ID, to confirm"
                   value={typed}
                   onChange={(evt) => setTyped(evt.currentTarget.value)}
                   variant="Secondary"

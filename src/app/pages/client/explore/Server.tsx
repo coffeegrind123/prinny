@@ -17,8 +17,6 @@ import {
   Icons,
   Input,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Scroll,
@@ -27,12 +25,19 @@ import {
   config,
   toRem,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../../components/menu';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { useQuery } from '@tanstack/react-query';
 import { MatrixClient, Method, RoomType } from 'matrix-js-sdk';
-import { Page, PageContent, PageContentCenter, PageHeader } from '../../../components/page';
+import {
+  Page,
+  PageContent,
+  PageContentCenter,
+  PageHeader,
+  PageTitle,
+} from '../../../components/page';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { RoomTopicViewer } from '../../../components/room-topic-viewer';
 import { RoomCard, RoomCardBase, RoomCardGrid } from '../../../components/room-card';
@@ -108,6 +113,7 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
       <span data-spacing-node />
       <Text size="L400">Search</Text>
       <Input
+        aria-label="Search"
         ref={searchInputRef}
         style={{ paddingRight: config.space.S300 }}
         name="searchInput"
@@ -233,6 +239,8 @@ function ThirdPartyProtocolsSelector({
     >
       <Chip
         onClick={handleOpenMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuAnchor}
         aria-pressed={!!menuAnchor}
         radii="Pill"
         size="400"
@@ -285,7 +293,7 @@ function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu variant="Surface">
+          <Menu kind={MenuKind.Panel} aria-label="Results per Page" variant="Surface">
             <Box direction="Column" gap="400" style={{ padding: config.space.S300 }}>
               <Box direction="Column" gap="100">
                 <Text size="L400">Presets</Text>
@@ -329,6 +337,8 @@ function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
     >
       <Chip
         onClick={handleOpenMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuAnchor}
         aria-pressed={!!menuAnchor}
         radii="Pill"
         size="400"
@@ -484,9 +494,7 @@ export function PublicRooms() {
 
             <Box grow="No" justifyContent="Center" alignItems="Center" gap="200">
               {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Search} />}
-              <Text size="H3" truncate>
-                Search
-              </Text>
+              <PageTitle>Search</PageTitle>
             </Box>
             <Box grow="Yes" basis="No" />
           </>
@@ -505,9 +513,7 @@ export function PublicRooms() {
             </Box>
             <Box grow="Yes" justifyContent="Center" alignItems="Center" gap="200">
               {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Server} />}
-              <Text size="H3" truncate>
-                {server}
-              </Text>
+              <PageTitle>{server}</PageTitle>
             </Box>
             <Box grow="Yes" basis="No" />
           </>
@@ -529,9 +535,11 @@ export function PublicRooms() {
                 <Box direction="Column" gap="400">
                   <Box direction="Column" gap="300">
                     {isSearch ? (
-                      <Text size="H4">{`Results for "${serverSearchParams.term}"`}</Text>
+                      <Text as="h2" size="H4">{`Results for "${serverSearchParams.term}"`}</Text>
                     ) : (
-                      <Text size="H4">Popular Communities</Text>
+                      <Text as="h2" size="H4">
+                        Popular Communities
+                      </Text>
                     )}
                     <Box gap="200">
                       {roomTypeFilters.map((filter) => (

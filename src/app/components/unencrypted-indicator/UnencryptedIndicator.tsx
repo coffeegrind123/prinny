@@ -22,6 +22,7 @@ export const useUnencryptedWarning = (room: Room): boolean => {
 export const UnencryptedIcon = as<'span'>(({ as: AsIcon = 'span', ...props }, ref) => (
   <AsIcon
     title={TITLE}
+    role="img"
     aria-label={TITLE}
     style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}
     ref={ref}

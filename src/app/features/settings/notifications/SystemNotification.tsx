@@ -2,20 +2,19 @@ import { MouseEventHandler, useCallback, useRef, useState } from 'react';
 import {
   Box,
   Text,
-  Switch,
   Button,
   color,
   config,
   Icon,
   IconButton,
   Icons,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Switch } from '../../../components/labelled-control';
+import { Menu, MenuItem } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { IPusherRequest } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -80,6 +79,8 @@ function SelectSoundPack({ disabled }: { disabled?: boolean }) {
         disabled={disabled}
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{current?.label ?? 'Default'}</Text>
       </Button>
@@ -169,7 +170,7 @@ function EmailNotification() {
       description={
         <>
           {result && !result.email && (
-            <Text as="span" style={{ color: color.Critical.Main }} size="T200">
+            <Text as="span" style={{ color: color.Critical.OnContainer }} size="T200">
               Your account does not have any email attached.
             </Text>
           )}

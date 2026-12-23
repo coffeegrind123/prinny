@@ -37,7 +37,9 @@ export function InboxAll() {
               which name themselves on the Invites page because the page is
               called Invites. Here they need saying what they are of.
             */}
-            <Text size="H4">Invites</Text>
+            <Text as="h2" size="H4">
+              Invites
+            </Text>
             <InvitesContent showFilters={false} />
           </Box>
         ) : null

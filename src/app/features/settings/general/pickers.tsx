@@ -18,17 +18,16 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
-  Switch,
   Text,
   toRem,
 } from 'folds';
+import { Switch } from '../../../components/labelled-control';
+import { Menu, MenuItem } from '../../../components/menu';
 import { isKeyHotkey } from '../../../utils/is-hotkey';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
 import { OptionPicker } from '../menu/OptionPicker';
 import { useAutostart } from '../../../hooks/useAutostart';
@@ -100,6 +99,8 @@ export function SelectPipedInstance({ disabled }: { disabled?: boolean }) {
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         disabled={disabled}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{pipedInstanceLabel(pipedInstance)}</Text>
       </Button>
@@ -361,12 +362,15 @@ function DateHint({ hasChanges, handleReset }: DateHintProps) {
         </IconButton>
       ) : (
         <IconButton
+          aria-label="Date format help"
           tabIndex={-1}
           onClick={handleOpenMenu}
           type="button"
           variant="Secondary"
           size="300"
           radii="300"
+          aria-haspopup="menu"
+          aria-expanded={!!anchor}
           aria-pressed={!!anchor}
         >
           <Icon style={{ opacity: config.opacity.P300 }} size="100" src={Icons.Info} />
@@ -413,6 +417,7 @@ function CustomDateFormat({ value, onChange }: CustomDateFormatProps) {
       <Box as="form" onSubmit={handleSubmit} gap="200">
         <Box grow="Yes" direction="Column">
           <Input
+            aria-label="Custom date format"
             required
             name="customDateFormatInput"
             value={dateFormatCustom}
@@ -472,6 +477,8 @@ export function SelectDefaultInboxTab() {
         radii="300"
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{current.label}</Text>
       </Button>
@@ -555,6 +562,8 @@ export function SelectAutoJoinMode() {
         before={saving && <Spinner size="100" variant="Secondary" />}
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{current.label}</Text>
       </Button>
@@ -632,6 +641,8 @@ export function SelectGifProvider({ disabled }: { disabled?: boolean }) {
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         disabled={disabled}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{current.label}</Text>
       </Button>
@@ -709,6 +720,8 @@ function PresetDateFormat({ value, onChange }: PresetDateFormatProps) {
         radii="300"
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">
           {getDisplayDate(dateFormatItems.find((i) => i.format === value)?.format ?? value)}
@@ -810,6 +823,8 @@ export function SelectLinkPreviewGrouping({ disabled }: { disabled?: boolean }) 
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         disabled={disabled}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">
           {LINK_PREVIEW_GROUPING_ITEMS.find((i) => i.value === grouping)?.name ?? grouping}
@@ -879,6 +894,8 @@ export function SelectMessageSpacing() {
         radii="300"
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">
           {messageSpacingItems.find((i) => i.spacing === messageSpacing)?.name ?? messageSpacing}

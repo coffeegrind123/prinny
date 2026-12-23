@@ -45,7 +45,7 @@ export function JoinBeforeNavigate({
             )}
           </Box>
           <Box grow="Yes" justifyContent="Center" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
+            <Text as="h1" size="H3" truncate>
               {roomIdOrAlias}
             </Text>
           </Box>

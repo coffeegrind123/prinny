@@ -15,7 +15,7 @@ import {
   useState,
 } from 'react';
 import { Box, Icons, Scroll, Spinner } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { Room } from 'matrix-js-sdk';
 import { atom, PrimitiveAtom, useAtom, useSetAtom } from 'jotai';
@@ -1121,6 +1121,9 @@ export function EmojiBoard({
       }}
     >
       <EmojiBoardLayout
+        role="dialog"
+        aria-label="Emoji and Stickers"
+        tabIndex={-1}
         onKeyDown={handleKeyDown}
         header={
           <Box direction="Column" gap="200">

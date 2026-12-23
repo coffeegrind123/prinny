@@ -11,17 +11,17 @@ import {
   AvatarFallback,
   config,
   Spinner,
-  Menu,
   RectCords,
   PopOut,
-  Checkbox,
   toRem,
   Scroll,
   Header,
   Line,
   Chip,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Checkbox } from '../../../components/labelled-control';
+import { Menu, MenuKind } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { Room } from 'matrix-js-sdk';
 import { useGlobalImagePacks, useRoomsImagePacks } from '../../../hooks/useImagePacks';
@@ -438,6 +438,8 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
               <>
                 <Button
                   onClick={handleSelectMenu}
+                  aria-haspopup="dialog"
+                  aria-expanded={!!menuCords}
                   variant="Secondary"
                   fill="Soft"
                   size="300"
@@ -464,6 +466,8 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                       }}
                     >
                       <Menu
+                        kind={MenuKind.Panel}
+                        aria-label="Select Packs"
                         style={{
                           display: 'flex',
                           maxWidth: toRem(400),
@@ -491,6 +495,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
       </Box>
       {hasChanges && (
         <Menu
+          kind={MenuKind.Plain}
           style={{
             position: 'sticky',
             padding: config.space.S200,

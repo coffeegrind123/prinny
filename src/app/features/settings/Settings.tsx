@@ -9,14 +9,14 @@ import {
   Icons,
   IconSrc,
   Input,
-  MenuItem,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
   Scroll,
   Text,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { PageNav, PageNavHeader, PageRoot } from '../../components/page';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useSwipeGesture } from '../../hooks/useSwipeGesture';

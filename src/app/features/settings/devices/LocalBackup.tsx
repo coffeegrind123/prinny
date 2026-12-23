@@ -71,6 +71,7 @@ function ExportKeys() {
                 <Box grow="Yes" direction="Column" gap="100">
                   <Text size="L400">New Password</Text>
                   <PasswordInput
+                    aria-label="New Password"
                     ref={passRef}
                     name="passwordInput"
                     size="400"
@@ -85,6 +86,7 @@ function ExportKeys() {
                 <Box grow="Yes" direction="Column" gap="100">
                   <Text size="L400">Confirm Password</Text>
                   <PasswordInput
+                    aria-label="Confirm Password"
                     ref={confPassRef}
                     style={{ color: match ? undefined : color.Critical.Main }}
                     name="confirmPasswordInput"
@@ -214,6 +216,7 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
           <Box grow="Yes" direction="Column" gap="100">
             <Text size="L400">Password</Text>
             <PasswordInput
+              aria-label="Password"
               name="passwordInput"
               size="400"
               variant="Secondary"

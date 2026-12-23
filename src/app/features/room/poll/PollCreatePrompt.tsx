@@ -7,18 +7,18 @@ import {
   IconButton,
   Icons,
   Input,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
   Scroll,
   Spinner,
-  Switch,
   Text,
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Switch } from '../../../components/labelled-control';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { PollStartEvent } from 'matrix-js-sdk/lib/extensible_events_v1/PollStartEvent';
 import { M_POLL_KIND_DISCLOSED, M_POLL_KIND_UNDISCLOSED } from 'matrix-js-sdk/lib/@types/polls';
@@ -97,7 +97,7 @@ export function PollCreatePrompt({ room, requestClose }: PollCreatePromptProps) 
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Create Poll</Text>
+                  <DialogTitle size="H4">Create Poll</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -113,6 +113,7 @@ export function PollCreatePrompt({ room, requestClose }: PollCreatePromptProps) 
                       <Box direction="Column" gap="100">
                         <Text size="L400">Question</Text>
                         <Input
+                          aria-label="Question"
                           value={question}
                           onChange={(evt) => setQuestion(evt.currentTarget.value)}
                           variant="Background"
@@ -139,6 +140,7 @@ export function PollCreatePrompt({ room, requestClose }: PollCreatePromptProps) 
                                 Input has no width of its own. */}
                             <Box grow="Yes" direction="Column">
                               <Input
+                                aria-label={`Answer ${index + 1}`}
                                 value={answer}
                                 onChange={(evt) => setAnswer(index, evt.currentTarget.value)}
                                 variant="Background"

@@ -11,7 +11,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
   PopOut,
   RectCords,
   Scroll,
@@ -20,7 +19,8 @@ import {
   as,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuKind } from '../menu';
+import { FocusTrap } from '../focus-trap';
 import FileSaver from '../../utils/save-file';
 import * as css from './PdfViewer.css';
 import { AsyncStatus } from '../../hooks/useAsyncCallback';
@@ -216,7 +216,7 @@ export const PdfViewer = as<'div', PdfViewerProps>(
                       escapeDeactivates: stopPropagation,
                     }}
                   >
-                    <Menu variant="Surface">
+                    <Menu kind={MenuKind.Panel} aria-label="Jump to Page" variant="Surface">
                       <Box
                         as="form"
                         onSubmit={handleJumpSubmit}
@@ -249,6 +249,8 @@ export const PdfViewer = as<'div', PdfViewerProps>(
                   onClick={handleOpenJump}
                   variant="SurfaceVariant"
                   radii="300"
+                  aria-haspopup="dialog"
+                  aria-expanded={jumpAnchor !== undefined}
                   aria-pressed={jumpAnchor !== undefined}
                 >
                   <Text size="B300">{`${pageNo}/${docState.data.numPages}`}</Text>

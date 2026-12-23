@@ -218,6 +218,7 @@ export function MashupPicker({ previewAtom, onMashupSelect, requestClose }: Mash
     <Box className={css.MashupPicker} direction="Column" grow="Yes">
       <Box className={css.MashupToolbar} shrink="No" direction="Column">
         <Input
+          aria-label="Search emoji"
           variant="SurfaceVariant"
           size="400"
           placeholder="Search emoji"

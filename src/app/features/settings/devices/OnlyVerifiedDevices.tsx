@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Switch } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import {
   AllDevicesIsolationMode,
   OnlySignedDevicesIsolationMode,

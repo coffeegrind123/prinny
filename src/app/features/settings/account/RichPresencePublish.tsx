@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Box, Button, Switch, Text } from 'folds';
+import { Box, Button, Text } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { useAtomValue } from 'jotai';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';

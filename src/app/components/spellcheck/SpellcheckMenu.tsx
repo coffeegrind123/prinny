@@ -1,5 +1,6 @@
 import { KeyboardEvent, MouseEvent, useEffect, useRef } from 'react';
-import { Box, Line, Menu, MenuItem, PopOut, Text, config, toRem } from 'folds';
+import { Box, Line, PopOut, Text, config, toRem } from 'folds';
+import { Menu, MenuItem } from '../menu';
 import { SpellcheckControls, SpellcheckMenuState } from '../../spellcheck/useSpellcheckField';
 
 const MAX_FIXES = 5;

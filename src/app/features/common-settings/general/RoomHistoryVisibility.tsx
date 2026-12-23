@@ -1,20 +1,9 @@
 import { MouseEventHandler, useCallback, useMemo, useState } from 'react';
-import {
-  Button,
-  color,
-  config,
-  Icon,
-  Icons,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Spinner,
-  Text,
-} from 'folds';
+import { Button, color, config, Icon, Icons, PopOut, RectCords, Spinner, Text } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
 import { HistoryVisibility } from 'matrix-js-sdk';
 import { RoomHistoryVisibilityEventContent } from 'matrix-js-sdk/lib/types';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -142,6 +131,8 @@ export function RoomHistoryVisibility({ permissions }: RoomHistoryVisibilityProp
               outlined
               disabled={!canEdit || submitting}
               onClick={handleOpenMenu}
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               after={
                 submitting ? (
                   <Spinner size="100" variant="Secondary" />

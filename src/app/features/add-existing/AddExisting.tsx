@@ -1,4 +1,4 @@
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Avatar,
   Box,
@@ -9,9 +9,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -19,6 +16,8 @@ import {
   Spinner,
   Text,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
+import { Modal, DialogTitle } from '../../components/dialog';
 import {
   ChangeEventHandler,
   MouseEventHandler,
@@ -222,7 +221,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
                 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Add Existing</Text>
+                  <DialogTitle size="H4">Add Existing</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -242,6 +241,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
                       style={{ position: 'sticky', top: config.space.S300, zIndex: 1 }}
                     >
                       <Input
+                        aria-label="Search rooms and spaces"
                         onChange={handleSearchChange}
                         before={<Icon size="200" src={Icons.Search} />}
                         placeholder="Search"
@@ -352,6 +352,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
                     </Box>
                     {selected.length > 0 && (
                       <Menu
+                        kind={MenuKind.Plain}
                         style={{
                           position: 'sticky',
                           padding: config.space.S200,

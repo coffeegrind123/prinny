@@ -390,6 +390,7 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
           variant="SurfaceVariant"
           size="400"
           placeholder={isFavouritesTab ? 'Search favourites' : providerPlaceholder}
+          aria-label={isFavouritesTab ? 'Search favourites' : 'Search GIFs'}
           maxLength={50}
           after={<Icon src={Icons.Search} size="50" />}
           onChange={handleSearchChange}

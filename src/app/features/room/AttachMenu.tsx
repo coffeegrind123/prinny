@@ -5,15 +5,14 @@ import {
   IconButton,
   IconSrc,
   Icons,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Text,
   config,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { stopPropagation } from '../../utils/keyboard';
 
 export type AttachAction = { label: string; icon: IconSrc; onClick: () => void };

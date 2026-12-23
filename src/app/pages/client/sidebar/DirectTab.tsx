@@ -1,7 +1,8 @@
 import { MouseEventHandler, forwardRef, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text, config, toRem } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Icon, Icons, PopOut, RectCords, Text, config, toRem } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { useDirects } from '../../../state/hooks/roomList';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';

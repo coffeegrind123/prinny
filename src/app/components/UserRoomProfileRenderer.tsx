@@ -1,5 +1,6 @@
-import { Align, Menu, PopOut, Position, RectCords, toRem } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Align, PopOut, Position, RectCords, toRem } from 'folds';
+import { Menu, MenuKind } from './menu';
+import { FocusTrap } from './focus-trap';
 import { useCloseUserRoomProfile, useUserRoomProfileState } from '../state/hooks/userRoomProfile';
 import { UserRoomProfile } from './user-profile';
 import { isProfileNoteEditor } from './user-profile/UserNote';
@@ -80,7 +81,13 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
               isProfileNoteEditor(evt.target) ? false : stopPropagation(evt),
           }}
         >
-          <Menu data-user-room-profile tabIndex={-1} style={{ width: toRem(340) }}>
+          <Menu
+            kind={MenuKind.Panel}
+            aria-label="User Profile"
+            data-user-room-profile
+            tabIndex={-1}
+            style={{ width: toRem(340) }}
+          >
             <SpaceProvider value={space ?? null}>
               <RoomProvider value={room}>
                 <UserRoomProfile userId={userId} />

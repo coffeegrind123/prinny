@@ -1,4 +1,11 @@
-import { ComponentProps, CSSProperties, MutableRefObject, ReactNode } from 'react';
+import {
+  ComponentProps,
+  createContext,
+  CSSProperties,
+  MutableRefObject,
+  ReactNode,
+  useContext,
+} from 'react';
 import { Box, Header, Line, Scroll, Text, as } from 'folds';
 import classNames from 'classnames';
 import { useAtomValue } from 'jotai';
@@ -6,10 +13,24 @@ import { callFullscreenAtom } from '../../state/callEmbed';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import * as css from './style.css';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import { useInDialog } from '../dialog';
 import { ResizeHandle } from '../resize-handle';
 import { useResizablePane } from '../../hooks/useResizablePane';
 import { NavCollapsedProvider } from '../nav/NavCollapsed';
 import { CallVoicePanelRenderer } from '../../pages/CallStatusRenderer';
+
+const InMainContext = createContext(false);
+
+/** The page's one `<main>`. The settings dialogs are laid out with the same parts, without it. */
+function Main({ children }: { children: ReactNode }) {
+  const inDialog = useInDialog();
+  if (inDialog) return children;
+  return (
+    <main className={css.Main}>
+      <InMainContext.Provider value>{children}</InMainContext.Provider>
+    </main>
+  );
+}
 
 type PageRootProps = {
   nav: ReactNode;
@@ -46,27 +67,31 @@ export function PageRoot({ nav, children, resizableNav, collapsibleNav }: PageRo
       style={{ position: 'relative' }}
     >
       <div style={{ display: callFullscreen ? 'none' : 'contents' }}>{nav}</div>
-      {/* Mobile has no divider at all: the nav is the whole screen there, so
+      <Main>
+        {/* Mobile has no divider at all: the nav is the whole screen there, so
           there are never two columns to split. */}
-      {screenSize !== ScreenSize.Mobile &&
-        !callFullscreen &&
-        (resizableNav ? (
-          <ResizeHandle
-            paneId="navPane"
-            side="Before"
-            label="room list"
-            allowCollapse={collapsibleNav}
-          />
-        ) : (
-          <Line variant="Background" size="300" direction="Vertical" />
-        ))}
-      {children}
+        {screenSize !== ScreenSize.Mobile &&
+          !callFullscreen &&
+          (resizableNav ? (
+            <ResizeHandle
+              paneId="navPane"
+              side="Before"
+              label="room list"
+              allowCollapse={collapsibleNav}
+            />
+          ) : (
+            <Line variant="Background" size="300" direction="Vertical" />
+          ))}
+        {children}
+      </Main>
     </Box>
   );
 }
 
 type ClientDrawerLayoutProps = {
   children: ReactNode;
+  /** Names the list as navigation. The settings dialogs' lists name themselves. */
+  label?: string;
   /** Takes its width from the `navPane` handle instead of the size recipe. */
   resizable?: boolean;
   /** This page's list is worth reading as an avatar rail. See `PageRootProps`. */
@@ -76,6 +101,7 @@ export function PageNav({
   size,
   resizable,
   collapsible,
+  label,
   children,
 }: ClientDrawerLayoutProps & css.PageNavVariants) {
   const screenSize = useScreenSizeContext();
@@ -94,6 +120,8 @@ export function PageNav({
 
   return (
     <Box
+      as={label ? 'nav' : 'div'}
+      aria-label={label}
       grow={isMobile ? 'Yes' : undefined}
       className={css.PageNav({ size })}
       shrink={isMobile ? 'Yes' : 'No'}
@@ -118,15 +146,19 @@ export function PageNav({
 }
 
 export const PageNavHeader = as<'header', css.PageNavHeaderVariants>(
-  ({ className, outlined, ...props }, ref) => (
-    <Header
-      className={classNames(css.PageNavHeader({ outlined }), className)}
-      variant="Background"
-      size="600"
-      {...props}
-      ref={ref}
-    />
-  ),
+  ({ className, outlined, ...props }, ref) => {
+    const inDialog = useInDialog();
+    return (
+      <Header
+        as={inDialog ? 'div' : 'header'}
+        className={classNames(css.PageNavHeader({ outlined }), className)}
+        variant="Background"
+        size="600"
+        {...props}
+        ref={ref}
+      />
+    );
+  },
 );
 
 export function PageNavContent({
@@ -152,34 +184,56 @@ export function PageNavContent({
   );
 }
 
-export const Page = as<'div'>(({ className, ...props }, ref) => (
-  <Box
-    grow="Yes"
-    direction="Column"
-    className={classNames(ContainerColor({ variant: 'Surface' }), css.Page, className)}
-    {...props}
-    ref={ref}
-  />
-));
-
-export const PageHeader = as<'div', css.PageHeaderVariants>(
-  ({ className, outlined, balance, ...props }, ref) => (
-    <Header
-      as="header"
-      size="600"
-      className={classNames(css.PageHeader({ balance, outlined }), className)}
+export const Page = as<'div'>(({ className, ...props }, ref) => {
+  const inMain = useContext(InMainContext);
+  const inDialog = useInDialog();
+  return (
+    <Box
+      // A page outside `PageRoot`, such as Create Space, has no `<main>` around it.
+      as={inMain || inDialog ? 'div' : 'main'}
+      grow="Yes"
+      direction="Column"
+      className={classNames(ContainerColor({ variant: 'Surface' }), css.Page, className)}
       {...props}
       ref={ref}
     />
-  ),
+  );
+});
+
+export const PageHeader = as<'div', css.PageHeaderVariants>(
+  ({ className, outlined, balance, ...props }, ref) => {
+    // A `<header>` in a dialog counts as the banner of the whole app.
+    const inDialog = useInDialog();
+    return (
+      <Header
+        as={inDialog ? 'div' : 'header'}
+        size="600"
+        className={classNames(css.PageHeader({ balance, outlined }), className)}
+        {...props}
+        ref={ref}
+      />
+    );
+  },
 );
 
-export function PageHeaderTitle({ children }: { children: ReactNode }) {
+/** The title of the page: its `<h1>`, or a dialog page's `<h2>`. */
+export const PageTitle = as<'h1', ComponentProps<typeof Text>>((props, ref) => {
+  const inDialog = useInDialog();
+  return <Text size="H3" truncate {...props} as={inDialog ? 'h2' : 'h1'} ref={ref} />;
+});
+
+/** The title of a list column. On phones the list is the page. */
+export function PageNavTitle({ children }: { children: ReactNode }) {
+  const isMobile = useScreenSizeContext() === ScreenSize.Mobile;
   return (
-    <Text className={css.PageHeaderTitle} size="H3" truncate>
+    <Text as={isMobile ? 'h1' : 'h2'} size="H4" truncate>
       {children}
     </Text>
   );
+}
+
+export function PageHeaderTitle({ children }: { children: ReactNode }) {
+  return <PageTitle className={css.PageHeaderTitle}>{children}</PageTitle>;
 }
 
 export const PageContent = as<'div'>(({ className, ...props }, ref) => (
@@ -215,11 +269,14 @@ export function PageHero({
   icon,
   title,
   subTitle,
+  titleAs = 'h2',
   children,
 }: {
   icon: ReactNode;
   title: ReactNode;
   subTitle: ReactNode;
+  /** `h1` where no header above it names the page. */
+  titleAs?: 'h1' | 'h2';
   children?: ReactNode;
 }) {
   return (
@@ -227,8 +284,8 @@ export function PageHero({
       <Box direction="Column" alignItems="Center" gap="200">
         {icon}
       </Box>
-      <Box as="h2" direction="Column" gap="200" alignItems="Center">
-        <Text align="Center" size="H2">
+      <Box data-page-hero direction="Column" gap="200" alignItems="Center">
+        <Text as={titleAs} align="Center" size="H2">
           {title}
         </Text>
         <Text align="Center" priority="400">

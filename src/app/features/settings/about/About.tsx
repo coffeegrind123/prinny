@@ -216,6 +216,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           Prinny Client is a hard fork of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/cinnyapp/cinny"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -224,6 +225,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           and{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/cinnyapp/cinny-desktop"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -231,7 +233,12 @@ export function About({ requestClose }: AboutProps) {
                             cinny-desktop
                           </a>
                           , packaged with{' '}
-                          <a href="https://v2.tauri.app" rel="noreferrer noopener" target="_blank">
+                          <a
+                            style={{ textDecoration: 'underline' }}
+                            href="https://v2.tauri.app"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                          >
                             Tauri v2
                           </a>
                           .
@@ -241,6 +248,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/matrix-org/matrix-js-sdk"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -249,6 +257,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           is ©{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://matrix.org/foundation"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -257,6 +266,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           used under the terms of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="http://www.apache.org/licenses/LICENSE-2.0"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -270,6 +280,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/Automattic/harper"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -278,6 +289,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           spellchecker is © Automattic and its contributors, used under the terms of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="http://www.apache.org/licenses/LICENSE-2.0"
                             rel="noreferrer noopener"
                             target="_blank"
@@ -291,6 +303,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/TCOTC/twemoji-colr"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -299,6 +312,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           font uses Twemoji artwork under the terms of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://creativecommons.org/licenses/by/4.0/"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -312,6 +326,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/jdecked/twemoji"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -320,6 +335,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           emoji art is ©{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://github.com/jdecked/twemoji"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -328,6 +344,7 @@ export function About({ requestClose }: AboutProps) {
                           </a>{' '}
                           used under the terms of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://creativecommons.org/licenses/by/4.0/"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -341,6 +358,7 @@ export function About({ requestClose }: AboutProps) {
                         <Text size="T300">
                           The{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://material.io/design/sound/sound-resources.html"
                             target="_blank"
                             rel="noreferrer noopener"
@@ -348,11 +366,17 @@ export function About({ requestClose }: AboutProps) {
                             Material sound resources
                           </a>{' '}
                           are ©{' '}
-                          <a href="https://google.com" target="_blank" rel="noreferrer noopener">
+                          <a
+                            style={{ textDecoration: 'underline' }}
+                            href="https://google.com"
+                            target="_blank"
+                            rel="noreferrer noopener"
+                          >
                             Google
                           </a>{' '}
                           used under the terms of{' '}
                           <a
+                            style={{ textDecoration: 'underline' }}
                             href="https://creativecommons.org/licenses/by/4.0/"
                             target="_blank"
                             rel="noreferrer noopener"

@@ -1,8 +1,7 @@
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -13,6 +12,7 @@ import {
   Text,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import { stopPropagation } from '../../../utils/keyboard';
 
 type CommandErrorDialogProps = {
@@ -44,7 +44,7 @@ export function CommandErrorDialog({ command, message, requestClose }: CommandEr
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">/{command}</Text>
+                <DialogTitle size="H4">/{command}</DialogTitle>
               </Box>
               <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

@@ -1,16 +1,7 @@
 import { useCallback, useRef } from 'react';
-import {
-  Box,
-  color,
-  config,
-  Modal,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
-  Scroll,
-  Text,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, color, config, Overlay, OverlayBackdrop, OverlayCenter, Scroll, Text } from 'folds';
+import { Modal, DialogTitle } from '../../components/dialog';
+import { FocusTrap } from '../../components/focus-trap';
 import { useAtom } from 'jotai';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -111,7 +102,7 @@ export function KeyboardShortcuts({ requestClose }: KeyboardShortcutsProps) {
                 justifyContent="SpaceBetween"
               >
                 <Box alignItems="Center" gap="200">
-                  <Text size="H3">Keyboard Shortcuts</Text>
+                  <DialogTitle size="H3">Keyboard Shortcuts</DialogTitle>
                 </Box>
                 <Box gap="200" alignItems="Center">
                   <KeyCombo keys={[modKey, '/']} />

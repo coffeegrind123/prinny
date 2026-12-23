@@ -21,6 +21,7 @@ export function Create() {
               <PageHeroSection>
                 <Box direction="Column" gap="700">
                   <PageHero
+                    titleAs="h1"
                     icon={<Icon size="600" src={Icons.Space} />}
                     title="Create Space"
                     subTitle="Build a space for your community."

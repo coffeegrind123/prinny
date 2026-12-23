@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
-import { Menu, Box, Text, Chip } from 'folds';
+import { Box, Text, Chip } from 'folds';
+import { Menu, MenuKind } from '../menu';
 import dayjs from 'dayjs';
 import * as css from './styles.css';
 import { PickerColumn } from './PickerColumn';
@@ -47,7 +48,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     const minDay = dayjs(min).date();
     const maxDay = dayjs(max).date();
     return (
-      <Menu className={css.PickerMenu} ref={ref}>
+      <Menu kind={MenuKind.Panel} aria-label="Pick a Date" className={css.PickerMenu} ref={ref}>
         <Box direction="Row" gap="200" className={css.PickerContainer}>
           <PickerColumn title="Day">
             {Array.from(Array(daysInMonth(selectedMonth, selectedYear)).keys())
@@ -59,7 +60,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                   variant={selectedDay === day ? 'Primary' : 'SurfaceVariant'}
                   fill="None"
                   radii="300"
-                  aria-selected={selectedDay === day}
+                  aria-pressed={selectedDay === day}
                   onClick={() => handleDay(day)}
                   disabled={
                     (selectedYear === minYear && selectedMonth === minMonth && day < minDay) ||
@@ -80,7 +81,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                   variant={selectedMonth === month ? 'Primary' : 'SurfaceVariant'}
                   fill="None"
                   radii="300"
-                  aria-selected={selectedMonth === month}
+                  aria-pressed={selectedMonth === month}
                   onClick={() => handleMonth(month)}
                   disabled={
                     (selectedYear === minYear && month < minMonth) ||
@@ -105,7 +106,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                   variant={selectedYear === year ? 'Primary' : 'SurfaceVariant'}
                   fill="None"
                   radii="300"
-                  aria-selected={selectedYear === year}
+                  aria-pressed={selectedYear === year}
                   onClick={() => handleYear(year)}
                 >
                   <Text size="T300">{year}</Text>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -15,8 +14,9 @@ import {
   color,
   Button,
   Spinner,
-  Checkbox,
 } from 'folds';
+import { Checkbox } from '../labelled-control';
+import { Dialog, DialogTitle } from '../dialog';
 import { MatrixError } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
@@ -96,7 +96,7 @@ export function LeaveSpacePrompt({ roomId, onDone, onCancel }: LeaveSpacePromptP
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Leave Space</Text>
+                <DialogTitle size="H4">Leave Space</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -105,16 +105,13 @@ export function LeaveSpacePrompt({ roomId, onDone, onCancel }: LeaveSpacePromptP
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
               <Box direction="Column" gap="300">
                 <Text priority="400">Are you sure you want to leave this space?</Text>
-                <Box
-                  alignItems="Center"
-                  gap="200"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setLeaveRooms((v) => !v)}
-                >
+                <Box as="label" alignItems="Center" gap="200" style={{ cursor: 'pointer' }}>
                   <Checkbox
                     size="300"
                     variant="Primary"
                     checked={leaveRooms}
+                    readOnly
+                    onClick={() => setLeaveRooms((v) => !v)}
                     disabled={leaveState.status === AsyncStatus.Loading}
                   />
                   <Text size="T300">Also leave all rooms in this space</Text>

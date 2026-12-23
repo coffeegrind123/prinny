@@ -5,8 +5,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -14,7 +12,9 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { MenuItem } from '../../../components/menu';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { MatrixEvent, MsgType, Room } from 'matrix-js-sdk';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
@@ -87,7 +87,7 @@ export function RoomFilesPrompt({ room, requestClose }: RoomFilesPromptProps) {
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Files</Text>
+                  <DialogTitle size="H4">Files</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">

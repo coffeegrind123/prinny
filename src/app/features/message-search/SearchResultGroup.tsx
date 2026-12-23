@@ -10,14 +10,13 @@ import {
   Icon,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {

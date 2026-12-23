@@ -6,8 +6,6 @@ import {
   IconButton,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Text,
@@ -16,7 +14,8 @@ import {
   config,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { PageHeader } from '../../components/page';
 import { useSetSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -244,6 +243,8 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
                 fill="None"
                 onClick={handleOpenMenu}
                 ref={triggerRef}
+                aria-haspopup="menu"
+                aria-expanded={!!menuAnchor}
                 aria-pressed={!!menuAnchor}
                 aria-label="More Options"
               >

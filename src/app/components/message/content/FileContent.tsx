@@ -4,7 +4,6 @@ import {
   Button,
   Icon,
   Icons,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -12,8 +11,9 @@ import {
   Text,
   as,
 } from 'folds';
+import { Modal } from '../../dialog';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../focus-trap';
 import { IFileInfo } from '../../../../types/matrix/common';
 import { AsyncStatus, useAsyncLoad } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -84,6 +84,7 @@ export function ReadTextFile({ body, mimeType, url, encInfo, renderViewer }: Rea
               <Modal
                 className={ModalWide}
                 size="500"
+                aria-label={body}
                 onContextMenu={(evt: any) => evt.stopPropagation()}
               >
                 {renderViewer({
@@ -175,6 +176,7 @@ export function ReadPdfFile({ body, mimeType, url, encInfo, renderViewer }: Read
               <Modal
                 className={ModalWide}
                 size="500"
+                aria-label={body}
                 onContextMenu={(evt: any) => evt.stopPropagation()}
               >
                 {renderViewer({

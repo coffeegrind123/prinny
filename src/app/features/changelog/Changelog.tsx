@@ -87,7 +87,7 @@ function BulletRow({ bullet }: { bullet: ChangelogBullet }) {
             background: color.Surface.Container,
             border: `1px solid ${color.Surface.ContainerLine}`,
             color: color.Surface.OnContainer,
-            textDecoration: 'none',
+            textDecoration: 'underline',
           }}
         >
           {bullet.sha}
@@ -109,7 +109,7 @@ export function Changelog() {
         <Box direction="Column" gap="600" className={css.ChangelogContent}>
           {/* Header */}
           <Box direction="Column" gap="200">
-            <Text size="H2" priority="500">
+            <Text as="h1" size="H2" priority="500">
               What&apos;s new 👀
             </Text>
             <Text size="T300" priority="300">
@@ -118,7 +118,7 @@ export function Changelog() {
                 href={REPO_RELEASES}
                 target="_blank"
                 rel="noreferrer noopener"
-                style={{ color: color.Secondary.Main, textDecoration: 'none' }}
+                style={{ color: color.Secondary.Main, textDecoration: 'underline' }}
               >
                 v{version}
               </a>

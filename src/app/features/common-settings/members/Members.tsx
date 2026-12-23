@@ -177,6 +177,7 @@ export function Members({ requestClose }: MembersProps) {
                 gap="100"
               >
                 <Input
+                  aria-label="Search members"
                   ref={searchInputRef}
                   onChange={handleSearchChange}
                   before={<Icon size="200" src={Icons.Search} />}
@@ -222,6 +223,8 @@ export function Members({ requestClose }: MembersProps) {
                       }
                     >
                       <Chip
+                        aria-haspopup="menu"
+                        aria-expanded={!!anchor}
                         onClick={
                           ((evt) =>
                             setAnchor(
@@ -254,6 +257,8 @@ export function Members({ requestClose }: MembersProps) {
                       }
                     >
                       <Chip
+                        aria-haspopup="menu"
+                        aria-expanded={!!anchor}
                         onClick={
                           ((evt) =>
                             setAnchor(

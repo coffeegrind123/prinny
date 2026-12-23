@@ -1,7 +1,6 @@
 import { MouseEventHandler, useCallback, useMemo, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -19,6 +18,7 @@ import {
   PopOut,
   RectCords,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import { Direction, MatrixError } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -107,7 +107,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Jump to Time</Text>
+                <DialogTitle size="H4">Jump to Time</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -126,6 +126,8 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                       fill="None"
                       outlined
                       radii="300"
+                      aria-haspopup="dialog"
+                      aria-expanded={!!timePickerCords}
                       aria-pressed={!!timePickerCords}
                       after={<Icon size="50" src={Icons.ChevronBottom} />}
                       onClick={handleTimePicker}
@@ -167,6 +169,8 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                       fill="None"
                       outlined
                       radii="300"
+                      aria-haspopup="dialog"
+                      aria-expanded={!!datePickerCords}
                       aria-pressed={!!datePickerCords}
                       after={<Icon size="50" src={Icons.ChevronBottom} />}
                       onClick={handleDatePicker}

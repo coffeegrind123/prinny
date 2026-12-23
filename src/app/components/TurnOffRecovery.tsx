@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Overlay,
   OverlayBackdrop,
@@ -13,6 +12,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from './dialog';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
 import { notifyKeyBackupInfoChanged } from '../hooks/useKeyBackup';
@@ -68,7 +68,7 @@ export function TurnOffRecoveryOverlay({ onCancel }: { onCancel: () => void }) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Turn off recovery?</Text>
+                <DialogTitle size="H4">Turn off recovery?</DialogTitle>
               </Box>
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">

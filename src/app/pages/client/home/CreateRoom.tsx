@@ -41,6 +41,8 @@ export function HomeCreateRoom() {
               <PageHeroSection>
                 <Box direction="Column" gap="700">
                   <PageHero
+                    // On phones the header above names the page.
+                    titleAs={screenSize === ScreenSize.Mobile ? 'h2' : 'h1'}
                     icon={<Icon size="600" src={Icons.Hash} />}
                     title="Create Room"
                     subTitle="Build a Room for Real-Time Conversations."

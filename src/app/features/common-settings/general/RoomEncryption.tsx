@@ -4,7 +4,6 @@ import {
   Button,
   color,
   config,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -15,8 +14,9 @@ import {
   Spinner,
   Text,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import { useCallback, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -121,7 +121,7 @@ export function RoomEncryption({ permissions }: RoomEncryptionProps) {
                     size="500"
                   >
                     <Box grow="Yes">
-                      <Text size="H4">Enable Encryption</Text>
+                      <DialogTitle size="H4">Enable Encryption</DialogTitle>
                     </Box>
                     <IconButton
                       size="300"

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, Dialog, Text, config } from 'folds';
+import { Box, Button, Text, config } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 
 import { StageComponentProps } from './types';
 import { useAutoDiscoveryInfo } from '../../hooks/useAutoDiscoveryInfo';
@@ -50,7 +51,7 @@ function UnsupportedStageDialog({ type, onCancel }: { type: string; onCancel: ()
     <Dialog>
       <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
         <Box direction="Column" gap="100">
-          <Text size="H4">Sign up on the server&rsquo;s website</Text>
+          <DialogTitle size="H4">Sign up on the server&rsquo;s website</DialogTitle>
           <Text size="T200">
             {serverName} requires a step ({type}) that it does not expose to Matrix apps, so
             registration cannot be completed here. This is a choice the server made, not a
@@ -201,7 +202,7 @@ export function FallbackStageDialog({ stageData, submitAuthDict, onCancel }: Sta
       <Dialog>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
           <Box direction="Column" gap="100">
-            <Text size="H4">Cannot continue</Text>
+            <DialogTitle size="H4">Cannot continue</DialogTitle>
             <Text size="T200">
               This server asked for a verification step ({type}) that could not be started.
             </Text>
@@ -220,7 +221,7 @@ export function FallbackStageDialog({ stageData, submitAuthDict, onCancel }: Sta
     <Dialog>
       <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
         <Box direction="Column" gap="100">
-          <Text size="H4">One more step</Text>
+          <DialogTitle size="H4">One more step</DialogTitle>
           <Text size="T200">
             This server handles this step ({type}) on its own page. It opens in a new window; finish
             there and you will be brought straight back.

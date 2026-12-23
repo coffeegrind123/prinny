@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { Header, Menu, Scroll, config } from 'folds';
+import { Header, Scroll, config } from 'folds';
+import { Menu, MenuKind } from '../../menu';
 
 import * as css from './AutocompleteMenu.css';
 
@@ -31,7 +32,7 @@ export function AutocompleteMenu({ headerContent, requestClose, children }: Auto
   return (
     <div className={css.AutocompleteMenuBase}>
       <div className={css.AutocompleteMenuContainer} ref={containerRef}>
-        <Menu className={css.AutocompleteMenu}>
+        <Menu kind={MenuKind.Plain} className={css.AutocompleteMenu}>
           <Header className={css.AutocompleteMenuHeader} size="400">
             {headerContent}
           </Header>

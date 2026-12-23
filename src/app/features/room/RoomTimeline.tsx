@@ -152,6 +152,8 @@ import { useMapStyleUrl, useMapsEnabled } from '../../hooks/useMapStyleUrl';
 import { ThreadSummary } from './thread/ThreadSummary';
 import { isThreadReply } from '../../utils/threads';
 import { threadViewAtom } from '../../state/threadView';
+import { MessageAnnouncer } from './MessageAnnouncer';
+import { manageRows } from './rovingRows';
 import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
 import { useIsDirectRoom } from '../../hooks/useRoom';
@@ -3177,6 +3179,8 @@ export function RoomTimeline({
     entry.kind === 'group' ? renderMembershipRun(entry.rows) : renderRow(entry.row),
   );
 
+  useEffect(() => (scrollRef.current ? manageRows(scrollRef.current) : undefined), []);
+
   // Commits `autoOpenedRuns`, and brings the jumped-to event into view: when
   // the jump was started by `handleOpenEvent`, its scroll ran before this pass
   // drew the event, so it could only aim at the summary above it.
@@ -3226,7 +3230,19 @@ export function RoomTimeline({
         editor={editor}
         canDelete={canDeleteEvent}
       />
-      <Scroll ref={scrollRef} className={css.TimelineScroll} visibility="Hover">
+      <MessageAnnouncer
+        room={room}
+        isHidden={(userId) => ignoredUsersSet.has(userId) || !!policyMatcher?.matchUser(userId)}
+      />
+      <Scroll
+        ref={scrollRef}
+        className={css.TimelineScroll}
+        visibility="Hover"
+        role="log"
+        aria-label={`Messages in ${room.name}`}
+        // MessageAnnouncer reads new ones; see there.
+        aria-live="off"
+      >
         <Box
           direction="Column"
           justifyContent="End"

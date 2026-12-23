@@ -300,6 +300,7 @@ function Snippets() {
         description="Small CSS applied after everything else, including your stylesheet edits."
       />
       <TextArea
+        aria-label="CSS snippet"
         value={draft}
         onChange={handleChange}
         placeholder={SNIPPET_PLACEHOLDER}

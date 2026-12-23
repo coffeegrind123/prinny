@@ -1,5 +1,6 @@
-import { FocusTrap } from 'focus-trap-react';
-import { as, Modal, Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
+import { FocusTrap } from './focus-trap';
+import { as, Overlay, OverlayBackdrop, OverlayCenter } from 'folds';
+import { Modal } from './dialog';
 import { ReactNode } from 'react';
 import { ModalWide } from '../styles/Modal.css';
 import { stopPropagation } from '../utils/keyboard';
@@ -73,6 +74,7 @@ export const ImageOverlay = as<'div', ImageOverlayProps>(
           <Modal
             className={ModalWide}
             size="500"
+            aria-label={alt || 'Image'}
             onContextMenu={(evt: any) => evt.stopPropagation()}
           >
             {renderViewer({

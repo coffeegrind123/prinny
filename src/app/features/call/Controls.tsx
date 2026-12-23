@@ -186,6 +186,7 @@ export function ChatButton() {
     >
       {(anchorRef) => (
         <IconButton
+          aria-label={chat ? 'Close chat' : 'Open chat'}
           ref={anchorRef}
           variant={chat ? 'Success' : 'Surface'}
           fill="Soft"

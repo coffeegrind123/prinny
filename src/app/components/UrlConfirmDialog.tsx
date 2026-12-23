@@ -2,7 +2,6 @@ import { CSSProperties, ReactNode } from 'react';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -14,7 +13,8 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Dialog, DialogTitle } from './dialog';
+import { FocusTrap } from './focus-trap';
 import { describeUrlTarget } from '../../types/matrix/bot';
 import { stopPropagation } from '../utils/keyboard';
 
@@ -69,7 +69,7 @@ export function UrlConfirmDialog({
           <Dialog variant="Surface">
             <Header style={DialogHeaderStyles} variant="Surface" size="500">
               <Box grow="Yes">
-                <Text size="H4">Open link?</Text>
+                <DialogTitle size="H4">Open link?</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

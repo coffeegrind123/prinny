@@ -63,6 +63,7 @@ function KeywordInput() {
     <Box as="form" onSubmit={handleSubmit} gap="200" aria-disabled={addingKeyword}>
       <Box grow="Yes" direction="Column">
         <Input
+          aria-label="Keyword"
           required
           name="keywordInput"
           value={keyword}

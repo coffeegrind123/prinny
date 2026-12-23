@@ -22,16 +22,15 @@ import {
   Button,
   Spinner,
   color,
-  Dialog,
-  Menu,
   toRem,
   Scroll,
-  MenuItem,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../menu';
+import { Dialog, DialogTitle } from '../dialog';
 import { ProseTextArea } from '../spellcheck';
 import { Room } from 'matrix-js-sdk';
 import { isKeyHotkey } from '../../utils/is-hotkey';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { stopPropagation } from '../../utils/keyboard';
 import { useDirectUsers } from '../../hooks/useDirectUsers';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../utils/matrix';
@@ -171,9 +170,9 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                 style={{ padding: `0 ${config.space.S200} 0 ${config.space.S400}` }}
               >
                 <Box grow="Yes">
-                  <Text size="H4" truncate>
+                  <DialogTitle size="H4" truncate>
                     Invite
-                  </Text>
+                  </DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -193,6 +192,7 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                   <Text size="L400">User ID</Text>
                   <div>
                     <Input
+                      aria-label="User ID"
                       size="500"
                       ref={inputRef}
                       onChange={handleSearchChange}
@@ -218,7 +218,10 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                         }}
                       >
                         <Box style={{ position: 'relative' }}>
-                          <Menu style={{ position: 'absolute', top: 0, zIndex: 1, width: '100%' }}>
+                          <Menu
+                            kind={MenuKind.Plain}
+                            style={{ position: 'absolute', top: 0, zIndex: 1, width: '100%' }}
+                          >
                             <Scroll size="300" style={{ maxHeight: toRem(100) }}>
                               <div style={{ padding: config.space.S100 }}>
                                 {result.items.map((userId) => {
@@ -263,6 +266,7 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                 <Box direction="Column" gap="100">
                   <Text size="L400">Reason (Optional)</Text>
                   <ProseTextArea
+                    aria-label="Reason"
                     size="500"
                     name="reasonInput"
                     variant="Background"

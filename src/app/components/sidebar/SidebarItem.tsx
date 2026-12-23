@@ -1,7 +1,17 @@
 import classNames from 'classnames';
 import { as, Avatar, Text, Tooltip, TooltipProvider, toRem } from 'folds';
-import { ComponentProps, ReactNode, RefCallback } from 'react';
+import {
+  ComponentProps,
+  createContext,
+  ReactNode,
+  RefCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import * as css from './Sidebar.css';
+
+const ActiveContext = createContext(false);
 
 export const SidebarItem = as<'div', css.SidebarItemVariants & { unreadPill?: boolean }>(
   ({ as: AsSidebarAvatarBox = 'div', className, active, unreadPill, children, ...props }, ref) => (
@@ -11,7 +21,7 @@ export const SidebarItem = as<'div', css.SidebarItemVariants & { unreadPill?: bo
       ref={ref}
     >
       {unreadPill && !active && <span className={css.SidebarItemUnreadPill} aria-hidden />}
-      {children}
+      <ActiveContext.Provider value={!!active}>{children}</ActiveContext.Provider>
     </AsSidebarAvatarBox>
   ),
 );
@@ -33,6 +43,15 @@ export function SidebarItemTooltip({
   tooltip?: ReactNode | string;
   children: (triggerRef: RefCallback<HTMLElement | SVGElement>) => ReactNode;
 }) {
+  // The rail's buttons hold a picture or an icon, and the tooltip that names them exists only
+  // while hovered, so nothing else names them. Set again whenever the text changes.
+  const named = useRef<HTMLElement | SVGElement | null>(null);
+  useLayoutEffect(() => {
+    if (named.current && typeof tooltip === 'string') {
+      named.current.setAttribute('aria-label', tooltip);
+    }
+  }, [tooltip]);
+
   if (!tooltip) {
     return children(() => undefined);
   }
@@ -50,10 +69,11 @@ export function SidebarItemTooltip({
       {(triggerRef) =>
         children((node) => {
           triggerRef(node);
-          // The rail's buttons hold a picture or an icon, and the tooltip that
-          // names them exists only while hovered, so nothing else names them.
-          if (node && typeof tooltip === 'string' && !node.hasAttribute('aria-label')) {
+          if (!node) {
+            named.current = null;
+          } else if (typeof tooltip === 'string' && !node.hasAttribute('aria-label')) {
             node.setAttribute('aria-label', tooltip);
+            named.current = node;
           }
         })
       }
@@ -64,6 +84,7 @@ export function SidebarItemTooltip({
 export const SidebarAvatar = as<'div', css.SidebarAvatarVariants & ComponentProps<typeof Avatar>>(
   ({ className, size, outlined, radii, ...props }, ref) => (
     <Avatar
+      aria-current={useContext(ActiveContext) || undefined}
       className={classNames(css.SidebarAvatar({ size, outlined }), className)}
       radii={radii}
       {...props}

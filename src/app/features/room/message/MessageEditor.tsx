@@ -358,6 +358,7 @@ export const MessageEditor = as<'div', MessageEditorProps>(
               >
                 <Box gap="Inherit">
                   <IconButton
+                    aria-label={toolbar ? 'Hide formatting' : 'Show formatting'}
                     variant="SurfaceVariant"
                     size="300"
                     radii="300"
@@ -391,6 +392,9 @@ export const MessageEditor = as<'div', MessageEditorProps>(
                         }
                       >
                         <IconButton
+                          aria-label="Emoji"
+                          aria-haspopup="dialog"
+                          aria-expanded={anchor !== undefined}
                           aria-pressed={anchor !== undefined}
                           onClick={
                             ((evt) =>

@@ -36,7 +36,7 @@ export function CreateRoomAccessSelector({
             after={value === CreateRoomAccess.Restricted && <Icon src={Icons.Check} />}
           >
             <Text size="H6">Restricted</Text>
-            <Text size="T300" priority="300">
+            <Text size="T300" priority="400">
               Only members of the parent space can join.
             </Text>
           </SettingTile>
@@ -58,7 +58,7 @@ export function CreateRoomAccessSelector({
           after={value === CreateRoomAccess.Private && <Icon src={Icons.Check} />}
         >
           <Text size="H6">Private</Text>
-          <Text size="T300" priority="300">
+          <Text size="T300" priority="400">
             Only people with an invite can join.
           </Text>
         </SettingTile>
@@ -79,7 +79,7 @@ export function CreateRoomAccessSelector({
           after={value === CreateRoomAccess.Public && <Icon src={Icons.Check} />}
         >
           <Text size="H6">Public</Text>
-          <Text size="T300" priority="300">
+          <Text size="T300" priority="400">
             Anyone with the address can join.
           </Text>
         </SettingTile>

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
   Box,
   Text,
   Button,
   Spinner,
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -16,6 +15,7 @@ import {
   Icon,
   Icons,
 } from 'folds';
+import { Dialog } from '../../../components/dialog';
 import {
   IPushRules,
   MatrixClient,

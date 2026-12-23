@@ -1,18 +1,7 @@
 import { MouseEventHandler, ReactNode, useState } from 'react';
-import {
-  Box,
-  Text,
-  Chip,
-  Icon,
-  Icons,
-  RectCords,
-  PopOut,
-  Menu,
-  config,
-  MenuItem,
-  color,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Text, Chip, Icon, Icons, RectCords, PopOut, config, color } from 'folds';
+import { Menu, MenuItem } from './menu';
+import { FocusTrap } from './focus-trap';
 import { stopPropagation } from '../utils/keyboard';
 import { SettingTile } from './setting-tile';
 import { SecretStorageKeyContent } from '../../types/matrix/accountData';
@@ -53,6 +42,8 @@ export function ManualVerificationMethodSwitcher({
         radii="Pill"
         before={<Icon size="100" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text as="span" size="B300">
           {value === ManualVerificationMethod.RecoveryPassphrase && 'Recovery passphrase'}
@@ -82,7 +73,7 @@ export function ManualVerificationMethodSwitcher({
                 <MenuItem
                   size="300"
                   variant="Surface"
-                  aria-selected={value === ManualVerificationMethod.RecoveryPassphrase}
+                  aria-pressed={value === ManualVerificationMethod.RecoveryPassphrase}
                   radii="300"
                   onClick={() => handleSelect(ManualVerificationMethod.RecoveryPassphrase)}
                 >
@@ -93,7 +84,7 @@ export function ManualVerificationMethodSwitcher({
                 <MenuItem
                   size="300"
                   variant="Surface"
-                  aria-selected={value === ManualVerificationMethod.RecoveryKey}
+                  aria-pressed={value === ManualVerificationMethod.RecoveryKey}
                   radii="300"
                   onClick={() => handleSelect(ManualVerificationMethod.RecoveryKey)}
                 >

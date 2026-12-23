@@ -33,6 +33,7 @@ function MicrophoneButton({ enabled, onToggle, disabled, panel }: MicrophoneButt
     >
       {(anchorRef) => (
         <IconButton
+          aria-label={enabled ? 'Turn off microphone' : 'Turn on microphone'}
           ref={anchorRef}
           variant={enabled ? 'Surface' : offVariant(panel)}
           fill="Soft"
@@ -69,6 +70,7 @@ function SoundButton({ enabled, onToggle, disabled, panel }: SoundButtonProps) {
     >
       {(anchorRef) => (
         <IconButton
+          aria-label={enabled ? 'Turn off sound' : 'Turn on sound'}
           ref={anchorRef}
           variant={enabled ? 'Surface' : offVariant(panel)}
           fill="Soft"
@@ -116,6 +118,7 @@ function VideoButton({ enabled, onToggle, disabled, panel }: VideoButtonProps) {
     >
       {(anchorRef) => (
         <IconButton
+          aria-label={enabled ? 'Stop camera' : 'Start camera'}
           ref={anchorRef}
           variant={enabled ? 'Success' : 'Surface'}
           fill="Soft"
@@ -156,6 +159,7 @@ function ScreenShareButton({ enabled, onToggle, disabled, panel }: ScreenShareBu
     >
       {(anchorRef) => (
         <IconButton
+          aria-label={enabled ? 'Stop screenshare' : 'Start screenshare'}
           ref={anchorRef}
           variant={enabled ? 'Success' : 'Surface'}
           fill="Soft"

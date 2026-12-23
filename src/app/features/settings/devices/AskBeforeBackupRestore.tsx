@@ -1,4 +1,4 @@
-import { Switch } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';

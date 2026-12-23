@@ -1,11 +1,10 @@
 import { FormEventHandler, useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
   Avatar,
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -18,6 +17,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import {
   NavCategory,
   NavCategoryHeader,
@@ -35,7 +35,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { getMxIdServer } from '../../../utils/matrix';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page';
+import { PageNav, PageNavContent, PageNavHeader, PageNavTitle } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
 
 export function AddServer() {
@@ -94,7 +94,7 @@ export function AddServer() {
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Add Server</Text>
+                  <DialogTitle size="H4">Add Server</DialogTitle>
                 </Box>
                 <IconButton
                   size="300"
@@ -115,7 +115,13 @@ export function AddServer() {
                 <Text priority="400">Add server name to explore public communities.</Text>
                 <Box direction="Column" gap="100">
                   <Text size="L400">Server Name</Text>
-                  <Input ref={serverInputRef} name="serverInput" variant="Background" required />
+                  <Input
+                    aria-label="Server Name"
+                    ref={serverInputRef}
+                    name="serverInput"
+                    variant="Background"
+                    required
+                  />
                   {exploreState.status === AsyncStatus.Error && (
                     <Text style={{ color: color.Critical.Main }} size="T300">
                       Failed to load public rooms. Please try again.
@@ -173,13 +179,11 @@ export function Explore() {
   const selectedServer = useExploreServer();
 
   return (
-    <PageNav resizable>
+    <PageNav label="Explore" resizable>
       <PageNavHeader>
         <Box grow="Yes" gap="300">
           <Box grow="Yes">
-            <Text size="H4" truncate>
-              Explore Community
-            </Text>
+            <PageNavTitle>Explore Community</PageNavTitle>
           </Box>
         </Box>
       </PageNavHeader>

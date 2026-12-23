@@ -6,20 +6,20 @@ import {
   Icon,
   IconButton,
   Icons,
-  Menu,
   PopOut,
   RectCords,
   Text,
   config,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { NavCategory, NavEmptyCenter, NavEmptyLayout } from '../../../components/nav';
 import { getDirectCreatePath, getExplorePath, getHomeCreatePath } from '../../pathUtils';
 import { useHomeRooms } from './useHomeRooms';
 import { useDirectRooms } from '../direct/useDirectRooms';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { PageNav, PageNavHeader, PageNavContent } from '../../../components/page';
+import { PageNav, PageNavHeader, PageNavTitle, PageNavContent } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useShellLayout } from '../../../hooks/useShellLayout';
 import {
@@ -83,12 +83,12 @@ function HomeHeader({ rooms, showRooms, showDirects }: HomeHeaderProps) {
       <PageNavHeader>
         <Box alignItems="Center" grow="Yes" gap="300">
           <Box grow="Yes">
-            <Text size="H4" truncate>
-              Home
-            </Text>
+            <PageNavTitle>Home</PageNavTitle>
           </Box>
           <Box>
             <IconButton
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               aria-pressed={!!menuAnchor}
               variant="Background"
               onClick={handleOpenMenu}
@@ -220,7 +220,7 @@ export function Home() {
   const noRoomToDisplay = listedRooms.length === 0;
 
   return (
-    <PageNav resizable>
+    <PageNav label="Home" resizable>
       <HomeHeader
         rooms={listedRooms}
         showRooms={layout.roomsInHome}

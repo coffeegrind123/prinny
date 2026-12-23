@@ -5,14 +5,13 @@ import {
   Icon,
   IconButton,
   Icons,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
   Scroll,
-  Text,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Modal, DialogTitle } from '../../components/dialog';
+import { FocusTrap } from '../../components/focus-trap';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
 import { SpaceProvider } from '../../hooks/useSpace';
 import { CreateSpaceForm } from './CreateSpace';
@@ -58,7 +57,7 @@ function CreateSpaceModal({ state }: CreateSpaceModalProps) {
                   }}
                 >
                   <Box grow="Yes">
-                    <Text size="H4">New Space</Text>
+                    <DialogTitle size="H4">New Space</DialogTitle>
                   </Box>
                   <Box shrink="No">
                     <IconButton size="300" radii="300" onClick={closeDialog} aria-label="Close">

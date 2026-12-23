@@ -103,6 +103,7 @@ function AddEmail({ onAdded }: AddEmailProps) {
               input used Secondary. */}
           <Box grow="Yes" direction="Column">
             <Input
+              aria-label="Email address"
               value={email}
               onChange={(evt) => setEmail(evt.currentTarget.value)}
               type="email"

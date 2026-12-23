@@ -1,18 +1,7 @@
 import { MouseEventHandler, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
-import {
-  Box,
-  Icon,
-  Icons,
-  Line,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Spinner,
-  Text,
-  config,
-} from 'folds';
+import { FocusTrap } from '../../components/focus-trap';
+import { Box, Icon, Icons, Line, PopOut, RectCords, Spinner, Text, config } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { stopPropagation } from '../../utils/keyboard';
 import {
   useRoomSection,
@@ -164,6 +153,8 @@ export function RoomSectionMenuItem({ roomId, requestClose }: RoomSectionMenuIte
         <MenuItem
           size="300"
           radii="300"
+          aria-haspopup="menu"
+          aria-expanded={!!anchor}
           aria-pressed={!!anchor}
           onClick={handleOpen}
           after={

@@ -158,7 +158,12 @@ export function SoftLogout({ mx }: SoftLogoutProps) {
             {passwordFlow && (
               <Box direction="Column" gap="100">
                 <Text size="L400">Password</Text>
-                <PasswordInput name="passwordInput" size="400" readOnly={signingIn} />
+                <PasswordInput
+                  aria-label="Password"
+                  name="passwordInput"
+                  size="400"
+                  readOnly={signingIn}
+                />
               </Box>
             )}
             {passwordFlow && (

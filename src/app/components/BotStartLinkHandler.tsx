@@ -2,7 +2,6 @@ import { CSSProperties, useCallback, useEffect, useState } from 'react';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -14,7 +13,8 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Dialog, DialogTitle } from './dialog';
+import { FocusTrap } from './focus-trap';
 import { MsgType, Preset, Visibility } from 'matrix-js-sdk';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
@@ -151,7 +151,7 @@ export function BotStartLinkHandler() {
           <Dialog variant="Surface">
             <Header style={DialogHeaderStyles} variant="Surface" size="500">
               <Box grow="Yes">
-                <Text size="H4">Start a chat with a bot?</Text>
+                <DialogTitle size="H4">Start a chat with a bot?</DialogTitle>
               </Box>
               <IconButton size="300" onClick={close} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

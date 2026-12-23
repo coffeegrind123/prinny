@@ -230,7 +230,14 @@ export function WidgetView({ room, widget, onClose }: WidgetViewProps) {
             {urlCheck.url.host}
           </Text>
         </Box>
-        <Button variant="Secondary" size="300" radii="300" fill="Soft" onClick={onClose}>
+        <Button
+          aria-label="Close widget"
+          variant="Secondary"
+          size="300"
+          radii="300"
+          fill="Soft"
+          onClick={onClose}
+        >
           <Icon size="50" src={Icons.Cross} />
         </Button>
       </Box>

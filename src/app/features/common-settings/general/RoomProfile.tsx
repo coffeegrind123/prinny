@@ -202,6 +202,7 @@ export function RoomProfileEdit({
       <Box direction="Inherit" gap="100">
         <Text size="L400">Name</Text>
         <Input
+          aria-label="Name"
           name="nameInput"
           defaultValue={name}
           variant="Secondary"

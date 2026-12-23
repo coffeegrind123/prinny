@@ -188,6 +188,7 @@ export function ImageTileEdit({
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="200">
         <Box direction="Column" className={css.ImagePackImageInputs}>
           <Input
+            aria-label="Shortcode"
             before={<Text size="L400">Shortcode:</Text>}
             defaultValue={image.shortcode}
             name="shortcodeInput"
@@ -199,6 +200,7 @@ export function ImageTileEdit({
             aria-invalid={!!shortcodeError}
           />
           <Input
+            aria-label="Body"
             before={<Text size="L400">Body:</Text>}
             defaultValue={image.body}
             name="bodyInput"

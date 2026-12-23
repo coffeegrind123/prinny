@@ -1,7 +1,6 @@
 import { FormEventHandler, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -16,6 +15,7 @@ import {
   Input,
   color,
 } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { stopPropagation } from '../../utils/keyboard';
 import { isRoomAlias, isRoomId } from '../../utils/matrix';
 import { parseMatrixToRoom, parseMatrixToRoomEvent, testMatrixTo } from '../../plugins/matrix-to';
@@ -80,7 +80,7 @@ export function JoinAddressPrompt({ onOpen, onCancel }: JoinAddressProps) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Join with Address</Text>
+                <DialogTitle size="H4">Join with Address</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -106,6 +106,7 @@ export function JoinAddressPrompt({ onOpen, onCancel }: JoinAddressProps) {
               <Box direction="Column" gap="100">
                 <Text size="L400">Address</Text>
                 <Input
+                  aria-label="Address"
                   size="500"
                   autoFocus
                   name="addressInput"

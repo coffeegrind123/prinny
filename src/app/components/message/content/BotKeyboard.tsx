@@ -2,7 +2,6 @@ import { CSSProperties, useCallback, useState } from 'react';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -14,7 +13,8 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Dialog, DialogTitle } from '../../dialog';
+import { FocusTrap } from '../../focus-trap';
 import classNames from 'classnames';
 import { MatrixEvent, Room } from 'matrix-js-sdk';
 import { UrlConfirmDialog } from '../../UrlConfirmDialog';
@@ -228,7 +228,7 @@ export function BotKeyboard({ room, mEvent, markup, onSwitchInline }: BotKeyboar
               <Dialog variant="Surface">
                 <Header style={DialogHeaderStyles} variant="Surface" size="500">
                   <Box grow="Yes">
-                    <Text size="H4">Bot</Text>
+                    <DialogTitle size="H4">Bot</DialogTitle>
                   </Box>
                   <IconButton size="300" onClick={dismiss} radii="300" aria-label="Close">
                     <Icon src={Icons.Cross} />

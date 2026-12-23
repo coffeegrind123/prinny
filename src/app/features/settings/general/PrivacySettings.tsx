@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Spinner, Switch, Text, color } from 'folds';
+import { Box, Button, Spinner, Text, color } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';

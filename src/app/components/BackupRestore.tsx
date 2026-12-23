@@ -8,13 +8,10 @@ import {
   Chip,
   color,
   config,
-  Dialog,
   Header,
   Icon,
   IconButton,
   Icons,
-  Menu,
-  MenuItem,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -25,7 +22,9 @@ import {
   Spinner,
   Text,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem, MenuKind } from './menu';
+import { Dialog, DialogTitle } from './dialog';
+import { FocusTrap } from './focus-trap';
 import { BackupProgressStatus, backupRestoreProgressAtom } from '../state/backupRestore';
 import { InfoCard } from './info-card';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
@@ -162,6 +161,7 @@ function UnlockBackup() {
       successMessage="Backup unlocked. Older messages will restore in the background."
       options={
         <Chip
+          aria-label="Dismiss"
           type="button"
           variant="Secondary"
           fill="Soft"
@@ -268,7 +268,7 @@ function TurnOffBackupDialog({ crypto, onClose }: { crypto: CryptoApi; onClose: 
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Turn off server backup?</Text>
+                <DialogTitle size="H4">Turn off server backup?</DialogTitle>
               </Box>
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
@@ -478,6 +478,8 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
             <BackupSyncing count={remainingSession} />
           )}
           <IconButton
+            aria-haspopup="dialog"
+            aria-expanded={!!menuCords}
             aria-pressed={!!menuCords}
             size="300"
             variant="Surface"
@@ -509,6 +511,8 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                 }}
               >
                 <Menu
+                  kind={MenuKind.Panel}
+                  aria-label="Backup Details"
                   data-backup-details-menu
                   tabIndex={-1}
                   style={{

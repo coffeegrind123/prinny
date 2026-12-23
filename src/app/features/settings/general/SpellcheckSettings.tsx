@@ -1,5 +1,6 @@
 import { FormEventHandler, useState } from 'react';
-import { Box, Button, Chip, Icon, Icons, Input, Switch, Text, config } from 'folds';
+import { Box, Button, Chip, Icon, Icons, Input, Text, config } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';

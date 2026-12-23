@@ -97,6 +97,8 @@ export function FeaturedRooms() {
               <Box direction="Column" gap="200">
                 <PageHeroSection>
                   <PageHero
+                    // On phones the header above names the page.
+                    titleAs={screenSize === ScreenSize.Mobile ? 'h2' : 'h1'}
                     icon={<Icon size="600" src={Icons.Bulb} />}
                     title="Featured Communities"
                     subTitle="Hand-picked spaces and rooms — or browse the public room directory of any Matrix server."
@@ -120,13 +122,17 @@ export function FeaturedRooms() {
 
                   {showSpaces && (
                     <Box direction="Column" gap="400">
-                      <Text size="H4">Featured Spaces</Text>
+                      <Text as="h2" size="H4">
+                        Featured Spaces
+                      </Text>
                       <ConfigRoomCardRow ids={configSpaces!} onView={navigateSpace} />
                     </Box>
                   )}
                   {showRooms && (
                     <Box direction="Column" gap="400">
-                      <Text size="H4">Featured Rooms</Text>
+                      <Text as="h2" size="H4">
+                        Featured Rooms
+                      </Text>
                       <ConfigRoomCardRow ids={configRooms!} onView={navigateRoom} />
                     </Box>
                   )}

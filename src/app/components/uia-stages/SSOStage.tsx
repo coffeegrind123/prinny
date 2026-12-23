@@ -1,4 +1,5 @@
-import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Icons, Text } from 'folds';
+import { Box, Button, color, config, Header, Icon, IconButton, Icons, Text } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { useCallback, useEffect, useState } from 'react';
 import { StageComponentProps } from './types';
 import { isWebUrl } from '../../utils/safeUrl';
@@ -69,7 +70,7 @@ export function SSOStage({
         size="500"
       >
         <Box grow="Yes">
-          <Text size="H4">SSO Login</Text>
+          <DialogTitle size="H4">SSO Login</DialogTitle>
         </Box>
         <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
           <Icon src={Icons.Cross} />

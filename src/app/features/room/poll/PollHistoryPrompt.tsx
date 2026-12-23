@@ -5,8 +5,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -14,7 +12,9 @@ import {
   Text,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { MenuItem } from '../../../components/menu';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
@@ -96,7 +96,7 @@ export function PollHistoryPrompt({ room, requestClose }: PollHistoryPromptProps
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Polls</Text>
+                  <DialogTitle size="H4">Polls</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">

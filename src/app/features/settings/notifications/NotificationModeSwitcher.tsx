@@ -1,19 +1,8 @@
-import {
-  Box,
-  Button,
-  config,
-  Icon,
-  Icons,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Spinner,
-  Text,
-} from 'folds';
+import { Box, Button, config, Icon, Icons, PopOut, RectCords, Spinner, Text } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
 import { IPushRule } from 'matrix-js-sdk';
 import { MouseEventHandler, useMemo, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { NotificationMode, useNotificationActionsMode } from '../../../hooks/useNotificationMode';
 import { stopPropagation } from '../../../utils/keyboard';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -69,6 +58,8 @@ export function NotificationModeSwitcher({ pushRule, onChange }: NotificationMod
           )
         }
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
         disabled={changing}
       >
         <Text size="T300">{modeToStr[selectedMode]}</Text>
@@ -98,7 +89,7 @@ export function NotificationModeSwitcher({ pushRule, onChange }: NotificationMod
                     key={mode}
                     size="300"
                     variant="Surface"
-                    aria-selected={mode === selectedMode}
+                    aria-pressed={mode === selectedMode}
                     radii="300"
                     onClick={() => handleSelect(mode)}
                   >

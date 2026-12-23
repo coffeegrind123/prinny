@@ -6,7 +6,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -15,7 +14,8 @@ import {
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { MsgType, Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -143,7 +143,7 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Share Location</Text>
+                  <DialogTitle size="H4">Share Location</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">

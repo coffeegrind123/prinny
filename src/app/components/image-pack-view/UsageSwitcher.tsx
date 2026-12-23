@@ -1,6 +1,7 @@
 import { MouseEventHandler, useMemo, useState } from 'react';
-import { Box, Button, config, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Button, config, Icon, Icons, PopOut, RectCords, Text } from 'folds';
+import { Menu, MenuItem } from '../menu';
+import { FocusTrap } from '../focus-trap';
 import { ImageUsage } from '../../plugins/custom-emoji';
 import { stopPropagation } from '../../utils/keyboard';
 
@@ -39,7 +40,7 @@ export function UsageSelector({ selected, onChange }: UsageSelectorProps) {
           key={getUsageStr(usage)}
           size="300"
           variant={isSelected(usage) ? 'SurfaceVariant' : 'Surface'}
-          aria-selected={isSelected(usage)}
+          aria-pressed={isSelected(usage)}
           radii="300"
           onClick={() => onChange(usage)}
         >

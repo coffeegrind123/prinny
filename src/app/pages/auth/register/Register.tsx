@@ -35,7 +35,7 @@ export function Register() {
 
   return (
     <Box direction="Column" gap="500">
-      <Text size="H2" priority="400">
+      <Text as="h1" size="H2" priority="400">
         Register
       </Text>
       {registerFlows.status === RegisterFlowStatus.RegistrationDisabled && !sso && (

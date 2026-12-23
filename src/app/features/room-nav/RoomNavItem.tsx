@@ -7,8 +7,6 @@ import {
   IconButton,
   Icons,
   Text,
-  Menu,
-  MenuItem,
   color,
   config,
   PopOut,
@@ -18,8 +16,9 @@ import {
   Badge,
   Spinner,
 } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { useFocusWithin, useHover } from 'react-aria';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { useAtom, useAtomValue } from 'jotai';
 import {
   NavItem,
@@ -250,6 +249,8 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
                   )
                 }
                 radii="300"
+                aria-haspopup="menu"
+                aria-expanded={opened}
                 aria-pressed={opened}
                 onClick={handleOpen}
               >
@@ -767,6 +768,8 @@ function RoomNavItemRow({
           >
             <IconButton
               onClick={handleOpenMenu}
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               aria-pressed={!!menuAnchor}
               aria-controls={`menu-${room.roomId}`}
               aria-label="More Options"

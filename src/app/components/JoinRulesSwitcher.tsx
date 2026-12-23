@@ -1,20 +1,8 @@
 import { MouseEventHandler, useCallback, useMemo, useState } from 'react';
-import {
-  config,
-  Box,
-  MenuItem,
-  Text,
-  Icon,
-  Icons,
-  IconSrc,
-  RectCords,
-  PopOut,
-  Menu,
-  Button,
-  Spinner,
-} from 'folds';
+import { config, Box, Text, Icon, Icons, IconSrc, RectCords, PopOut, Button, Spinner } from 'folds';
+import { MenuItem, Menu } from './menu';
 import { JoinRule } from 'matrix-js-sdk';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import { stopPropagation } from '../utils/keyboard';
 import { getRoomIconSrc } from '../utils/room';
 
@@ -136,6 +124,8 @@ export function JoinRulesSwitcher<T extends ExtendedJoinRules[]>({
           )
         }
         onClick={handleOpenMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!cords}
         disabled={disabled}
       >
         <Text size="B300">{labels[value] ?? 'Unsupported'}</Text>

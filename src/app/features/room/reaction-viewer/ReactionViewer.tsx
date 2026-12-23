@@ -8,12 +8,13 @@ import {
   IconButton,
   Icons,
   Line,
-  MenuItem,
   Scroll,
   Text,
   as,
   config,
 } from 'folds';
+import { DialogTitle } from '../../../components/dialog';
+import { MenuItem } from '../../../components/menu';
 import { MatrixEvent, Room, RoomMember } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
 import { getMemberDisplayName } from '../../../utils/room';
@@ -85,7 +86,7 @@ export const ReactionViewer = as<'div', ReactionViewerProps>(
                     mx={mx}
                     reaction={key}
                     count={evts.size}
-                    aria-selected={key === selectedKey}
+                    aria-pressed={key === selectedKey}
                     onClick={() => setSelectedKey(key)}
                     useAuthentication={useAuthentication}
                   />
@@ -98,7 +99,7 @@ export const ReactionViewer = as<'div', ReactionViewerProps>(
         <Box grow="Yes" direction="Column">
           <Header className={css.Header} variant="Surface" size="600">
             <Box grow="Yes">
-              <Text size="H3" truncate>{`Reacted with :${selectedShortcode}:`}</Text>
+              <DialogTitle size="H3" truncate>{`Reacted with :${selectedShortcode}:`}</DialogTitle>
             </Box>
             <IconButton size="300" onClick={requestClose} aria-label="Close">
               <Icon src={Icons.Cross} />

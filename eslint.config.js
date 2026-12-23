@@ -93,6 +93,21 @@ export default [
     },
     rules: {
       'linebreak-style': 'off',
+      // The wrappers give every menu and dialog its role, its name and its keys, and give focus
+      // back when it closes.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'focus-trap-react', message: 'Use components/focus-trap.' },
+            {
+              name: 'folds',
+              importNames: ['Checkbox', 'Menu', 'MenuItem', 'Modal', 'Switch'],
+              message: 'Use components/menu, components/dialog or components/labelled-control.',
+            },
+          ],
+        },
+      ],
       'no-underscore-dangle': 'off',
       'no-shadow': 'off',
       'import/prefer-default-export': 'off',

@@ -1,4 +1,5 @@
-import { Icon, Icons, MenuItem, Text } from 'folds';
+import { Icon, Icons, Text } from 'folds';
+import { MenuItem } from '../../../components/menu';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom, Settings } from '../../../state/settings';

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { IEvent, Room } from 'matrix-js-sdk';
 import {
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -16,10 +15,11 @@ import {
   color,
   Button,
   Spinner,
-  Checkbox,
   Chip,
   Input,
 } from 'folds';
+import { Checkbox } from '../labelled-control';
+import { Dialog, DialogTitle } from '../dialog';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { stopPropagation } from '../../utils/keyboard';
 import { errorMessage } from '../../utils/errorMessage';
@@ -166,7 +166,7 @@ export function BulkRedactPrompt({ room, userId, displayName, onClose }: BulkRed
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Remove recent messages</Text>
+                <DialogTitle size="H4">Remove recent messages</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

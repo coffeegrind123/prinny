@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import { MouseEventHandler, forwardRef, useEffect, useState, useRef } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Box,
   Avatar,
@@ -14,8 +14,6 @@ import {
   Icons,
   Tooltip,
   TooltipProvider,
-  Menu,
-  MenuItem,
   toRem,
   config,
   Line,
@@ -25,6 +23,7 @@ import {
   Spinner,
   IconSrc,
 } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { useNavigate } from 'react-router-dom';
 import { Room } from 'matrix-js-sdk';
 import { PageHeader } from '../../components/page';
@@ -207,6 +206,8 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(
                   )
                 }
                 radii="300"
+                aria-haspopup="menu"
+                aria-expanded={opened}
                 aria-pressed={opened}
                 onClick={handleOpen}
               >
@@ -229,6 +230,8 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(
                   )
                 }
                 radii="300"
+                aria-haspopup="menu"
+                aria-expanded={opened}
                 aria-pressed={opened}
                 onClick={handleOpen}
               >
@@ -888,7 +891,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   size="300"
                 />
               )}
-              <Text size={topic && !redesignedCall ? 'H5' : 'H3'} truncate>
+              <Text as="h1" size={topic && !redesignedCall ? 'H5' : 'H3'} truncate>
                 {name}
               </Text>
               {unencrypted &&
@@ -1036,8 +1039,14 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                       style={{ position: 'relative' }}
                       onClick={handleOpenPinMenu}
                       ref={triggerRef}
+                      aria-haspopup="dialog"
+                      aria-expanded={!!pinMenuAnchor}
                       aria-pressed={!!pinMenuAnchor}
-                      aria-label="Pinned messages"
+                      aria-label={
+                        pinnedEvents.length > 0
+                          ? `Pinned messages, ${pinnedEvents.length}`
+                          : 'Pinned messages'
+                      }
                     >
                       {pinnedEvents.length > 0 && (
                         <Badge
@@ -1095,6 +1104,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                       fill="None"
                       onClick={handleOpenBookmarkMenu}
                       ref={triggerRef}
+                      aria-haspopup="dialog"
+                      aria-expanded={!!bookmarkMenuAnchor}
                       aria-pressed={!!bookmarkMenuAnchor}
                       aria-label="Bookmarks"
                     >
@@ -1196,6 +1207,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   moreRef.current = node;
                   triggerRef(node);
                 }}
+                aria-haspopup="menu"
+                aria-expanded={!!menuAnchor}
                 aria-pressed={!!menuAnchor}
                 aria-label="More options"
               >

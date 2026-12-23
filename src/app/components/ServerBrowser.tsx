@@ -297,6 +297,7 @@ export function ServerBrowser({
           <Box gap="200" wrap="Wrap">
             <Box grow="Yes" direction="Column" style={{ minWidth: '14rem' }}>
               <Input
+                aria-label="Search servers"
                 size="400"
                 variant="Background"
                 outlined

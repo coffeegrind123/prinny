@@ -1,18 +1,8 @@
 import { MouseEventHandler, useState } from 'react';
-import {
-  Box,
-  Checkbox,
-  config,
-  IconButton,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Text,
-  Tooltip,
-  TooltipProvider,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, config, IconButton, PopOut, RectCords, Text, Tooltip, TooltipProvider } from 'folds';
+import { Checkbox } from '../../components/labelled-control';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { useCallFullscreen } from './useCallFullscreen';
 import { getMouseEventCords } from '../../utils/dom';
 import { stopPropagation } from '../../utils/keyboard';
@@ -60,6 +50,7 @@ export function FullscreenButton() {
                 }}
                 after={
                   <Checkbox
+                    aria-hidden
                     size="200"
                     variant="Primary"
                     checked={windowed}

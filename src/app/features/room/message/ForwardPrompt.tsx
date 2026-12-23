@@ -15,9 +15,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -27,7 +24,9 @@ import {
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem, MenuKind } from '../../../components/menu';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { IContent, MatrixEvent, Room } from 'matrix-js-sdk';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -210,7 +209,7 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
                 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Forward Message</Text>
+                  <DialogTitle size="H4">Forward Message</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -231,6 +230,7 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
                       style={{ position: 'sticky', top: config.space.S300, zIndex: 1 }}
                     >
                       <Input
+                        aria-label="Search rooms"
                         onChange={handleSearchChange}
                         before={<Icon size="200" src={Icons.Search} />}
                         placeholder="Search rooms"
@@ -329,6 +329,7 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
               </Box>
 
               <Menu
+                kind={MenuKind.Plain}
                 variant="Surface"
                 style={{
                   padding: config.space.S300,

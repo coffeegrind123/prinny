@@ -80,6 +80,7 @@ export function SecretStorageRecoveryPassphrase({
         <Box grow="Yes" direction="Column" gap="100">
           <Text size="L400">Recovery Passphrase</Text>
           <PasswordInput
+            aria-label="Recovery Passphrase"
             name="recoveryPassphraseInput"
             size="400"
             variant="Secondary"
@@ -170,6 +171,7 @@ export function SecretStorageRecoveryKey({
         <Box grow="Yes" direction="Column" gap="100">
           <Text size="L400">Recovery Key</Text>
           <PasswordInput
+            aria-label="Recovery Key"
             name="recoveryKeyInput"
             size="400"
             variant="Secondary"

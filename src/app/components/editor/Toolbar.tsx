@@ -1,4 +1,4 @@
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
   Badge,
   Box,
@@ -8,7 +8,6 @@ import {
   Icons,
   IconSrc,
   Line,
-  Menu,
   PopOut,
   RectCords,
   Scroll,
@@ -17,6 +16,7 @@ import {
   TooltipProvider,
   toRem,
 } from 'folds';
+import { Menu, MenuKind } from '../menu';
 import { MouseEventHandler, ReactNode, useState } from 'react';
 import { ReactEditor, useSlate } from 'slate-react';
 import {
@@ -70,8 +70,8 @@ function BtnTooltip({ text, shortCode }: { text: string; shortCode?: string }) {
   );
 }
 
-type MarkButtonProps = { format: MarkType; icon: IconSrc; tooltip: ReactNode };
-export function MarkButton({ format, icon, tooltip }: MarkButtonProps) {
+type MarkButtonProps = { format: MarkType; icon: IconSrc; label: string; tooltip: ReactNode };
+export function MarkButton({ format, icon, label, tooltip }: MarkButtonProps) {
   const editor = useSlate();
   const disableInline = isBlockActive(editor, BlockType.CodeBlock);
 
@@ -91,6 +91,7 @@ export function MarkButton({ format, icon, tooltip }: MarkButtonProps) {
           ref={triggerRef}
           variant="SurfaceVariant"
           onClick={handleClick}
+          aria-label={label}
           aria-pressed={isMarkActive(editor, format)}
           size="400"
           radii="300"
@@ -106,9 +107,10 @@ export function MarkButton({ format, icon, tooltip }: MarkButtonProps) {
 type BlockButtonProps = {
   format: BlockType;
   icon: IconSrc;
+  label: string;
   tooltip: ReactNode;
 };
-export function BlockButton({ format, icon, tooltip }: BlockButtonProps) {
+export function BlockButton({ format, icon, label, tooltip }: BlockButtonProps) {
   const editor = useSlate();
 
   const handleClick = () => {
@@ -123,6 +125,7 @@ export function BlockButton({ format, icon, tooltip }: BlockButtonProps) {
           ref={triggerRef}
           variant="SurfaceVariant"
           onClick={handleClick}
+          aria-label={label}
           aria-pressed={isBlockActive(editor, format)}
           size="400"
           radii="300"
@@ -170,7 +173,7 @@ export function HeadingBlockButton() {
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu style={{ padding: config.space.S100 }}>
+          <Menu kind={MenuKind.Panel} aria-label="Headings" style={{ padding: config.space.S100 }}>
             <Box gap="100">
               <TooltipProvider
                 tooltip={
@@ -183,6 +186,7 @@ export function HeadingBlockButton() {
               >
                 {(triggerRef) => (
                   <IconButton
+                    aria-label="Heading 1"
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(1)}
                     size="400"
@@ -203,6 +207,7 @@ export function HeadingBlockButton() {
               >
                 {(triggerRef) => (
                   <IconButton
+                    aria-label="Heading 2"
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(2)}
                     size="400"
@@ -223,6 +228,7 @@ export function HeadingBlockButton() {
               >
                 {(triggerRef) => (
                   <IconButton
+                    aria-label="Heading 3"
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(3)}
                     size="400"
@@ -238,9 +244,12 @@ export function HeadingBlockButton() {
       }
     >
       <IconButton
+        aria-label="Headings"
         style={{ width: 'unset' }}
         variant="SurfaceVariant"
         onClick={handleMenuOpen}
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
         aria-pressed={isActive}
         size="400"
         radii="300"
@@ -305,16 +314,19 @@ export function Toolbar() {
             <Box shrink="No" gap="100">
               <MarkButton
                 format={MarkType.Bold}
+                label="Bold"
                 icon={Icons.Bold}
                 tooltip={<BtnTooltip text="Bold" shortCode={kbd('format-bold', 'mod+b')} />}
               />
               <MarkButton
                 format={MarkType.Italic}
+                label="Italic"
                 icon={Icons.Italic}
                 tooltip={<BtnTooltip text="Italic" shortCode={kbd('format-italic', 'mod+i')} />}
               />
               <MarkButton
                 format={MarkType.Underline}
+                label="Underline"
                 icon={Icons.Underline}
                 tooltip={
                   <BtnTooltip text="Underline" shortCode={kbd('format-underline', 'mod+u')} />
@@ -322,6 +334,7 @@ export function Toolbar() {
               />
               <MarkButton
                 format={MarkType.StrikeThrough}
+                label="Strike Through"
                 icon={Icons.Strike}
                 tooltip={
                   <BtnTooltip
@@ -332,6 +345,7 @@ export function Toolbar() {
               />
               <MarkButton
                 format={MarkType.Code}
+                label="Inline Code"
                 icon={Icons.Code}
                 tooltip={
                   <BtnTooltip text="Inline Code" shortCode={kbd('format-inline-code', 'mod+[')} />
@@ -339,6 +353,7 @@ export function Toolbar() {
               />
               <MarkButton
                 format={MarkType.Spoiler}
+                label="Spoiler"
                 icon={Icons.EyeBlind}
                 tooltip={<BtnTooltip text="Spoiler" shortCode={kbd('format-spoiler', 'mod+h')} />}
               />
@@ -348,6 +363,7 @@ export function Toolbar() {
           <Box shrink="No" gap="100">
             <BlockButton
               format={BlockType.BlockQuote}
+              label="Block Quote"
               icon={Icons.BlockQuote}
               tooltip={
                 <BtnTooltip text="Block Quote" shortCode={kbd('format-block-quote', "mod+'")} />
@@ -355,6 +371,7 @@ export function Toolbar() {
             />
             <BlockButton
               format={BlockType.CodeBlock}
+              label="Block Code"
               icon={Icons.BlockCode}
               tooltip={
                 <BtnTooltip text="Block Code" shortCode={kbd('format-code-block', 'mod+;')} />
@@ -362,6 +379,7 @@ export function Toolbar() {
             />
             <BlockButton
               format={BlockType.OrderedList}
+              label="Ordered List"
               icon={Icons.OrderList}
               tooltip={
                 <BtnTooltip text="Ordered List" shortCode={kbd('format-ordered-list', 'mod+7')} />
@@ -369,6 +387,7 @@ export function Toolbar() {
             />
             <BlockButton
               format={BlockType.UnorderedList}
+              label="Unordered List"
               icon={Icons.UnorderList}
               tooltip={
                 <BtnTooltip
@@ -402,6 +421,7 @@ export function Toolbar() {
             >
               {(triggerRef) => (
                 <IconButton
+                  aria-label={isMarkdown ? 'Turn off Markdown' : 'Turn on Markdown'}
                   ref={triggerRef}
                   variant="SurfaceVariant"
                   onClick={() => setIsMarkdown(!isMarkdown)}

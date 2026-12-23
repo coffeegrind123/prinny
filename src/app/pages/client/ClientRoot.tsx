@@ -6,16 +6,15 @@ import {
   Icon,
   IconButton,
   Icons,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
   Text,
   toRem,
 } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { HttpApiEvent, HttpApiEventHandlerMap, MatrixClient } from 'matrix-js-sdk';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { MouseEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
 import {
   CLEAR_CACHE_BLOCKED_MESSAGE,
@@ -87,6 +86,8 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
       variant="Background"
       fill="None"
       onClick={handleToggle}
+      aria-haspopup="menu"
+      aria-expanded={!!menuAnchor}
       aria-label="More Options"
     >
       <Icon size="200" src={Icons.VerticalDots} />

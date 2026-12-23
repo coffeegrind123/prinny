@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -16,6 +15,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../components/dialog';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useSectionActions } from '../../hooks/useRoomSections';
 import { stopPropagation } from '../../utils/keyboard';
@@ -76,9 +76,9 @@ export function DeleteSectionPrompt({
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4" truncate>
+                <DialogTitle size="H4" truncate>
                   Remove Section
-                </Text>
+                </DialogTitle>
               </Box>
               <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

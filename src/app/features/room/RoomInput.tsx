@@ -114,7 +114,7 @@ import {
   getVideoMsgContent,
   getVoiceMsgContent,
 } from './msgContent';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { stopPropagation } from '../../utils/keyboard';
 import { VoiceRecordBar } from './voice/VoiceRecordBar';
 import { MicPermissionDialog } from './voice/MicPermissionDialog';
@@ -1575,6 +1575,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                       {!hideStickerBtn && (
                         <IconButton
                           aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
+                          aria-haspopup="dialog"
+                          aria-expanded={emojiBoardTab === EmojiBoardTab.Sticker}
                           onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
                           variant="SurfaceVariant"
                           size="300"
@@ -1592,6 +1594,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                         aria-pressed={
                           hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
                         }
+                        aria-haspopup="dialog"
+                        aria-expanded={!!emojiBoardTab}
                         onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
                         variant="SurfaceVariant"
                         size="300"

@@ -32,6 +32,7 @@ export function SearchInput({
 
   return (
     <Input
+      aria-label="Search emoji and stickers"
       ref={inputRef}
       variant="SurfaceVariant"
       size="400"

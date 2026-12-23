@@ -161,3 +161,6 @@ export const PageContentCenter = style([
     margin: 'auto',
   },
 ]);
+
+// Only a landmark: the columns lay out as if it were not there.
+export const Main = style({ display: 'contents' });

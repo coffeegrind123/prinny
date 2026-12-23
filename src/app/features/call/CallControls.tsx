@@ -6,8 +6,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
@@ -16,7 +14,8 @@ import {
   Tooltip,
   TooltipProvider,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { SequenceCard } from '../../components/sequence-card';
 import * as css from './styles.css';
@@ -212,6 +211,8 @@ function ClassicCallControls({ callEmbed }: CallControlsProps) {
                 size="400"
                 onClick={handleOpenMenu}
                 outlined
+                aria-haspopup="menu"
+                aria-expanded={!!cords}
                 aria-pressed={!!cords}
                 aria-label="More Options"
               >
@@ -358,6 +359,8 @@ function RedesignedCallControls({ callEmbed }: CallControlsProps) {
             size="400"
             onClick={handleOpenMenu}
             outlined
+            aria-haspopup="menu"
+            aria-expanded={!!cords}
             aria-pressed={!!cords}
             aria-label="More Options"
           >

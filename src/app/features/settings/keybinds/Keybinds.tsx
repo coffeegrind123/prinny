@@ -1,6 +1,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Box, Button, color, config, Icon, IconButton, Icons, Scroll, Switch, Text } from 'folds';
+import { Box, Button, color, config, Icon, IconButton, Icons, Scroll, Text } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { Page, PageContent, PageContentCenter, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';

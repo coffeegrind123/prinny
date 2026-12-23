@@ -1,13 +1,12 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import {
   Avatar,
   Box,
   Button,
   color,
   config,
-  Dialog,
   Icon,
   Icons,
   Overlay,
@@ -16,6 +15,7 @@ import {
   Text,
   toRem,
 } from 'folds';
+import { Dialog, DialogTitle } from './dialog';
 import {
   EventTimelineSetHandlerMap,
   EventType,
@@ -191,9 +191,9 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     </Avatar>
                   </Box>
                   <Box grow="Yes" direction="Column" gap="100" alignItems="Center">
-                    <Text size="H3" align="Center" truncate>
+                    <DialogTitle size="H3" align="Center" truncate>
                       {roomName}
-                    </Text>
+                    </DialogTitle>
                     <Text size="T300" align="Center">
                       Incoming Call
                     </Text>

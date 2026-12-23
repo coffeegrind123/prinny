@@ -30,7 +30,7 @@ import {
   Tooltip,
   TooltipProvider,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { MediaItem } from '../../../hooks/useRoomMedia';
 import { useMediaSrc } from '../../../hooks/useMediaSrc';
@@ -977,6 +977,7 @@ function MediaFeedContent({
           <button
             type="button"
             className={css.FeedRailButton}
+            aria-haspopup="dialog"
             onClick={(evt) => {
               // Measure the button *before* the setter, never inside the
               // updater. A functional update is not guaranteed to run during
@@ -1014,7 +1015,7 @@ function MediaFeedContent({
           className={css.FeedRailButton}
           onClick={download.download}
           disabled={download.downloading || isHls}
-          aria-label={`Download ${download.downloadName}`}
+          aria-label={`Save ${download.downloadName}`}
         >
           {download.downloading ? (
             <Spinner variant="Secondary" size="300" />
@@ -1033,10 +1034,10 @@ function MediaFeedContent({
             aria-pressed={zoomedIn}
             aria-label={
               zoomedIn
-                ? 'Fit the image to the screen'
+                ? `${Math.round(zoom * fitScale * 100)}%, fit the image to the screen`
                 : atOriginal
                   ? 'Zoom into this image'
-                  : 'Show this image at its own size'
+                  : 'Zoom to this image’s own size'
             }
           >
             <Icon size="400" src={zoomedIn ? Icons.Minus : Icons.Plus} />
@@ -1049,7 +1050,7 @@ function MediaFeedContent({
           type="button"
           className={css.FeedRailButton}
           onClick={() => onJump(item)}
-          aria-label="Go to this message in the conversation"
+          aria-label="Jump to this message in the conversation"
         >
           <Icon size="400" src={Icons.Message} />
           <Text as="span" size="L400">
@@ -1531,6 +1532,9 @@ export function MediaFeed({
             // ring is the only thing on screen and there is nothing under it.
             onFocus={handleWake}
             tabIndex={-1}
+            role="dialog"
+            aria-modal
+            aria-label="Media"
           >
             <Box
               className={chromeClass(css.FeedTopBar, chromeHidden)}

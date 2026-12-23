@@ -1,11 +1,10 @@
 import { FormEventHandler, ReactNode, useEffect, useRef, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
   Box,
   Button,
   color,
   config,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -17,6 +16,7 @@ import {
   Spinner,
   Text,
 } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import type { MatrixClient } from 'matrix-js-sdk';
 import { stopPropagation } from '../../utils/keyboard';
 import { isTauri } from '../../utils/desktop-notifications';
@@ -348,7 +348,7 @@ export function QrLoginPrompt({ intent, client, onSignedIn, onClose }: QrLoginPr
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">{title}</Text>
+                <DialogTitle size="H4">{title}</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />

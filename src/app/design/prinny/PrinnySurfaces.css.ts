@@ -70,19 +70,21 @@ globalStyle(scoped(inPage), {
   padding: `${toRem(10)} 0 ${toRem(20)}`,
   vars: { [config.fontSize.H2]: config.fontSize.H3, [config.lineHeight.H2]: config.lineHeight.H3 },
 });
-globalStyle(scoped(`${inPage} h2`), { alignItems: 'flex-start', gap: toRem(2) });
-globalStyle(scoped(`${inPage} h2 > *`), { textAlign: 'left' });
-globalStyle(scoped(`${inPage} div:has(+ h2)`), { alignItems: 'flex-start' });
+globalStyle(scoped(`${inPage} [data-page-hero]`), { alignItems: 'flex-start', gap: toRem(2) });
+globalStyle(scoped(`${inPage} [data-page-hero] > *`), { textAlign: 'left' });
+globalStyle(scoped(`${inPage} div:has(+ [data-page-hero])`), { alignItems: 'flex-start' });
 // An icon there only repeats the title; a space's picture does not.
-globalStyle(scoped(`${inPage} div:has(+ h2):has(> svg)`), { display: 'none' });
-globalStyle(scoped(`${inPage} div:has(> h2)`), { gap: toRem(12) });
+globalStyle(scoped(`${inPage} div:has(+ [data-page-hero]):has(> svg)`), { display: 'none' });
+globalStyle(scoped(`${inPage} div:has(> [data-page-hero])`), { gap: toRem(12) });
 
 globalStyle(scoped(sel(page.PageHeaderTitle)), {
   '@media': { [MOBILE_MEDIA]: { display: 'block' } },
 });
 // The header names the page on phones, so the hero below does not repeat it.
 globalStyle(
-  scoped(`${sel(page.Page)}:has(${sel(page.PageHeaderTitle)}) ${hero} h2 > :first-child`),
+  scoped(
+    `${sel(page.Page)}:has(${sel(page.PageHeaderTitle)}) ${hero} [data-page-hero] > :first-child`,
+  ),
   { '@media': { [MOBILE_MEDIA]: { display: 'none' } } },
 );
 
@@ -103,6 +105,11 @@ globalStyle(scoped(sel(roomHeader.HeaderAvatar)), {
   '@media': { 'screen and (min-width: 751px)': { width: toRem(40), height: toRem(40) } },
 });
 
+// The topic is a button under the name. The header has no room for 44px of it; 24 is the least.
+globalStyle(scoped(sel(roomHeader.HeaderTopic)), {
+  '@media': { [MOBILE_MEDIA]: { marginTop: toRem(-2), padding: `${toRem(2)} 0` } },
+});
+
 /* ── Choices: a ring marks the picked one, not a wash of accent ───────────── */
 
 const choice = `button${base(SequenceCard)}`;
@@ -119,7 +126,7 @@ const lobbyHero = `${inPage}:has(${base(Avatar)})`;
 globalStyle(scoped(lobbyHero), {
   vars: { [config.fontSize.H2]: config.fontSize.H1, [config.lineHeight.H2]: config.lineHeight.H1 },
 });
-globalStyle(scoped(`${lobbyHero} div:has(> h2)`), {
+globalStyle(scoped(`${lobbyHero} div:has(> [data-page-hero])`), {
   flexDirection: 'row',
   alignItems: 'center',
   gap: toRem(20),
@@ -171,7 +178,8 @@ globalStyle(scoped(sel(html.CodeBlock)), {
 globalStyle(scoped(sel(html.CodeBlockHeader)), {
   backgroundColor: 'transparent',
   borderBottomWidth: 0,
-  color: design.Ink.Dim,
+  // The message around it is at 90% already, which dim ink alone has no room for.
+  color: `color-mix(in srgb, ${design.Ink.Dim} 80%, ${design.Ink.Main})`,
 });
 globalStyle(scoped(sel(html.Code)), { borderWidth: 0, borderRadius: toRem(6) });
 
@@ -420,7 +428,11 @@ globalStyle(scoped(`${dialog} :not(${anyRow}) + ${anyRow}`, `${settingRow}:first
   borderTopWidth: 0,
 });
 globalStyle(scoped(`${settingRow}[data-dependent]`), { marginLeft: toRem(18) });
-globalStyle(scoped(`${settingRow}[data-disabled]`), { color: design.Ink.Dim });
+// Dim ink is as faint as text may be, so folds' opacity for quiet text does not come on top.
+globalStyle(scoped(`${settingRow}[data-disabled]`), {
+  color: design.Ink.Dim,
+  vars: { [config.opacity.P300]: '1', [config.opacity.P400]: '1' },
+});
 globalStyle(scoped(`${dialog} h3`), {
   opacity: 1,
   fontSize: config.fontSize.T200,

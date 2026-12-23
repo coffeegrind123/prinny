@@ -8,8 +8,6 @@ import {
   IconButton,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
@@ -18,10 +16,11 @@ import {
   config,
   toRem,
 } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { JoinRule, Room } from 'matrix-js-sdk';
 import { RoomJoinRulesEventContent } from 'matrix-js-sdk/lib/types';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../../state/mDirectList';
 import {
@@ -67,7 +66,7 @@ import {
 } from '../../../hooks/useRoomOrder';
 import { RoomSortMode } from '../../../../types/matrix/accountData';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
-import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page';
+import { PageNav, PageNavContent, PageNavHeader, PageNavTitle } from '../../../components/page';
 import { usePowerLevels, useRoomsPowerLevels } from '../../../hooks/usePowerLevels';
 import { useRecursiveChildScopeFactory, useSpaceChildren } from '../../../state/hooks/roomList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
@@ -225,6 +224,8 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(({ room, requestClo
                 )
               }
               radii="300"
+              aria-haspopup="menu"
+              aria-expanded={opened}
               aria-pressed={opened}
               onClick={handleOpen}
             >
@@ -407,13 +408,13 @@ function SpaceHeader() {
       <PageNavHeader>
         <Box alignItems="Center" grow="Yes" gap="300">
           <Box grow="Yes" alignItems="Center" gap="100">
-            <Text size="H4" truncate>
-              {spaceName}
-            </Text>
+            <PageNavTitle>{spaceName}</PageNavTitle>
             {joinRules?.join_rule !== JoinRule.Public && <Icon src={Icons.Lock} size="50" />}
           </Box>
           <Box shrink="No">
             <IconButton
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               aria-pressed={!!menuAnchor}
               variant="Background"
               onClick={handleOpenMenu}
@@ -733,7 +734,7 @@ export function Space() {
     getSpaceRoomPath(spaceIdOrAlias, getCanonicalAliasOrRoomId(mx, roomId));
 
   return (
-    <PageNav resizable>
+    <PageNav label={space.name} resizable>
       <SpaceHeader />
       <PageNavContent scrollRef={scrollRef}>
         <Box direction="Column" gap="300">

@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Checkbox,
   Input,
   Overlay,
   OverlayBackdrop,
@@ -10,6 +9,7 @@ import {
   Text,
   color,
 } from 'folds';
+import { Checkbox } from '../../../components/labelled-control';
 import { ChangeEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AuthDict,
@@ -453,6 +453,7 @@ export function PasswordRegisterForm({
             Username
           </Text>
           <Input
+            aria-label="Username"
             variant="Background"
             defaultValue={defaultUsername}
             name="usernameInput"
@@ -492,6 +493,7 @@ export function PasswordRegisterForm({
                   Password
                 </Text>
                 <PasswordInput
+                  aria-label="Password"
                   ref={passRef}
                   onChange={doMatch}
                   name="passwordInput"
@@ -523,6 +525,7 @@ export function PasswordRegisterForm({
                   Confirm Password
                 </Text>
                 <PasswordInput
+                  aria-label="Confirm Password"
                   ref={confPassRef}
                   onChange={doMatch}
                   name="confirmPasswordInput"
@@ -546,6 +549,7 @@ export function PasswordRegisterForm({
                 : 'Registration Token (Optional)'}
             </Text>
             <Input
+              aria-label="Registration token"
               variant="Background"
               defaultValue={defaultRegisterToken}
               name="tokenInput"
@@ -572,6 +576,7 @@ export function PasswordRegisterForm({
               {requiredStageInFlows(uiaFlows, AuthType.Email) ? 'Email' : 'Email (Optional)'}
             </Text>
             <Input
+              aria-label="Email"
               variant="Background"
               defaultValue={defaultEmail}
               name="emailInput"
@@ -615,7 +620,13 @@ export function PasswordRegisterForm({
 
         {hasStageInFlows(uiaFlows, AuthType.Terms) && termUrl && (
           <Box alignItems="Center" gap="200">
-            <Checkbox name="termsInput" size="300" variant="Primary" required />
+            <Checkbox
+              aria-label="I accept the terms and conditions"
+              name="termsInput"
+              size="300"
+              variant="Primary"
+              required
+            />
             <Text size="T300">
               I accept server{' '}
               <a href={termUrl} target="_blank" rel="noreferrer">

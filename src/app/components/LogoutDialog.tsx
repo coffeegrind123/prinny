@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useState } from 'react';
-import { Dialog, Header, config, Box, Text, Button, Spinner, color } from 'folds';
+import { Header, config, Box, Text, Button, Spinner, color } from 'folds';
+import { Dialog, DialogTitle } from './dialog';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
 import { logoutClient } from '../../client/initMatrix';
 import { useMatrixClient } from '../hooks/useMatrixClient';
@@ -90,7 +91,7 @@ export const LogoutDialog = forwardRef<HTMLDivElement, LogoutDialogProps>(
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">Logout</Text>
+            <DialogTitle size="H4">Logout</DialogTitle>
           </Box>
         </Header>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">

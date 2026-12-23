@@ -1,5 +1,6 @@
-import { FocusTrap } from 'focus-trap-react';
-import { Box, Button, config, Menu, PopOut, RectCords, Text } from 'folds';
+import { FocusTrap } from './focus-trap';
+import { Box, Button, config, PopOut, RectCords, Text } from 'folds';
+import { Menu, MenuKind } from './menu';
 import { MouseEventHandler, ReactNode, useState } from 'react';
 import { stopPropagation } from '../utils/keyboard';
 
@@ -29,6 +30,8 @@ export function HexColorPickerPopOut({ picker, onRemove, children }: HexColorPic
           }}
         >
           <Menu
+            kind={MenuKind.Panel}
+            aria-label="Pick a Color"
             style={{
               padding: config.space.S100,
               borderRadius: config.radii.R500,

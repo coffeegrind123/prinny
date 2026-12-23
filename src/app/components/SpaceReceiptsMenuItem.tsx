@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Box, Icon, Icons, MenuItem, Spinner, Text } from 'folds';
+import { Box, Icon, Icons, Spinner, Text } from 'folds';
+import { MenuItem } from './menu';
 import { Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useSetting } from '../state/hooks/settings';

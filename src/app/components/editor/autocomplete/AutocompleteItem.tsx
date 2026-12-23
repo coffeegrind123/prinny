@@ -1,5 +1,6 @@
 import { CSSProperties, MouseEvent, ReactNode, useEffect, useRef } from 'react';
-import { MenuItem } from 'folds';
+
+import { MenuItem } from '../../menu';
 
 type AutocompleteItemProps = {
   active: boolean;

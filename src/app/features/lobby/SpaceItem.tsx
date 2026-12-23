@@ -11,12 +11,11 @@ import {
   toRem,
   Spinner,
   PopOut,
-  Menu,
-  MenuItem,
   RectCords,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import classNames from 'classnames';
 import { MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
@@ -304,6 +303,8 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
         radii="Pill"
         before={<Icon src={Icons.Plus} size="50" />}
         onClick={handleAddRoom}
+        aria-haspopup="menu"
+        aria-expanded={!!cords}
         aria-pressed={!!cords}
       >
         <Text size="B300">Add Room</Text>
@@ -371,6 +372,8 @@ function AddSpaceButton({ item }: { item: HierarchyItem }) {
         radii="Pill"
         before={<Icon src={Icons.Plus} size="50" />}
         onClick={handleAddSpace}
+        aria-haspopup="menu"
+        aria-expanded={!!cords}
         aria-pressed={!!cords}
       >
         <Text size="B300">Add Space</Text>

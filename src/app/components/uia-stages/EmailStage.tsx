@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useMemo, useState, FormEventHandler } from 'react';
-import { Dialog, Text, Box, Button, config, Input, color, Spinner } from 'folds';
+import { Text, Box, Button, config, Input, color, Spinner } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { AuthDict, AuthType, MatrixError } from 'matrix-js-sdk';
 import { StageComponentProps } from './types';
 import { AsyncState, AsyncStatus } from '../../hooks/useAsyncCallback';
@@ -77,12 +78,13 @@ function EmailErrorDialog({
         gap="400"
       >
         <Box direction="Column" gap="100">
-          <Text size="H4">{title}</Text>
+          <DialogTitle size="H4">{title}</DialogTitle>
           <Text>{message}</Text>
           <Text as="label" size="L400" style={{ paddingTop: config.space.S400 }}>
             Email
           </Text>
           <Input
+            aria-label="Email"
             name="retryEmailInput"
             variant="Background"
             size="500"
@@ -205,7 +207,7 @@ export function EmailStageDialog({
       <Dialog>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
           <Box direction="Column" gap="200">
-            <Text size="H4">Check Your Inbox</Text>
+            <DialogTitle size="H4">Check Your Inbox</DialogTitle>
             <Text>
               We sent a link to <b>{sentTo}</b>. Open it to confirm your address.
               {pollAuthDict

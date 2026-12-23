@@ -37,7 +37,7 @@ export function CreateRoomTypeSelector({
             <Text size="H6" style={{ flexShrink: 0 }}>
               Chat Room
             </Text>
-            <Text size="T300" priority="300" truncate>
+            <Text size="T300" priority="400" truncate>
               - Messages, photos, and videos.
             </Text>
           </Box>
@@ -62,7 +62,7 @@ export function CreateRoomTypeSelector({
             <Text size="H6" style={{ flexShrink: 0 }}>
               Voice Room
             </Text>
-            <Text size="T300" priority="300" truncate>
+            <Text size="T300" priority="400" truncate>
               - Live audio and video conversations.
             </Text>
             <BetaNoticeBadge />

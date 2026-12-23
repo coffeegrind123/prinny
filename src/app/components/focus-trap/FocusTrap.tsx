@@ -1,0 +1,100 @@
+import {
+  cloneElement,
+  ComponentProps,
+  createContext,
+  ReactElement,
+  ReactNode,
+  Ref,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+// eslint-disable-next-line no-restricted-imports -- this is the wrapper the rule points to
+import { FocusTrap as BaseFocusTrap } from 'focus-trap-react';
+import { stopPropagation } from '../../utils/keyboard';
+import {
+  addLayer,
+  escapeFromField,
+  findInitialFocus,
+  findOpeners,
+  holdAppInert,
+  returnFocus,
+} from './opener';
+
+type FocusTrapProps = Omit<ComponentProps<typeof BaseFocusTrap>, 'children'> & {
+  children: ReactNode;
+};
+
+const OpenerContext = createContext<HTMLElement | undefined>(undefined);
+
+/** The control that opened the overlay this is in. */
+export const useOpener = (): HTMLElement | undefined => useContext(OpenerContext);
+
+/**
+ * focus-trap-react, with the parts every menu and dialog here needs:
+ *
+ *   open   ─► focus moves in: a field, the current row, or the overlay itself
+ *   close  ─► focus goes back to the opener, unless something else took it
+ *
+ * The child must be the overlay's own element, or forward its ref to it.
+ */
+export function FocusTrap({ children, focusTrapOptions, ...props }: FocusTrapProps) {
+  const child = children as ReactElement<{ ref?: Ref<HTMLElement> }>;
+  const [openers] = useState(findOpeners);
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const removeLayer = addLayer({ container: () => containerRef.current, openers });
+    const releaseApp =
+      containerRef.current?.getAttribute('aria-modal') === 'true' ? holdAppInert() : undefined;
+    return () => {
+      removeLayer();
+      releaseApp?.();
+      // After React's commit: slate ignores focus events that arrive during one.
+      setTimeout(() => returnFocus(openers));
+    };
+  }, [openers]);
+
+  const options = focusTrapOptions ?? {};
+  const { initialFocus, isKeyForward, isKeyBackward, escapeDeactivates } = options;
+  // A menu moves by arrow keys itself, with Home, End and letters; here only Tab is left.
+  const unlessMenu = (isKey: ((evt: KeyboardEvent) => boolean) | undefined, shift: boolean) =>
+    isKey &&
+    ((evt: KeyboardEvent) =>
+      containerRef.current?.getAttribute('role') === 'menu'
+        ? evt.key === 'Tab' && evt.shiftKey === shift
+        : isKey(evt));
+
+  const childRef = child.props.ref;
+
+  return (
+    <OpenerContext.Provider value={openers[0]}>
+      <BaseFocusTrap
+        {...props}
+        focusTrapOptions={{
+          ...options,
+          initialFocus:
+            initialFocus === false || initialFocus === undefined
+              ? () => (containerRef.current && findInitialFocus(containerRef.current)) ?? false
+              : initialFocus,
+          returnFocusOnDeactivate: false,
+          escapeDeactivates:
+            escapeDeactivates === stopPropagation
+              ? (evt) => escapeFromField(evt, containerRef.current) ?? stopPropagation(evt)
+              : escapeDeactivates,
+          ...(isKeyForward ? { isKeyForward: unlessMenu(isKeyForward, false) } : {}),
+          ...(isKeyBackward ? { isKeyBackward: unlessMenu(isKeyBackward, true) } : {}),
+        }}
+      >
+        {cloneElement(child, {
+          ref: (node: HTMLElement | null) => {
+            containerRef.current = node;
+            if (typeof childRef === 'function') childRef(node);
+            else if (childRef) childRef.current = node;
+          },
+        })}
+      </BaseFocusTrap>
+    </OpenerContext.Provider>
+  );
+}

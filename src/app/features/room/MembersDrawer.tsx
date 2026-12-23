@@ -18,7 +18,6 @@ import {
   IconButton,
   Icons,
   Input,
-  MenuItem,
   PopOut,
   RectCords,
   Scroll,
@@ -28,6 +27,7 @@ import {
   TooltipProvider,
   config,
 } from 'folds';
+import { MenuItem } from '../../components/menu';
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import classNames from 'classnames';
@@ -323,6 +323,8 @@ export function MembersDrawer({ room, members, overlay, onClose }: MembersDrawer
 
   return (
     <Box
+      as="section"
+      aria-label="Members and search"
       className={classNames(
         overlay ? css.MembersDrawerOverlay : css.MembersDrawer,
         ContainerColor({ variant: 'Background' }),
@@ -368,6 +370,7 @@ export function MembersDrawer({ room, members, overlay, onClose }: MembersDrawer
       </Header>
       <Box className={css.MembersDrawerSearch} direction="Column" shrink="No">
         <Input
+          aria-label="Search people and messages"
           ref={searchInputRef}
           onChange={handleSearchChange}
           style={{ paddingRight: config.space.S200 }}
@@ -437,6 +440,8 @@ export function MembersDrawer({ room, members, overlay, onClose }: MembersDrawer
                       }
                     >
                       <Chip
+                        aria-haspopup="menu"
+                        aria-expanded={!!anchor}
                         onClick={
                           ((evt) =>
                             setAnchor(
@@ -472,6 +477,8 @@ export function MembersDrawer({ room, members, overlay, onClose }: MembersDrawer
                       }
                     >
                       <Chip
+                        aria-haspopup="menu"
+                        aria-expanded={!!anchor}
                         onClick={
                           ((evt) =>
                             setAnchor(

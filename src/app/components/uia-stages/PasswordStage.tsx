@@ -1,4 +1,5 @@
-import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Icons, Text } from 'folds';
+import { Box, Button, color, config, Header, Icon, IconButton, Icons, Text } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { FormEventHandler } from 'react';
 import { AuthType } from 'matrix-js-sdk';
 import { StageComponentProps } from './types';
@@ -44,7 +45,7 @@ export function PasswordStage({
         size="500"
       >
         <Box grow="Yes">
-          <Text size="H4">Account Password</Text>
+          <DialogTitle size="H4">Account Password</DialogTitle>
         </Box>
         <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
           <Icon src={Icons.Cross} />
@@ -64,7 +65,14 @@ export function PasswordStage({
           </Text>
           <Box direction="Column" gap="100">
             <Text size="L400">Password</Text>
-            <PasswordInput size="400" name="passwordInput" outlined autoFocus required />
+            <PasswordInput
+              aria-label="Password"
+              size="400"
+              name="passwordInput"
+              outlined
+              autoFocus
+              required
+            />
             {errorCode && (
               <Box alignItems="Center" gap="100" style={{ color: color.Critical.Main }}>
                 <Icon size="50" src={Icons.Warning} filled />

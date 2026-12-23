@@ -28,7 +28,7 @@ export function SidebarNav() {
   const layout = useShellLayout();
 
   return (
-    <Sidebar>
+    <Sidebar as="nav" aria-label="Spaces">
       <SidebarContent
         scrollable={
           <Scroll ref={scrollRef} variant="Background" size="0">

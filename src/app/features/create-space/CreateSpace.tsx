@@ -1,6 +1,7 @@
 import { FormEventHandler, useCallback, useEffect, useState } from 'react';
 import { MatrixError, Room } from 'matrix-js-sdk';
-import { Box, Button, Chip, color, config, Icon, Icons, Input, Spinner, Switch, Text } from 'folds';
+import { Box, Button, Chip, color, config, Icon, Icons, Input, Spinner, Text } from 'folds';
+import { Switch } from '../../components/labelled-control';
 import { ProseTextArea } from '../../components/spellcheck';
 import { SettingTile } from '../../components/setting-tile';
 import { SequenceCard } from '../../components/sequence-card';

@@ -26,6 +26,7 @@ export function SearchInput({ active, loading, searchInputRef, onSearch, onReset
       <span data-spacing-node />
       <Text size="L400">Search</Text>
       <Input
+        aria-label="Search"
         ref={searchInputRef}
         style={{ paddingRight: config.space.S300 }}
         name="searchInput"

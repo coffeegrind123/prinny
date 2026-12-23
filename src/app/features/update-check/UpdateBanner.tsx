@@ -40,7 +40,7 @@ export function UpdateBanner() {
             centred in the space *left of* the button rather than in the
             banner, which reads as slightly-off rather than centred. */}
         <Box shrink="No" aria-hidden style={{ visibility: 'hidden' }}>
-          <IconButton size="300" variant="SurfaceVariant" tabIndex={-1}>
+          <IconButton aria-label="Check again" size="300" variant="SurfaceVariant" tabIndex={-1}>
             <Icon src={Icons.Reload} />
           </IconButton>
         </Box>
@@ -56,7 +56,12 @@ export function UpdateBanner() {
             Update check failed: {error}
           </Text>
         </Box>
-        <IconButton size="300" variant="SurfaceVariant" onClick={checkForUpdate}>
+        <IconButton
+          aria-label="Check again"
+          size="300"
+          variant="SurfaceVariant"
+          onClick={checkForUpdate}
+        >
           <Icon src={Icons.Reload} />
         </IconButton>
       </Box>

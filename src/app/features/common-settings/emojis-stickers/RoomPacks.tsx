@@ -14,8 +14,8 @@ import {
   Spinner,
   color,
   IconButton,
-  Menu,
 } from 'folds';
+import { Menu, MenuKind } from '../../../components/menu';
 import { MatrixError } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
 import {
@@ -109,6 +109,7 @@ function CreatePackTile({ packs, roomId }: CreatePackTileProps) {
           <Box direction="Column" gap="100" grow="Yes">
             <Text size="L400">Name</Text>
             <Input
+              aria-label="Name"
               name="nameInput"
               required
               size="400"
@@ -310,6 +311,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
 
       {hasChanges && (
         <Menu
+          kind={MenuKind.Plain}
           style={{
             position: 'sticky',
             padding: config.space.S200,

@@ -1,7 +1,6 @@
 import { FormEventHandler, ReactNode, useCallback, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
-  Dialog,
   Overlay,
   OverlayCenter,
   OverlayBackdrop,
@@ -15,8 +14,9 @@ import {
   color,
   Button,
   Spinner,
-  Checkbox,
 } from 'folds';
+import { Checkbox } from '../labelled-control';
+import { Dialog, DialogTitle } from '../dialog';
 import { ProseTextArea } from '../spellcheck';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../utils/keyboard';
@@ -99,7 +99,7 @@ export function ReportPrompt({
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">{title}</Text>
+                <DialogTitle size="H4">{title}</DialogTitle>
               </Box>
               <IconButton
                 size="300"

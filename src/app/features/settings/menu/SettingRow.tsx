@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Box, Switch, Text } from 'folds';
+import { Box, Text } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';

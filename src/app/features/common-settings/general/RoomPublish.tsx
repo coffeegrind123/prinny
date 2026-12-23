@@ -1,4 +1,5 @@
-import { Box, color, Spinner, Switch, Text } from 'folds';
+import { Box, color, Spinner, Text } from 'folds';
+import { Switch } from '../../../components/labelled-control';
 import { JoinRule } from 'matrix-js-sdk';
 import { RoomJoinRulesEventContent } from 'matrix-js-sdk/lib/types';
 import { SequenceCard } from '../../../components/sequence-card';

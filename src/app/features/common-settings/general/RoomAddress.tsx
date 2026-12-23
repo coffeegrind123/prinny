@@ -3,7 +3,6 @@ import {
   Badge,
   Box,
   Button,
-  Checkbox,
   Chip,
   color,
   config,
@@ -14,6 +13,7 @@ import {
   Text,
   toRem,
 } from 'folds';
+import { Checkbox } from '../../../components/labelled-control';
 import { MatrixError } from 'matrix-js-sdk';
 import { SettingTile } from '../../../components/setting-tile';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -162,6 +162,7 @@ function LocalAddressInput({ addLocalAlias }: { addLocalAlias: (alias: string) =
       <Box gap="200">
         <Box grow="Yes" direction="Column">
           <Input
+            aria-label="New address"
             name="aliasInput"
             variant="Secondary"
             size="400"
@@ -329,6 +330,7 @@ function LocalAddressesList({
           <Box key={alias} as="span" alignItems="Center" gap="200">
             <Box shrink="No">
               <Checkbox
+                aria-label={alias}
                 checked={selected}
                 onClick={() => toggleSelect(alias)}
                 size="50"

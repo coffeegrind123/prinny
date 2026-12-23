@@ -1,5 +1,6 @@
-import { FocusTrap } from 'focus-trap-react';
-import { config, Menu, MenuItem, Text } from 'folds';
+import { FocusTrap } from './focus-trap';
+import { config, Text } from 'folds';
+import { Menu, MenuItem } from './menu';
 import { stopPropagation } from '../utils/keyboard';
 import { useMembershipFilterMenu } from '../hooks/useMemberFilter';
 

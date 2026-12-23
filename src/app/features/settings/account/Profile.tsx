@@ -18,18 +18,17 @@ import {
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
-  Modal,
-  Dialog,
   Header,
   config,
   Spinner,
   color,
   PopOut,
   RectCords,
-  Switch,
 } from 'folds';
+import { Switch } from '../../../components/labelled-control';
+import { Modal, Dialog, DialogTitle } from '../../../components/dialog';
 import { ProseTextArea } from '../../../components/spellcheck';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -214,7 +213,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Remove Avatar</Text>
+                  <DialogTitle size="H4">Remove Avatar</DialogTitle>
                 </Box>
                 <IconButton
                   size="300"
@@ -533,6 +532,7 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
         >
           <Box grow="Yes" direction="Column">
             <Input
+              aria-label="Display name"
               required
               name="displayNameInput"
               value={displayName}
@@ -855,6 +855,8 @@ function ProfileStatus({ userId }: { userId: string }) {
                 variant="Secondary"
                 radii="300"
                 aria-label={emoji ? `Status emoji ${emoji}, change` : 'Pick a status emoji'}
+                aria-haspopup="dialog"
+                aria-expanded={!!emojiCords}
                 aria-pressed={!!emojiCords}
                 onClick={(evt) => setEmojiCords(evt.currentTarget.getBoundingClientRect())}
               >

@@ -6,14 +6,14 @@ import {
   Icon,
   IconButton,
   Icons,
-  Menu,
   PopOut,
   RectCords,
   Text,
   config,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useNavigate } from 'react-router-dom';
 import {
   NavCategory,
@@ -24,7 +24,7 @@ import {
 import { getDirectCreatePath } from '../../pathUtils';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { useDirectRooms } from './useDirectRooms';
-import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page';
+import { PageNav, PageNavContent, PageNavHeader, PageNavTitle } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useShellLayout } from '../../../hooks/useShellLayout';
 import {
@@ -78,6 +78,8 @@ function DirectHeader({ rooms }: { rooms: string[] }) {
             <Chip
               variant="Background"
               radii="400"
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               aria-pressed={!!menuAnchor}
               onClick={handleOpenMenu}
               title="Direct Messages"
@@ -91,12 +93,12 @@ function DirectHeader({ rooms }: { rooms: string[] }) {
         ) : (
           <Box alignItems="Center" grow="Yes" gap="300">
             <Box grow="Yes">
-              <Text size="H4" truncate>
-                Direct Messages
-              </Text>
+              <PageNavTitle>Direct Messages</PageNavTitle>
             </Box>
             <Box>
               <IconButton
+                aria-haspopup="menu"
+                aria-expanded={!!menuAnchor}
                 aria-pressed={!!menuAnchor}
                 variant="Background"
                 onClick={handleOpenMenu}
@@ -169,7 +171,7 @@ function DirectNav() {
   const noRoomToDisplay = directs.length === 0;
 
   return (
-    <PageNav resizable collapsible>
+    <PageNav label="Direct Messages" resizable collapsible>
       <DirectHeader rooms={directs} />
       {noRoomToDisplay ? (
         <DirectEmpty />

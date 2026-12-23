@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Icon, Icons, MenuItem, Text } from 'folds';
+import { Icon, Icons, Text } from 'folds';
+import { MenuItem } from '../menu';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useReportSupport } from '../../hooks/useReportSupport';
 import { reportRoom } from '../../utils/report';

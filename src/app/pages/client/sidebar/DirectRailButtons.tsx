@@ -1,9 +1,10 @@
 import { MouseEventHandler, forwardRef, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text, config, toRem } from 'folds';
+import { Box, Icon, Icons, PopOut, RectCords, Text, config, toRem } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
 import { Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getDirectRoomPath } from '../../pathUtils';

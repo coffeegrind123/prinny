@@ -1,4 +1,4 @@
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Avatar,
   Box,
@@ -7,14 +7,14 @@ import {
   Icons,
   Input,
   Line,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
   Scroll,
   Text,
 } from 'folds';
+import { MenuItem } from '../../components/menu';
+import { Modal } from '../../components/dialog';
 import * as css from './Search.css';
 import {
   ChangeEventHandler,
@@ -287,7 +287,7 @@ export function Search({ requestClose }: SearchProps) {
             },
           }}
         >
-          <Modal size="400" className={css.SearchModal}>
+          <Modal size="400" aria-label="Search" className={css.SearchModal}>
             <Box
               shrink="No"
               style={{ padding: config.space.S400, paddingBottom: 0 }}
@@ -300,6 +300,7 @@ export function Search({ requestClose }: SearchProps) {
                 radii="400"
                 outlined
                 placeholder="Search"
+                aria-label="Search"
                 before={<Icon size="200" src={Icons.Search} />}
                 onChange={handleInputChange}
                 onKeyDown={handleInputKeyDown}

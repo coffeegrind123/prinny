@@ -1,6 +1,7 @@
-import { Chip, config, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text } from 'folds';
+import { Chip, config, Icon, Icons, PopOut, RectCords, Text } from 'folds';
+import { Menu, MenuItem } from '../menu';
 import { MouseEventHandler, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { PowerColorBadge, PowerIcon } from '../power';
@@ -90,6 +91,8 @@ export function CreatorChip() {
         }
         after={tagIconSrc ? <PowerIcon size="50" iconSrc={tagIconSrc} /> : undefined}
         onClick={open}
+        aria-haspopup="menu"
+        aria-expanded={!!cords}
         aria-pressed={!!cords}
       >
         <Text size="B300" truncate>

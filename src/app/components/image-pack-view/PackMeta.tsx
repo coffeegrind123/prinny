@@ -201,11 +201,19 @@ export function ImagePackProfileEdit({ meta, onCancel, onSave }: ImagePackProfil
       </Box>
       <Box direction="Inherit" gap="100">
         <Text size="L400">Name</Text>
-        <Input name="nameInput" defaultValue={meta.name} variant="Secondary" radii="300" required />
+        <Input
+          aria-label="Name"
+          name="nameInput"
+          defaultValue={meta.name}
+          variant="Secondary"
+          radii="300"
+          required
+        />
       </Box>
       <Box direction="Inherit" gap="100">
         <Text size="L400">Attribution</Text>
         <ProseTextArea
+          aria-label="Attribution"
           name="attributionTextArea"
           defaultValue={meta.attribution}
           variant="Secondary"

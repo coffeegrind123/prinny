@@ -1,6 +1,7 @@
 /* eslint-disable react/no-array-index-key */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Box, Button, Chip, config, Icon, Icons, Menu, Spinner, Text } from 'folds';
+import { Badge, Box, Button, Chip, config, Icon, Icons, Spinner, Text } from 'folds';
+import { Menu, MenuKind } from '../../../components/menu';
 import { produce } from 'immer';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -136,7 +137,9 @@ export function PermissionGroups({
                     outlined={powerChanges}
                     fill="Soft"
                     radii="Pill"
-                    aria-selected={opened}
+                    aria-haspopup="menu"
+                    aria-expanded={opened}
+                    aria-pressed={opened}
                     disabled={!canEdit || applyingChanges}
                     after={
                       powerChanges && (
@@ -200,7 +203,9 @@ export function PermissionGroups({
                           outlined={powerChanges}
                           fill="Soft"
                           radii="Pill"
-                          aria-selected={opened}
+                          aria-haspopup="menu"
+                          aria-expanded={opened}
+                          aria-pressed={opened}
                           disabled={!canEdit || applyingChanges}
                           after={
                             powerChanges && (
@@ -234,6 +239,7 @@ export function PermissionGroups({
 
       {hasChanges && (
         <Menu
+          kind={MenuKind.Plain}
           style={{
             position: 'sticky',
             padding: config.space.S200,

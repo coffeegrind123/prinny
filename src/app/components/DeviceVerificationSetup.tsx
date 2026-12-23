@@ -7,7 +7,6 @@ import {
   useState,
 } from 'react';
 import {
-  Dialog,
   Header,
   Box,
   Overlay,
@@ -19,13 +18,14 @@ import {
   Icons,
   config,
   Button,
-  Checkbox,
   Chip,
   color,
   Spinner,
 } from 'folds';
+import { Checkbox } from './labelled-control';
+import { Dialog, DialogTitle } from './dialog';
 import FileSaver from '../utils/save-file';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import to from '../utils/await-to';
 import { AuthDict, IAuthData, MatrixError, UIAuthCallback } from 'matrix-js-sdk';
 import { PasswordInput } from './password-input';
@@ -281,7 +281,12 @@ export function SetupVerification({
       </Text>
       <Box direction="Column" gap="100">
         <Text size="L400">Passphrase (optional)</Text>
-        <PasswordInput name="passphraseInput" size="400" readOnly={loading} />
+        <PasswordInput
+          aria-label="Passphrase (optional)"
+          name="passphraseInput"
+          size="400"
+          readOnly={loading}
+        />
         <Text size="T200" priority="300">
           A passphrase is a memorable way to produce the same key. It is not your login password.
           Use a long one: a weak passphrase can be guessed by anyone who can read your account data.
@@ -453,9 +458,9 @@ export const DeviceVerificationSetup = forwardRef<HTMLDivElement, DeviceVerifica
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">
+            <DialogTitle size="H4">
               {mode === SetupMode.TurnOn ? 'Turn on recovery' : 'Set up recovery'}
-            </Text>
+            </DialogTitle>
           </Box>
           {/* Once a key exists it must be saved first, so only Done closes the dialog. */}
           {!recoveryKey && (
@@ -495,7 +500,7 @@ export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerifica
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">Reset encryption identity</Text>
+            <DialogTitle size="H4">Reset encryption identity</DialogTitle>
           </Box>
           {/* Closable until the new key exists (it must be seen), except while setup runs. A
               cancelled password used to leave the dialog with no way out. */}

@@ -1,7 +1,13 @@
 import { useRef } from 'react';
-import { Box, Icon, Icons, Text, Scroll, IconButton } from 'folds';
+import { Box, Icon, Icons, Scroll, IconButton } from 'folds';
 import { useAtomValue } from 'jotai';
-import { Page, PageContent, PageContentCenter, PageHeader } from '../../../components/page';
+import {
+  Page,
+  PageContent,
+  PageContentCenter,
+  PageHeader,
+  PageTitle,
+} from '../../../components/page';
 import { MessageSearch } from '../../../features/message-search';
 import { useSpace } from '../../../hooks/useSpace';
 import { useRecursiveChildRoomScopeFactory, useSpaceChildren } from '../../../state/hooks/roomList';
@@ -43,9 +49,7 @@ export function SpaceSearch() {
           </Box>
           <Box justifyContent="Center" alignItems="Center" gap="200">
             {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Search} />}
-            <Text size="H3" truncate>
-              Message Search
-            </Text>
+            <PageTitle>Message Search</PageTitle>
           </Box>
           <Box grow="Yes" basis="No" />
         </Box>

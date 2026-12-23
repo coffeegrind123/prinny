@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { MatrixEvent, Room } from 'matrix-js-sdk';
-import { Icon, Icons, MenuItem, Text, color } from 'folds';
+import { Icon, Icons, Text, color } from 'folds';
+import { MenuItem } from '../../../components/menu';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRoomBookmarks } from '../../../hooks/useBookmarks';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';

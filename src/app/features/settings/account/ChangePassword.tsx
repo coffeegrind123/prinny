@@ -1,5 +1,6 @@
 import { FormEventHandler, useCallback, useState } from 'react';
-import { Box, Button, Checkbox, Spinner, Text, color, config } from 'folds';
+import { Box, Button, Spinner, Text, color, config } from 'folds';
+import { Checkbox } from '../../../components/labelled-control';
 import { MatrixError } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -79,6 +80,7 @@ export function ChangePassword() {
           <Box direction="Column" gap="100">
             <Text size="L400">Current Password</Text>
             <PasswordInput
+              aria-label="Current Password"
               name="oldPassword"
               size="400"
               radii="300"
@@ -93,6 +95,7 @@ export function ChangePassword() {
                 <Box direction="Column" gap="100">
                   <Text size="L400">New Password</Text>
                   <PasswordInput
+                    aria-label="New Password"
                     ref={passRef}
                     name="newPassword"
                     size="400"
@@ -105,6 +108,7 @@ export function ChangePassword() {
                 <Box direction="Column" gap="100">
                   <Text size="L400">Confirm New Password</Text>
                   <PasswordInput
+                    aria-label="Confirm New Password"
                     ref={confPassRef}
                     name="confirmPassword"
                     size="400"

@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
-import { Badge, Box, config, Icon, Icons, MainColor, Menu, MenuItem, Text } from 'folds';
+import { Badge, Box, config, Icon, Icons, MainColor, Text } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
 import { UserHero, UserHeroName } from '../../components/user-profile/UserHero';
 import { UserBiography } from '../../components/user-profile/UserBiography';
 import { UserRichPresence } from '../../components/user-profile/UserRichPresence';
@@ -83,6 +84,7 @@ export const OwnProfileCard = forwardRef<HTMLDivElement, OwnProfileCardProps>(
 
     return (
       <Menu
+        kind={MenuKind.Panel}
         ref={ref}
         role="dialog"
         aria-label="Your Profile"

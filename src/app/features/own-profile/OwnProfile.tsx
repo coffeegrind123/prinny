@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { PopOut, RectCords } from 'folds';
 import { Modal500 } from '../../components/Modal500';
 import { Settings, SettingsPages } from '../settings';

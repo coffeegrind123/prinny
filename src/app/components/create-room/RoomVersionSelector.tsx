@@ -1,18 +1,7 @@
 import { MouseEventHandler, useState } from 'react';
-import {
-  Box,
-  Button,
-  Chip,
-  config,
-  Icon,
-  Icons,
-  Menu,
-  PopOut,
-  RectCords,
-  Text,
-  toRem,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Button, Chip, config, Icon, Icons, PopOut, RectCords, Text, toRem } from 'folds';
+import { Menu, MenuKind } from '../menu';
+import { FocusTrap } from '../focus-trap';
 import { SettingTile } from '../setting-tile';
 import { SequenceCard } from '../sequence-card';
 import { stopPropagation } from '../../utils/keyboard';
@@ -67,7 +56,7 @@ export function RoomVersionSelector({
                   escapeDeactivates: stopPropagation,
                 }}
               >
-                <Menu>
+                <Menu kind={MenuKind.Panel} aria-label="Room Version">
                   <Box
                     direction="Column"
                     gap="200"
@@ -103,6 +92,8 @@ export function RoomVersionSelector({
               variant="Secondary"
               fill="Soft"
               radii="300"
+              aria-haspopup="dialog"
+              aria-expanded={!!menuCords}
               aria-pressed={!!menuCords}
               before={<Icon size="50" src={menuCords ? Icons.ChevronTop : Icons.ChevronBottom} />}
               disabled={disabled}

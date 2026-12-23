@@ -1,6 +1,7 @@
 import { MouseEventHandler, ReactNode, useState } from 'react';
-import { Box, Button, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text, config } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Button, Icon, Icons, PopOut, RectCords, Text, config } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { stopPropagation } from '../../../utils/keyboard';
 
 export type Option<T extends string> = { value: T; name: string; before?: ReactNode };
@@ -75,6 +76,8 @@ export function OptionPicker<T extends string>({
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         disabled={disabled}
         onClick={handleOpen}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
       >
         <Text size="T300">{name}</Text>
       </Button>

@@ -10,7 +10,6 @@ import {
   Box,
   Button,
   config,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -21,7 +20,8 @@ import {
   Spinner,
   Text,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Dialog, DialogTitle } from './dialog';
+import { FocusTrap } from './focus-trap';
 import {
   useVerificationRequestPhase,
   useVerificationRequestReceived,
@@ -351,7 +351,7 @@ export function DeviceVerification({ request, onExit }: DeviceVerificationProps)
           <Dialog variant="Surface">
             <Header style={DialogHeaderStyles} variant="Surface" size="500">
               <Box grow="Yes">
-                <Text size="H4">Device Verification</Text>
+                <DialogTitle size="H4">Device Verification</DialogTitle>
               </Box>
               <IconButton size="300" radii="300" onClick={handleCancel} aria-label="Close">
                 <Icon src={Icons.Cross} />

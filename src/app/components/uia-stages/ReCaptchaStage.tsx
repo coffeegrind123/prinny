@@ -1,4 +1,5 @@
-import { Dialog, Text, Box, Button, config } from 'folds';
+import { Text, Box, Button, config } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { AuthType } from 'matrix-js-sdk';
 import ReCAPTCHA from 'react-google-recaptcha';
 import { StageComponentProps } from './types';
@@ -44,7 +45,7 @@ function ReCaptchaErrorDialog({
     <Dialog>
       <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
         <Box direction="Column" gap="100">
-          <Text size="H4">{title}</Text>
+          <DialogTitle size="H4">{title}</DialogTitle>
           <Text>{message}</Text>
         </Box>
         <Button variant="Critical" fill="None" outlined onClick={onCancel}>
@@ -95,7 +96,7 @@ export function ReCaptchaStageDialog({ stageData, submitAuthDict, onCancel }: St
   }
 
   return (
-    <Dialog>
+    <Dialog aria-label="Confirm You Are Human">
       <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
         <Text>Please check the box below to proceed.</Text>
         {provider === 'hcaptcha' ? (

@@ -17,7 +17,7 @@ import {
 } from 'folds';
 import classNames from 'classnames';
 import { BlurhashCanvas } from '../../BlurhashCanvas';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../focus-trap';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import {
   IImageInfo,

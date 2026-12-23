@@ -5,7 +5,6 @@ import {
   Badge,
   Box,
   Button,
-  Dialog,
   Icon,
   Icons,
   Overlay,
@@ -17,8 +16,9 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import classNames from 'classnames';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import * as css from './style.css';
 import { RoomAvatar } from '../room-avatar';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
@@ -74,8 +74,8 @@ export const RoomCardBase = as<'div'>(({ className, ...props }, ref) => (
   />
 ));
 
-export const RoomCardName = as<'h6'>(({ ...props }, ref) => (
-  <Text as="h6" size="H6" truncate {...props} ref={ref} />
+export const RoomCardName = as<'h3'>(({ ...props }, ref) => (
+  <Text as="h3" size="H6" truncate {...props} ref={ref} />
 ));
 
 export const RoomCardTopic = as<'p'>(({ className, ...props }, ref) => (
@@ -118,7 +118,7 @@ function ErrorDialog({
             <Dialog variant="Surface">
               <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
                 <Box direction="Column" gap="100">
-                  <Text>{title}</Text>
+                  <DialogTitle size="T400">{title}</DialogTitle>
                   <Text style={{ color: color.Critical.Main }} size="T300" priority="400">
                     {message}
                   </Text>

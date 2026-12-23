@@ -83,14 +83,14 @@ const NavItemBase = style({
       backgroundColor: ContainerActive,
     },
     [`&:has(.${NavLink}:focus-visible)`]: {
-      outline: `${config.borderWidth.B600} solid ${ContainerLine}`,
+      outline: `${config.borderWidth.B600} solid ${color.Primary.Main}`,
       outlineOffset: `calc(-1 * ${config.borderWidth.B600})`,
     },
   },
   '@supports': {
     [`not selector(:has(.${NavLink}:focus-visible))`]: {
       ':focus-within': {
-        outline: `${config.borderWidth.B600} solid ${ContainerLine}`,
+        outline: `${config.borderWidth.B600} solid ${color.Primary.Main}`,
         outlineOffset: `calc(-1 * ${config.borderWidth.B600})`,
       },
     },

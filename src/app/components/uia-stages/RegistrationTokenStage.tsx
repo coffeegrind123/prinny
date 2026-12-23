@@ -1,5 +1,6 @@
 import { useEffect, useCallback, FormEventHandler } from 'react';
-import { Dialog, Text, Box, Button, config, Input } from 'folds';
+import { Text, Box, Button, config, Input } from 'folds';
+import { Dialog, DialogTitle } from '../dialog';
 import { AuthType } from 'matrix-js-sdk';
 import { StageComponentProps } from './types';
 import { describeTokenStageError } from '../../pages/auth/register/registerHelpers';
@@ -36,12 +37,13 @@ function RegistrationTokenErrorDialog({
         gap="400"
       >
         <Box direction="Column" gap="100">
-          <Text size="H4">{title}</Text>
+          <DialogTitle size="H4">{title}</DialogTitle>
           <Text>{message}</Text>
           <Text as="label" size="L400" style={{ paddingTop: config.space.S400 }}>
             Registration Token
           </Text>
           <Input
+            aria-label="Registration Token"
             name="retryTokenInput"
             variant="Background"
             size="500"

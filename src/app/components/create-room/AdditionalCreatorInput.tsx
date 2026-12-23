@@ -7,16 +7,15 @@ import {
   Icons,
   Input,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Scroll,
   Text,
   toRem,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../menu';
 import { isKeyHotkey } from '../../utils/is-hotkey';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import {
   ChangeEventHandler,
   KeyboardEventHandler,
@@ -186,6 +185,8 @@ export function AdditionalCreatorInput({
                 }}
               >
                 <Menu
+                  kind={MenuKind.Panel}
+                  aria-label="Add Founder"
                   style={{
                     width: '100vw',
                     maxWidth: toRem(300),
@@ -197,6 +198,7 @@ export function AdditionalCreatorInput({
                     <Box shrink="No" gap="100" style={{ padding: config.space.S100 }}>
                       <Box grow="Yes" direction="Column" gap="100">
                         <Input
+                          aria-label="User ID"
                           size="400"
                           variant="Background"
                           radii="300"
@@ -282,6 +284,8 @@ export function AdditionalCreatorInput({
               variant="Secondary"
               radii="Pill"
               onClick={handleOpenMenu}
+              aria-haspopup="dialog"
+              aria-expanded={!!menuCords}
               aria-pressed={!!menuCords}
               disabled={disabled}
             >

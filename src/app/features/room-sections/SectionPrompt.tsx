@@ -15,9 +15,6 @@ import {
   IconButton,
   Icons,
   Input,
-  Menu,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -27,7 +24,9 @@ import {
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
+import { Modal, DialogTitle } from '../../components/dialog';
+import { FocusTrap } from '../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -231,7 +230,7 @@ export function SectionPrompt({
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">{tag ? 'Edit Section' : 'New Section'}</Text>
+                  <DialogTitle size="H4">{tag ? 'Edit Section' : 'New Section'}</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
@@ -247,6 +246,7 @@ export function SectionPrompt({
               >
                 <Text size="L400">Name</Text>
                 <Input
+                  aria-label="Name"
                   name="sectionName"
                   value={name}
                   onChange={(evt) => setName(evt.currentTarget.value)}
@@ -279,6 +279,7 @@ export function SectionPrompt({
                         {selected.size === 0 ? 'Rooms' : `Rooms (${selected.size} in this section)`}
                       </Text>
                       <Input
+                        aria-label="Search rooms"
                         onChange={handleSearchChange}
                         before={<Icon size="200" src={Icons.Search} />}
                         placeholder="Search rooms"
@@ -371,6 +372,7 @@ export function SectionPrompt({
               </Box>
 
               <Menu
+                kind={MenuKind.Plain}
                 variant="Surface"
                 style={{
                   padding: config.space.S300,

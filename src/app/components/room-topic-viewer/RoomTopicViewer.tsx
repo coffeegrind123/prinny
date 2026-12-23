@@ -8,11 +8,11 @@ import {
   Icon,
   IconButton,
   Icons,
-  Modal,
   Scroll,
   Spinner,
   Text,
 } from 'folds';
+import { Modal, DialogTitle } from '../dialog';
 import { ProseTextArea } from '../spellcheck';
 import classNames from 'classnames';
 import Linkify from 'linkify-react';
@@ -80,9 +80,9 @@ export const RoomTopicViewer = as<
     >
       <Header className={css.ModalHeader} variant="Surface" size="500">
         <Box grow="Yes">
-          <Text size="H4" truncate>
+          <DialogTitle size="H4" truncate>
             {name}
-          </Text>
+          </DialogTitle>
         </Box>
         <Box shrink="No" gap="100">
           {onTopicChange && !editing && (
@@ -117,6 +117,7 @@ export const RoomTopicViewer = as<
           {editing ? (
             <Box as="form" onSubmit={handleSubmit} direction="Column" gap="300">
               <ProseTextArea
+                aria-label="Topic"
                 name="topicTextArea"
                 defaultValue={topic}
                 variant="Secondary"

@@ -1,11 +1,10 @@
 import { useCallback, useEffect } from 'react';
 import { useSetAtom } from 'jotai';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import { CryptoApi, KeyBackupRestoreResult } from 'matrix-js-sdk/lib/crypto-api';
 import {
   Box,
   Button,
-  Dialog,
   Header,
   Overlay,
   OverlayBackdrop,
@@ -15,6 +14,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from './dialog';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useBackupAdvice } from '../hooks/useBackupAdvice';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
@@ -77,7 +77,7 @@ function Prompt({ crypto }: { crypto: CryptoApi }) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Restore older messages?</Text>
+                <DialogTitle size="H4">Restore older messages?</DialogTitle>
               </Box>
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">

@@ -11,13 +11,13 @@ import {
   Input,
   RectCords,
   PopOut,
-  Menu,
   config,
   Spinner,
   toRem,
   TooltipProvider,
   Tooltip,
 } from 'folds';
+import { Menu, MenuKind } from '../../../components/menu';
 import { HexColorPicker } from 'react-colorful';
 import { useAtomValue } from 'jotai';
 import { Page, PageContent, PageHeader } from '../../../components/page';
@@ -129,6 +129,8 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
               >
                 {(openPicker, opened) => (
                   <Button
+                    aria-haspopup="dialog"
+                    aria-expanded={opened}
                     aria-pressed={opened}
                     onClick={openPicker}
                     size="300"
@@ -147,6 +149,7 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
           <Box grow="Yes" direction="Column" gap="100">
             <Text size="L400">Name</Text>
             <Input
+              aria-label="Name"
               name="nameInput"
               defaultValue={tag?.name}
               placeholder="Bot"
@@ -159,6 +162,7 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
           <Box style={{ maxWidth: toRem(74) }} grow="Yes" direction="Column" gap="100">
             <Text size="L400">Power</Text>
             <Input
+              aria-label="Power"
               defaultValue={power}
               name="powerInput"
               size="300"
@@ -226,6 +230,8 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
                       }
                     >
                       <Button
+                        aria-haspopup="dialog"
+                        aria-expanded={!!cords}
                         onClick={
                           ((evt) =>
                             setCords(
@@ -492,6 +498,7 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                                     >
                                       {(triggerRef) => (
                                         <Chip
+                                          aria-label="Remove"
                                           ref={triggerRef}
                                           variant="Secondary"
                                           fill="None"
@@ -529,6 +536,7 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
               </Box>
               {hasChanges && (
                 <Menu
+                  kind={MenuKind.Plain}
                   style={{
                     position: 'sticky',
                     padding: config.space.S200,

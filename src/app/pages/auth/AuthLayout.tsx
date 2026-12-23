@@ -144,6 +144,7 @@ export function AuthLayout() {
   return (
     <Scroll hideTrack visibility="Hover" style={{ backgroundColor: '#1a1a1a' }}>
       <Box
+        as="main"
         className={classNames(css.AuthLayout, PatternsCss.BackgroundDotPattern)}
         direction="Column"
         alignItems="Center"

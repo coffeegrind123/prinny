@@ -16,6 +16,7 @@ import {
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { EventType, MatrixEvent, Room } from 'matrix-js-sdk';
+import { manageRows } from '../rovingRows';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useThreadEvents } from '../../../hooks/useThreadEvents';
 import { useRoomEvent } from '../../../hooks/useRoomEvent';
@@ -239,6 +240,8 @@ export function ThreadView({ room, rootId, onClose, onBack }: ThreadViewProps) {
     return () => document.removeEventListener('visibilitychange', send);
   }, [mx, room.roomId, rootId, latestEvent, isPrivateReceipt]);
 
+  useEffect(() => (scrollRef.current ? manageRows(scrollRef.current) : undefined), []);
+
   return (
     <Box grow="Yes" direction="Column" ref={containerRef}>
       <Header
@@ -282,7 +285,15 @@ export function ThreadView({ room, rootId, onClose, onBack }: ThreadViewProps) {
       </Header>
 
       <Box grow="Yes">
-        <Scroll ref={scrollRef} size="300" hideTrack visibility="Hover">
+        <Scroll
+          ref={scrollRef}
+          size="300"
+          hideTrack
+          visibility="Hover"
+          role="log"
+          aria-label="Messages in this thread"
+          aria-live="off"
+        >
           <Box direction="Column" style={{ padding: config.space.S200 }}>
             {rootEvent === undefined && (
               <Box justifyContent="Center" style={{ padding: config.space.S400 }}>

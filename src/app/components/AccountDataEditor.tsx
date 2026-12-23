@@ -126,6 +126,7 @@ function AccountDataEdit({
         <Box gap="300">
           <Box grow="Yes" direction="Column">
             <Input
+              aria-label="Account data type"
               variant={type.length > 0 || submitting ? 'SurfaceVariant' : 'Background'}
               name="typeInput"
               size="400"
@@ -211,6 +212,7 @@ function AccountDataView({ type, defaultContent, onEdit }: AccountDataViewProps)
         <Box grow="Yes" direction="Column" gap="100">
           <Text size="L400">Account Data</Text>
           <Input
+            aria-label="Account data type"
             variant="SurfaceVariant"
             size="400"
             radii="300"

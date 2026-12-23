@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Avatar, Box, color, config, Icon, Icons, Line, MenuItem, Spinner, Text } from 'folds';
+import { Avatar, Box, color, config, Icon, Icons, Line, Spinner, Text } from 'folds';
+import { MenuItem } from '../../components/menu';
 import { UserAvatar } from '../../components/user-avatar';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getAccounts } from '../../state/accounts';
@@ -28,7 +29,7 @@ export function SwitchAccount() {
   return (
     <>
       <Line size="300" variant="Surface" style={{ margin: `${config.space.S100} 0` }} />
-      <Text as="h3" size="L400" priority="300" className={css.SectionTitle}>
+      <Text as="h2" size="L400" priority="300" className={css.SectionTitle}>
         Switch Account
       </Text>
       {accounts.map(({ userId: id, signedOut, profile }) => {

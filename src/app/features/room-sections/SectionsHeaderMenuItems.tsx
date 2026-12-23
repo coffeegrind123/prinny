@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAtom } from 'jotai';
-import { Icon, Icons, MenuItem, Text } from 'folds';
+import { Icon, Icons, Text } from 'folds';
+import { MenuItem } from '../../components/menu';
 import { useRoomSectionSettings, useSectionsEnabled } from '../../hooks/useRoomSections';
 import { useClosedNavCategoriesAtom } from '../../state/hooks/closedNavCategories';
 import { orderedSectionTags } from '../../utils/roomSections';

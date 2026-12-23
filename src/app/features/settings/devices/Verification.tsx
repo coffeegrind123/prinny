@@ -15,10 +15,9 @@ import {
   IconButton,
   RectCords,
   PopOut,
-  Menu,
-  MenuItem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu, MenuItem } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { CryptoApi, VerificationRequest } from 'matrix-js-sdk/lib/crypto-api';
 import { VerificationStatus } from '../../../hooks/useDeviceVerificationStatus';
 import { InfoCard } from '../../../components/info-card';
@@ -214,6 +213,7 @@ export function VerifyCurrentDeviceTile({
           secretStorageKeyContent={secretStorageKeyContent}
           options={
             <Chip
+              aria-label="Dismiss"
               type="button"
               variant="Secondary"
               fill="Soft"
@@ -374,6 +374,8 @@ export function DeviceVerificationOptions({ recoveryOn }: DeviceVerificationOpti
   return (
     <>
       <IconButton
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
         aria-pressed={!!menuCords}
         variant="SurfaceVariant"
         size="300"

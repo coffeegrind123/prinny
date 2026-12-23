@@ -1,7 +1,8 @@
 import React, { MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react';
 import FileSaver from '../../utils/save-file';
 import classNames from 'classnames';
-import { Box, Chip, Icon, IconButton, Icons, Menu, MenuItem, Text, as, config } from 'folds';
+import { Box, Chip, Icon, IconButton, Icons, Text, as, config } from 'folds';
+import { Menu, MenuItem } from '../menu';
 import * as css from './ImageViewer.css';
 import { useZoom } from '../../hooks/useZoom';
 import { usePan } from '../../hooks/usePan';
@@ -210,7 +211,15 @@ export const ImageViewer = as<'div', ImageViewerProps>(
         };
 
     return (
-      <Box className={classNames(css.ImageViewer, className)} {...props} ref={ref}>
+      <Box
+        role="dialog"
+        aria-modal
+        aria-label={alt ? `Image: ${alt}` : 'Image'}
+        tabIndex={-1}
+        className={classNames(css.ImageViewer, className)}
+        {...props}
+        ref={ref}
+      >
         <Box style={navBarPos}>
           <Box
             className={css.ImageViewerBarGroup}

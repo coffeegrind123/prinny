@@ -150,7 +150,7 @@ export function ArchivedDirectsPage() {
           </Box>
           <Box alignItems="Center" gap="200">
             {screenSize !== ScreenSize.Mobile && <Icon size="400" src={ArchiveIcon} />}
-            <Text size="H3" truncate>
+            <Text as="h1" size="H3" truncate>
               Archived
             </Text>
           </Box>

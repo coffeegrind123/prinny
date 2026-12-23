@@ -37,6 +37,7 @@ export function TelegramImportSetting() {
         <Box as="form" onSubmit={handleSubmit} gap="200">
           <Box grow="Yes" direction="Column">
             <Input
+              aria-label="Telegram bot token"
               name="telegramBotTokenInput"
               value={draft}
               onChange={(evt) => setDraft(evt.currentTarget.value)}

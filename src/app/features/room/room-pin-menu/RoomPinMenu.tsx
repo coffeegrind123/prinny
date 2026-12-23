@@ -13,12 +13,12 @@ import {
   IconButton,
   Icons,
   IconSrc,
-  Menu,
   Scroll,
   Spinner,
   Text,
   toRem,
 } from 'folds';
+import { Menu, MenuKind } from '../../../components/menu';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -487,7 +487,7 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
     };
 
     return (
-      <Menu ref={ref} className={css.PinMenu}>
+      <Menu kind={MenuKind.Panel} aria-label="Pinned Messages" ref={ref} className={css.PinMenu}>
         <Box grow="Yes" direction="Column">
           <Header className={css.PinMenuHeader} size="500">
             <Box grow="Yes">

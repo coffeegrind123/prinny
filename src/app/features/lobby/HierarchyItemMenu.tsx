@@ -1,13 +1,11 @@
 import { MouseEventHandler, useCallback, useEffect, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Box,
   IconButton,
   Icon,
   Icons,
   PopOut,
-  Menu,
-  MenuItem,
   Text,
   RectCords,
   config,
@@ -15,6 +13,7 @@ import {
   Spinner,
   toRem,
 } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { MSpaceChildContent, StateEvent } from '../../../types/matrix/room';
@@ -240,6 +239,8 @@ export function HierarchyItemMenu({
         variant="SurfaceVariant"
         fill="None"
         radii="300"
+        aria-haspopup="menu"
+        aria-expanded={!!menuAnchor}
         aria-pressed={!!menuAnchor}
         aria-label="More Options"
       >

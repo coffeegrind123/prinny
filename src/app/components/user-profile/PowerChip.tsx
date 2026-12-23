@@ -3,14 +3,11 @@ import {
   Button,
   Chip,
   config,
-  Dialog,
   Header,
   Icon,
   IconButton,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -20,8 +17,10 @@ import {
   Text,
   toRem,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../menu';
+import { Dialog, DialogTitle } from '../dialog';
 import { MouseEventHandler, useCallback, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -69,7 +68,7 @@ function SelfDemoteAlert({ power, onCancel, onChange }: SelfDemoteAlertProps) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Self Demotion</Text>
+                <DialogTitle size="H4">Self Demotion</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -119,7 +118,7 @@ function SharedPowerAlert({ power, onCancel, onChange }: SharedPowerAlertProps) 
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Shared Power</Text>
+                <DialogTitle size="H4">Shared Power</DialogTitle>
               </Box>
               <IconButton size="300" onClick={onCancel} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -236,7 +235,7 @@ export function PowerChip({ userId }: { userId: string }) {
               isKeyBackward: (evt: KeyboardEvent) => isKeyHotkey('arrowup', evt),
             }}
           >
-            <Menu>
+            <Menu kind={MenuKind.Panel} aria-label="Power Level">
               <Box
                 direction="Column"
                 gap="100"
@@ -332,6 +331,8 @@ export function PowerChip({ userId }: { userId: string }) {
           }
           after={tagIconSrc ? <PowerIcon size="50" iconSrc={tagIconSrc} /> : undefined}
           onClick={open}
+          aria-haspopup="dialog"
+          aria-expanded={!!cords}
           aria-pressed={!!cords}
         >
           <Text size="B300" truncate>

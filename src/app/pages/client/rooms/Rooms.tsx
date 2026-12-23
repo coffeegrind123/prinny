@@ -6,19 +6,19 @@ import {
   Icon,
   IconButton,
   Icons,
-  Menu,
   PopOut,
   RectCords,
   Text,
   config,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Menu } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { NavCategory, NavEmptyCenter, NavEmptyLayout } from '../../../components/nav';
 import { getExplorePath, getRoomsCreatePath } from '../../pathUtils';
 import { useHomeRooms } from '../home/useHomeRooms';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { PageNav, PageNavHeader, PageNavContent } from '../../../components/page';
+import { PageNav, PageNavHeader, PageNavTitle, PageNavContent } from '../../../components/page';
 import { stopPropagation } from '../../../utils/keyboard';
 import {
   MarkAsReadMenuItem,
@@ -60,12 +60,12 @@ function RoomsHeader({ rooms }: { rooms: string[] }) {
       <PageNavHeader>
         <Box alignItems="Center" grow="Yes" gap="300">
           <Box grow="Yes">
-            <Text size="H4" truncate>
-              Rooms
-            </Text>
+            <PageNavTitle>Rooms</PageNavTitle>
           </Box>
           <Box>
             <IconButton
+              aria-haspopup="menu"
+              aria-expanded={!!menuAnchor}
               aria-pressed={!!menuAnchor}
               variant="Background"
               onClick={handleOpenMenu}
@@ -155,7 +155,7 @@ export function Rooms() {
   const noRoomToDisplay = rooms.length === 0;
 
   return (
-    <PageNav resizable>
+    <PageNav label="Rooms" resizable>
       <RoomsHeader rooms={rooms} />
       {noRoomToDisplay ? (
         <RoomsEmpty />

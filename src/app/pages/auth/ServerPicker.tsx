@@ -8,20 +8,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  Box,
-  Icon,
-  IconButton,
-  Icons,
-  Input,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Text,
-  color,
-  config,
-} from 'folds';
+import { Box, Icon, IconButton, Icons, Input, PopOut, RectCords, Text, color, config } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
 
 import { usePublicServers } from '../../hooks/usePublicServers';
 import { useClientConfig } from '../../hooks/useClientConfig';
@@ -217,7 +205,7 @@ export function ServerPicker({
         offset={4}
         content={
           showSuggestions ? (
-            <Menu style={{ maxHeight: '16rem', overflowY: 'auto' }}>
+            <Menu kind={MenuKind.Plain} style={{ maxHeight: '16rem', overflowY: 'auto' }}>
               <div style={{ padding: config.space.S100 }}>
                 {suggestions.map((name, index) => (
                   <MenuItem
@@ -244,6 +232,7 @@ export function ServerPicker({
         }
       >
         <Input
+          aria-label="Homeserver"
           ref={inputRef}
           variant={allowCustomServer ? 'Background' : 'Surface'}
           outlined

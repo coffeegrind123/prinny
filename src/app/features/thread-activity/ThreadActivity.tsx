@@ -1,20 +1,8 @@
 import { MouseEventHandler, forwardRef, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  Box,
-  Header,
-  Icon,
-  Icons,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Scroll,
-  Text,
-  config,
-  toRem,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Header, Icon, Icons, PopOut, RectCords, Scroll, Text, config, toRem } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
+import { FocusTrap } from '../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { threadUnreadsAtom } from '../../state/threadUnreads';
 import { threadViewAtom } from '../../state/threadView';
@@ -101,6 +89,8 @@ export const ThreadActivityMenu = forwardRef<HTMLDivElement, ThreadActivityMenuP
 
     return (
       <Menu
+        kind={MenuKind.Panel}
+        aria-label="Threads"
         ref={ref}
         data-thread-activity-menu
         tabIndex={-1}

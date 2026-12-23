@@ -10,15 +10,13 @@ import {
 } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import {
   Box,
   Icon,
   IconButton,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Text,
@@ -26,6 +24,7 @@ import {
   config,
   toRem,
 } from 'folds';
+import { Menu, MenuItem } from '../../components/menu';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { NavCategory, NavCategoryHeader } from '../../components/nav';
 import { VirtualTile } from '../../components/virtualizer';
@@ -404,6 +403,8 @@ function SectionCategory({
             radii="300"
             variant="Background"
             aria-label={`${name} section options`}
+            aria-haspopup="menu"
+            aria-expanded={!!menuAnchor}
             aria-pressed={!!menuAnchor}
             onClick={handleMenu}
           >

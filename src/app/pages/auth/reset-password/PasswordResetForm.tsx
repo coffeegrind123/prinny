@@ -2,7 +2,6 @@ import { FormEventHandler, useCallback, useEffect, useMemo, useState } from 'rea
 import {
   Box,
   Button,
-  Dialog,
   Input,
   Overlay,
   OverlayBackdrop,
@@ -12,8 +11,9 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog } from '../../../components/dialog';
 import { useNavigate } from 'react-router-dom';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { AuthDict, AuthType, MatrixError, createClient } from 'matrix-js-sdk';
 import { useAutoDiscoveryInfo } from '../../../hooks/useAutoDiscoveryInfo';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -53,7 +53,7 @@ function ResetPasswordComplete({ email }: { email?: string }) {
     <Overlay open backdrop={<OverlayBackdrop />}>
       <OverlayCenter>
         <FocusTrap>
-          <Dialog>
+          <Dialog aria-label="Password Reset">
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
               <Text>
                 Password has been reset successfully. Please login with your new password.
@@ -174,6 +174,7 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
           Email
         </Text>
         <Input
+          aria-label="Email"
           defaultValue={defaultEmail}
           type="email"
           name="emailInput"
@@ -196,6 +197,7 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
                 New Password
               </Text>
               <PasswordInput
+                aria-label="New Password"
                 ref={passRef}
                 onChange={doMatch}
                 name="passwordInput"
@@ -210,6 +212,7 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
                 Confirm Password
               </Text>
               <PasswordInput
+                aria-label="Confirm Password"
                 ref={confPassRef}
                 onChange={doMatch}
                 name="confirmPasswordInput"

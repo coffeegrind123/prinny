@@ -18,8 +18,6 @@ import {
   IconButton,
   Icons,
   Line,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Spinner,
@@ -27,6 +25,7 @@ import {
   config,
   toRem,
 } from 'folds';
+import { Menu, MenuItem } from '../../../components/menu';
 import { useAtom, useAtomValue } from 'jotai';
 import { Room } from 'matrix-js-sdk';
 import {
@@ -41,7 +40,7 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
 import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
   useOrphanSpaces,
   useRecursiveChildScopeFactory,
@@ -192,6 +191,8 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
                   )
                 }
                 radii="300"
+                aria-haspopup="menu"
+                aria-expanded={opened}
                 aria-pressed={opened}
                 onClick={handleOpen}
               >

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import {
   Badge,
   Box,
@@ -7,7 +7,6 @@ import {
   Icon,
   IconButton,
   Icons,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -15,6 +14,7 @@ import {
   Text,
   config,
 } from 'folds';
+import { Modal, DialogTitle } from '../../../components/dialog';
 import {
   Command,
   CommandCategory,
@@ -108,7 +108,7 @@ export function CommandHelpPrompt({
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Commands</Text>
+                  <DialogTitle size="H4">Commands</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">

@@ -7,12 +7,12 @@ import {
   config,
   Button,
   Input,
-  Menu,
   Spinner,
   Icon,
   Icons,
   IconButton,
 } from 'folds';
+import { Menu, MenuKind } from '../menu';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { fetchTelegramStickerPack, parseStickerSetName } from '../../utils/telegram-stickers';
@@ -367,7 +367,7 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
     return (
       <Box grow="Yes" direction="Column" gap="700" {...props} ref={ref}>
         {savedChanges && (
-          <Menu className={css.UnsavedMenu} variant="Success">
+          <Menu kind={MenuKind.Plain} className={css.UnsavedMenu} variant="Success">
             <Box alignItems="Center" gap="400">
               <Box grow="Yes" direction="Column">
                 {applyState.status === AsyncStatus.Error ? (
@@ -522,6 +522,7 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
                     <Box gap="200">
                       <Box grow="Yes" direction="Column">
                         <Input
+                          aria-label="Telegram sticker pack link"
                           name="telegramStickerLink"
                           value={importLink}
                           onChange={(evt) => setImportLink(evt.currentTarget.value)}

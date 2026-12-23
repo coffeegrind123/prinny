@@ -17,6 +17,9 @@ import { Modal } from '../../../../vendor/folds/src/components/modal/Modal.css';
 import { Switch, SwitchThumb } from '../../../../vendor/folds/src/components/switch/Switch.css';
 import { TextArea } from '../../../../vendor/folds/src/components/text-area/TextArea.css';
 import { Tooltip } from '../../../../vendor/folds/src/components/tooltip/Tooltip.css';
+import * as reply from '../../components/message/Reply.css';
+import * as dnd from '../../features/lobby/DnD.css';
+import * as following from '../../features/room/RoomViewFollowing.css';
 import { MOBILE_MEDIA, PRINNY } from '../scope';
 import { FAST, design } from './PrinnyTokens.css';
 import { base, scoped, sel } from './selector';
@@ -237,15 +240,20 @@ globalStyle(scoped(`${menuItem}${sel(MenuItem.classNames.variants.size['300'])}`
   '@media': { [MOBILE_MEDIA]: { height: toRem(41.7) } },
 });
 globalStyle(
-  scoped(`${menuItem}:not(:hover):not(:focus-visible):not(:active):not([aria-pressed=true])`),
+  scoped(
+    `${menuItem}:not(:hover):not(:focus-visible):not(:active):not([aria-pressed=true]):not([data-picked=true])`,
+  ),
   { backgroundColor: 'transparent' },
 );
 globalStyle(scoped(`${menuItem}:hover`, `${menuItem}:focus-visible`), {
   backgroundColor: design.Tint.Hover,
 });
-globalStyle(scoped(`${menuItem}:active`, `${menuItem}[aria-pressed=true]`), {
-  backgroundColor: design.Tint.Press,
-});
+globalStyle(
+  scoped(`${menuItem}:active`, `${menuItem}[aria-pressed=true]`, `${menuItem}[data-picked=true]`),
+  {
+    backgroundColor: design.Tint.Press,
+  },
+);
 
 // Action menus put each row's icon after its label. The design leads with it,
 // so the labels share an edge. A row that already has a leading icon keeps its
@@ -290,22 +298,42 @@ globalStyle(scoped(`${base(Dialog)} ${base(Header)}`, `${base(Modal)} ${base(Hea
   backgroundColor: 'transparent',
 });
 
-/* ── High contrast mode drops fills and shadows, which carry selection ────── */
+/* ── On phones a tap counts on 44px, whatever is drawn ────────────────────── */
 
-globalStyle(
-  scoped(
-    '[aria-selected=true]',
-    '[data-selected=true]',
-    '[aria-pressed=true]',
-    '[aria-checked=true]',
-    '[aria-current=page]',
-  ),
-  {
-    '@media': {
-      '(forced-colors: active)': { outline: '2px solid Highlight', outlineOffset: '-2px' },
+const smallControls = [
+  chip,
+  button,
+  iconButton,
+  sel(reply.Reply),
+  base(following.RoomViewFollowing),
+];
+// `:where` weighs nothing, so a control that is placed absolutely stays so.
+globalStyle(`:where(${scoped(...smallControls)})`, {
+  '@media': { [MOBILE_MEDIA]: { position: 'relative' } },
+});
+globalStyle(scoped(...smallControls.map((control) => `${control}:is(button, a)::after`)), {
+  '@media': {
+    [MOBILE_MEDIA]: {
+      content: '""',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: `max(100%, ${CONTROL_TOUCH})`,
+      height: `max(100%, ${CONTROL_TOUCH})`,
+      transform: 'translate(-50%, -50%)',
+      zIndex: 1,
     },
   },
-);
+});
+// Inside a message there is no room for 44; 24 is the least a target may be.
+globalStyle(scoped(sel(reply.Reply)), { '@media': { [MOBILE_MEDIA]: { minHeight: toRem(24) } } });
+// Rooms are not dragged by touch, and the strips they drop on lie over the buttons' edges.
+globalStyle(scoped(sel(dnd.AfterSpaceItemDropTarget), sel(dnd.AfterRoomItemDropTarget)), {
+  '@media': { [MOBILE_MEDIA]: { pointerEvents: 'none' } },
+});
+
+/* ── High contrast mode drops fills and shadows, which are all that edges these ─ */
+
 globalStyle(scoped(button, input, textArea, switchBase, menu, base(Dialog), base(Modal)), {
   '@media': { '(forced-colors: active)': { border: '1px solid ButtonBorder' } },
 });

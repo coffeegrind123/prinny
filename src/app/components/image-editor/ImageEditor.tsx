@@ -8,6 +8,7 @@ import {
 } from 'react';
 import classNames from 'classnames';
 import { Box, Button, Header, Icon, IconButton, Icons, Text, as } from 'folds';
+import { DialogTitle } from '../dialog';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import * as css from './ImageEditor.css';
 
@@ -240,7 +241,7 @@ export const ImageEditor = as<'div', ImageEditorProps>(
       >
         <Header className={css.ImageEditorHeader} size="500">
           <Box grow="Yes" alignItems="Center">
-            <Text size="H4">Edit Image</Text>
+            <DialogTitle size="H4">Edit Image</DialogTitle>
           </Box>
           <IconButton aria-label="Close image editor" size="300" radii="300" onClick={requestClose}>
             <Icon src={Icons.Cross} />

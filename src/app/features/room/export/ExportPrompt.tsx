@@ -7,18 +7,18 @@ import {
   IconButton,
   Icons,
   Input,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
   Scroll,
   Spinner,
-  Switch,
   Text,
   color,
   config,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Switch } from '../../../components/labelled-control';
+import { Modal, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
@@ -115,7 +115,7 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                 style={{ padding: config.space.S200, paddingLeft: config.space.S400 }}
               >
                 <Box grow="Yes">
-                  <Text size="H4">Export Chat</Text>
+                  <DialogTitle size="H4">Export Chat</DialogTitle>
                 </Box>
                 <Box shrink="No">
                   <IconButton
@@ -161,6 +161,7 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                         <Box grow="Yes" direction="Column" gap="100">
                           <Text size="T200">From</Text>
                           <Input
+                            aria-label="From date"
                             value={fromDate}
                             max={toDate || undefined}
                             onChange={(evt) => setFromDate(evt.currentTarget.value)}
@@ -174,6 +175,7 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                         <Box grow="Yes" direction="Column" gap="100">
                           <Text size="T200">To</Text>
                           <Input
+                            aria-label="To date"
                             value={toDate}
                             min={fromDate || undefined}
                             onChange={(evt) => setToDate(evt.currentTarget.value)}
@@ -193,6 +195,7 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                     <Box direction="Column" gap="100">
                       <Text size="L400">Number of recent messages</Text>
                       <Input
+                        aria-label="Number of recent messages"
                         value={String(limit)}
                         onChange={(evt) => {
                           const next = parseInt(evt.currentTarget.value, 10);

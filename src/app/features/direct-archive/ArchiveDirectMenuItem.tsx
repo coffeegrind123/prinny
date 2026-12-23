@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAtomValue } from 'jotai';
-import { Icon, MenuItem, Spinner, Text } from 'folds';
+import { Icon, Spinner, Text } from 'folds';
+import { MenuItem } from '../../components/menu';
 import { AsyncStatus } from '../../hooks/useAsyncCallback';
 import { mDirectAtom } from '../../state/mDirectList';
 import { useDirectArchiveToggle } from './useDirectArchive';

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Box, Text, Icon, Icons, Switch, Button, MenuItem, config, color } from 'folds';
+import { Box, Text, Icon, Icons, Button, config, color } from 'folds';
+import { Switch } from '../../../components/labelled-control';
+import { MenuItem } from '../../../components/menu';
 import { RoomAccountDataEvents } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';

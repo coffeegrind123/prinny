@@ -1,6 +1,7 @@
-import { Box, config, Icon, Menu, MenuItem, PopOut, RectCords, Text } from 'folds';
+import { Box, config, Icon, PopOut, RectCords, Text } from 'folds';
+import { Menu, MenuItem } from './menu';
 import { MouseEventHandler, ReactNode, useMemo, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import { stopPropagation } from '../utils/keyboard';
 import {
   getRoomNotificationModeIcon,

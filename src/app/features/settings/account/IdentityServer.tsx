@@ -67,6 +67,7 @@ export function IdentityServer() {
                 other settings field — see the note in ContactInfo. */}
             <Box grow="Yes" direction="Column">
               <Input
+                aria-label="Identity server address"
                 value={value}
                 onChange={(evt) => setValue(evt.currentTarget.value)}
                 variant="Secondary"

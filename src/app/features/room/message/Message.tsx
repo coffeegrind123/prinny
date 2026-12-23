@@ -3,7 +3,6 @@ import {
   Badge,
   Box,
   Button,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -11,9 +10,6 @@ import {
   IconSrc,
   Input,
   Line,
-  Menu,
-  MenuItem,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -27,16 +23,19 @@ import {
   color,
   config,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../../components/menu';
+import { Dialog, Modal, DialogTitle } from '../../../components/dialog';
 import {
   ComponentProps,
   FormEventHandler,
+  KeyboardEventHandler,
   MouseEventHandler,
   ReactNode,
   useCallback,
   useEffect,
   useState,
 } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useHover, useFocusWithin } from 'react-aria';
 import { EventStatus, MatrixEvent, MsgType, Room } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
@@ -168,6 +167,9 @@ const preventSelectionAnchor: MouseEventHandler<HTMLDivElement> = (evt) => {
 type MessageQuickReactionsProps = {
   onReaction: ReactionHandler;
 };
+/** A menu opened from the keyboard starts under the message's text, not at the window's edge. */
+const MENU_INSET = 64;
+
 export const MessageQuickReactions = as<'div', MessageQuickReactionsProps>(
   ({ onReaction, ...props }, ref) => {
     const mx = useMatrixClient();
@@ -187,6 +189,7 @@ export const MessageQuickReactions = as<'div', MessageQuickReactionsProps>(
           {recentEmojis.map((emoji) => (
             <IconButton
               key={emoji.unicode}
+              role="menuitem"
               className={css.MessageQuickReaction}
               size="300"
               variant="SurfaceVariant"
@@ -371,7 +374,7 @@ export const MessageSourceCodeItem = as<
               escapeDeactivates: stopPropagation,
             }}
           >
-            <Modal variant="Surface" size="500">
+            <Modal variant="Surface" size="500" aria-label="Source Code">
               <TextViewer
                 name="Source Code"
                 langName="json"
@@ -659,7 +662,7 @@ export function MessageDeletePrompt({
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Delete Message</Text>
+                <DialogTitle size="H4">Delete Message</DialogTitle>
               </Box>
               <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -682,7 +685,7 @@ export function MessageDeletePrompt({
                     (optional)
                   </Text>
                 </Text>
-                <Input name="reasonInput" variant="Background" />
+                <Input aria-label="Reason" name="reasonInput" variant="Background" />
                 {deleteState.status === AsyncStatus.Error && (
                   <Text style={{ color: color.Critical.Main }} size="T300">
                     Failed to delete message! Please try again.
@@ -730,13 +733,14 @@ export const MessageDeleteItem = as<
     <>
       {open && <MessageDeletePrompt room={room} mEvent={mEvent} requestClose={handleClose} />}
       <Button
+        role="menuitem"
         variant="Critical"
         fill="None"
         size="300"
         after={<Icon size="100" src={Icons.Delete} />}
         radii="300"
         onClick={() => setOpen(true)}
-        aria-pressed={open}
+        aria-haspopup="dialog"
         {...props}
         ref={ref}
       >
@@ -810,7 +814,7 @@ export const MessageReportItem = as<
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Report Message</Text>
+                  <DialogTitle size="H4">Report Message</DialogTitle>
                 </Box>
                 <IconButton size="300" onClick={handleClose} radii="300" aria-label="Close">
                   <Icon src={Icons.Cross} />
@@ -829,7 +833,7 @@ export const MessageReportItem = as<
                 </Text>
                 <Box direction="Column" gap="100">
                   <Text size="L400">Reason</Text>
-                  <Input name="reasonInput" variant="Background" required />
+                  <Input aria-label="Reason" name="reasonInput" variant="Background" required />
                   {reportState.status === AsyncStatus.Error && (
                     <Text style={{ color: color.Critical.Main }} size="T300">
                       Failed to report message! Please try again.
@@ -864,13 +868,14 @@ export const MessageReportItem = as<
         </OverlayCenter>
       </Overlay>
       <Button
+        role="menuitem"
         variant="Critical"
         fill="None"
         size="300"
         after={<Icon size="100" src={Icons.Warning} />}
         radii="300"
         onClick={() => setOpen(true)}
-        aria-pressed={open}
+        aria-haspopup="dialog"
         {...props}
         ref={ref}
       >
@@ -1848,6 +1853,20 @@ export const Message = as<'div', MessageProps>(
       [edit, onReplyClick, replyOnDoubleClick],
     );
 
+    // Enter on the message itself, not on a control in it.
+    const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (evt) => {
+      if (evt.key !== 'Enter' || evt.target !== evt.currentTarget || edit) return;
+      evt.preventDefault();
+      const { left, bottom } = evt.currentTarget.getBoundingClientRect();
+      setMenuImageSrc(undefined);
+      setMenuAnchor({
+        x: left + MENU_INSET,
+        y: Math.min(bottom, window.innerHeight),
+        width: 0,
+        height: 0,
+      });
+    };
+
     const handleOpenMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
       setMenuImageSrc(undefined);
       const target = evt.currentTarget.parentElement?.parentElement ?? evt.currentTarget;
@@ -1885,6 +1904,7 @@ export const Message = as<'div', MessageProps>(
           [css.MessageSending]: isSending && !dimSendingBodyOnly,
         })}
         tabIndex={0}
+        onKeyDown={handleKeyDown}
         space={messageSpacing}
         collapse={collapse}
         highlight={highlight}
@@ -1899,6 +1919,7 @@ export const Message = as<'div', MessageProps>(
         {!edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
           <div className={css.MessageOptionsBase}>
             <Menu
+              kind={MenuKind.Plain}
               className={css.MessageOptionsBar}
               variant="SurfaceVariant"
               onMouseDown={preventSelectionAnchor}
@@ -1961,6 +1982,8 @@ export const Message = as<'div', MessageProps>(
                           variant="SurfaceVariant"
                           size="300"
                           radii="300"
+                          aria-haspopup="dialog"
+                          aria-expanded={!!emojiBoardAnchor}
                           aria-pressed={!!emojiBoardAnchor}
                         >
                           <Icon src={Icons.SmilePlus} size="100" />
@@ -2019,7 +2042,7 @@ export const Message = as<'div', MessageProps>(
                             escapeDeactivates: stopPropagation,
                           }}
                         >
-                          <Menu>
+                          <Menu aria-label="Message Options">
                             {canSendReaction && (
                               <MessageQuickReactions
                                 onReaction={(key, shortcode) => {
@@ -2215,6 +2238,8 @@ export const Message = as<'div', MessageProps>(
                         size="300"
                         radii="300"
                         onClick={handleOpenMenu}
+                        aria-haspopup="menu"
+                        aria-expanded={!!menuAnchor}
                         aria-pressed={!!menuAnchor}
                       >
                         <Icon src={Icons.VerticalDots} size="100" />
@@ -2299,6 +2324,19 @@ export const Event = as<'div', EventProps>(
       });
     };
 
+    // Enter on the message itself, not on a control in it.
+    const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (evt) => {
+      if (evt.key !== 'Enter' || evt.target !== evt.currentTarget) return;
+      evt.preventDefault();
+      const { left, bottom } = evt.currentTarget.getBoundingClientRect();
+      setMenuAnchor({
+        x: left + MENU_INSET,
+        y: Math.min(bottom, window.innerHeight),
+        width: 0,
+        height: 0,
+      });
+    };
+
     const handleOpenMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
       const target = evt.currentTarget.parentElement?.parentElement ?? evt.currentTarget;
       setMenuAnchor(target.getBoundingClientRect());
@@ -2312,6 +2350,7 @@ export const Event = as<'div', EventProps>(
       <MessageBase
         className={classNames(css.MessageBase, className)}
         tabIndex={0}
+        onKeyDown={handleKeyDown}
         space={messageSpacing}
         autoCollapse
         highlight={highlight}
@@ -2324,6 +2363,7 @@ export const Event = as<'div', EventProps>(
         {(hover || !!menuAnchor) && (
           <div className={css.MessageOptionsBase}>
             <Menu
+              kind={MenuKind.Plain}
               className={css.MessageOptionsBar}
               variant="SurfaceVariant"
               onMouseDown={preventSelectionAnchor}
@@ -2345,7 +2385,7 @@ export const Event = as<'div', EventProps>(
                         escapeDeactivates: stopPropagation,
                       }}
                     >
-                      <Menu {...props} ref={ref}>
+                      <Menu aria-label="Message Options" {...props} ref={ref}>
                         <Box direction="Column" gap="100" className={css.MessageMenuGroup}>
                           {!hideOthersReadReceipts && (
                             <MessageReadReceiptItem
@@ -2397,6 +2437,8 @@ export const Event = as<'div', EventProps>(
                     size="300"
                     radii="300"
                     onClick={handleOpenMenu}
+                    aria-haspopup="menu"
+                    aria-expanded={!!menuAnchor}
                     aria-pressed={!!menuAnchor}
                   >
                     <Icon src={Icons.VerticalDots} size="100" />

@@ -1,4 +1,5 @@
-import { Box, Button, color, config, Icon, Icons, Input, Spinner, Switch, Text } from 'folds';
+import { Box, Button, color, config, Icon, Icons, Input, Spinner, Text } from 'folds';
+import { Switch } from '../../components/labelled-control';
 import { FormEventHandler, useCallback, useState } from 'react';
 import { ICreateRoomStateEvent, MatrixError, Preset, Visibility } from 'matrix-js-sdk';
 import { useNavigate } from 'react-router-dom';
@@ -78,6 +79,7 @@ export function CreateChat({ defaultUserId, encryption, onEncryptionChange }: Cr
       <Box direction="Column" gap="100">
         <Text size="L400">User ID</Text>
         <Input
+          aria-label="User ID"
           defaultValue={defaultUserId}
           placeholder="@username:server"
           name="userIdInput"

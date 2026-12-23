@@ -5,7 +5,6 @@ import {
   Chip,
   Icon,
   Icons,
-  Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -13,7 +12,8 @@ import {
   as,
   toRem,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Modal } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { MatrixEvent, Room } from 'matrix-js-sdk';
 import classNames from 'classnames';
 import { EventContent, MessageBase, Time } from '../../../components/message';

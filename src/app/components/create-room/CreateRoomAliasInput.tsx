@@ -83,6 +83,7 @@ export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
         Pick an unique address to make it discoverable.
       </Text>
       <Input
+        aria-label="Address (Optional)"
         ref={aliasInputRef}
         onChange={handleAliasChange}
         before={

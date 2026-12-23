@@ -1,6 +1,7 @@
 import { MouseEventHandler, useState } from 'react';
-import { Box, config, Icon, Icons, Menu, PopOut, RectCords, Text } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, config, Icon, Icons, PopOut, RectCords, Text } from 'folds';
+import { Menu } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { useNavigate } from 'react-router-dom';
 import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../components/sidebar';
 import { stopPropagation } from '../../../utils/keyboard';
@@ -70,6 +71,7 @@ export function CreateTab() {
                       radii="0"
                       as="button"
                       type="button"
+                      role="menuitem"
                       onClick={handleCreateSpace}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Space} />}>
@@ -87,6 +89,7 @@ export function CreateTab() {
                       radii="0"
                       as="button"
                       type="button"
+                      role="menuitem"
                       onClick={handleJoinWithAddress}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Link} />}>
@@ -106,6 +109,8 @@ export function CreateTab() {
               as="button"
               ref={triggerRef}
               outlined
+              aria-haspopup="menu"
+              aria-expanded={!!menuCords}
               onClick={handleMenu}
             >
               <Icon src={Icons.Plus} />

@@ -6,16 +6,15 @@ import {
   config,
   Icon,
   Icons,
-  Menu,
-  MenuItem,
   PopOut,
   RectCords,
   Scroll,
   Text,
   toRem,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
 import { CallMembership } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import * as css from './styles.css';
 import { stopPropagation } from '../../utils/keyboard';
@@ -83,6 +82,8 @@ export function LiveChip({ room, members }: LiveChipProps) {
           }}
         >
           <Menu
+            kind={MenuKind.Panel}
+            aria-label="In the Call"
             style={{
               maxHeight: '75vh',
               maxWidth: toRem(300),
@@ -153,6 +154,8 @@ export function LiveChip({ room, members }: LiveChipProps) {
         after={<Icon size="50" src={cords ? Icons.ChevronBottom : Icons.ChevronTop} />}
         radii="Pill"
         onClick={handleOpenMenu}
+        aria-haspopup="dialog"
+        aria-expanded={!!cords}
       >
         <Text className={css.LiveTimer} as="span" size="L400">
           {duration}

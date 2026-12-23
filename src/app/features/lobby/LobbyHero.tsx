@@ -1,5 +1,5 @@
 import { Avatar, Overlay, OverlayBackdrop, OverlayCenter, Text } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { useRoomAvatar, useRoomName, useRoomTopic } from '../../hooks/useRoomMeta';
 import { useSpace } from '../../hooks/useSpace';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -27,6 +27,7 @@ export function LobbyHero() {
 
   return (
     <PageHero
+      titleAs="h1"
       icon={
         <Avatar size="500">
           <RoomAvatar

@@ -1,18 +1,8 @@
 import { useMemo } from 'react';
 import classNames from 'classnames';
-import {
-  Avatar,
-  Box,
-  Header,
-  Icon,
-  IconButton,
-  Icons,
-  MenuItem,
-  Scroll,
-  Text,
-  as,
-  config,
-} from 'folds';
+import { Avatar, Box, Header, Icon, IconButton, Icons, Scroll, Text, as, config } from 'folds';
+import { DialogTitle } from '../dialog';
+import { MenuItem } from '../menu';
 import { Room } from 'matrix-js-sdk';
 import { useRoomEventReaders } from '../../hooks/useRoomEventReaders';
 import { getMemberDisplayName, getReadReceiptTs } from '../../utils/room';
@@ -66,7 +56,7 @@ export const EventReaders = as<'div', EventReadersProps>(
       >
         <Header className={css.Header} variant="Surface" size="600">
           <Box grow="Yes">
-            <Text size="H3">Seen by</Text>
+            <DialogTitle size="H3">Seen by</DialogTitle>
           </Box>
           <IconButton size="300" onClick={requestClose} aria-label="Close">
             <Icon src={Icons.Cross} />

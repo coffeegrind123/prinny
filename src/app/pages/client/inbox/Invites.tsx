@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
   Header,
   Icon,
   IconButton,
@@ -19,15 +18,17 @@ import {
   color,
   config,
 } from 'folds';
+import { Dialog, DialogTitle } from '../../../components/dialog';
 import { useAtomValue } from 'jotai';
 import { RoomTopicEventContent } from 'matrix-js-sdk/lib/types';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../../components/focus-trap';
 import { MatrixClient, MatrixError, Room } from 'matrix-js-sdk';
 import {
   Page,
   PageContent,
   PageContentCenter,
   PageHeader,
+  PageTitle,
   PageHero,
   PageHeroEmpty,
   PageHeroSection,
@@ -208,7 +209,7 @@ function useDeclineConfirm(message: string, onConfirm: () => void) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Decline Invite</Text>
+                <DialogTitle size="H4">Decline Invite</DialogTitle>
               </Box>
               <IconButton size="300" onClick={() => setOpen(false)} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
@@ -464,7 +465,7 @@ function InviteFilters({
     <Box gap="200" wrap="Wrap">
       <Chip
         variant={isAll ? 'Primary' : 'Surface'}
-        aria-selected={isAll}
+        aria-pressed={isAll}
         outlined={!isAll}
         onClick={() => onFilter(InviteFilter.All)}
         before={isAll && <Icon size="100" src={Icons.Check} />}
@@ -480,7 +481,7 @@ function InviteFilters({
       </Chip>
       <Chip
         variant={isKnown ? 'Success' : 'Surface'}
-        aria-selected={isKnown}
+        aria-pressed={isKnown}
         outlined={!isKnown}
         onClick={() => onFilter(InviteFilter.Known)}
         before={isKnown && <Icon size="100" src={Icons.Check} />}
@@ -496,7 +497,7 @@ function InviteFilters({
       </Chip>
       <Chip
         variant={isUnknown ? 'Warning' : 'Surface'}
-        aria-selected={isUnknown}
+        aria-pressed={isUnknown}
         outlined={!isUnknown}
         onClick={() => onFilter(InviteFilter.Unknown)}
         before={isUnknown && <Icon size="100" src={Icons.Check} />}
@@ -512,7 +513,7 @@ function InviteFilters({
       </Chip>
       <Chip
         variant={isSpam ? 'Critical' : 'Surface'}
-        aria-selected={isSpam}
+        aria-pressed={isSpam}
         outlined={!isSpam}
         onClick={() => onFilter(InviteFilter.Spam)}
         before={isSpam && <Icon size="100" src={Icons.Check} />}
@@ -546,7 +547,9 @@ function KnownInvites({
 }: KnownInvitesProps) {
   return (
     <Box direction="Column" gap="200">
-      <Text size="H4">Primary</Text>
+      <Text as="h2" size="H4">
+        Primary
+      </Text>
       {invites.length > 0 ? (
         <Box direction="Column" gap="100">
           {invites.map((invite) => (
@@ -606,7 +609,9 @@ function UnknownInvites({
   return (
     <Box direction="Column" gap="200">
       <Box gap="200" justifyContent="SpaceBetween" alignItems="Center">
-        <Text size="H4">Public</Text>
+        <Text as="h2" size="H4">
+          Public
+        </Text>
         <Box>
           {invites.length > 0 && (
             <Chip
@@ -719,7 +724,9 @@ function SpamInvites({
 
   return (
     <Box direction="Column" gap="200">
-      <Text size="H4">Spam</Text>
+      <Text as="h2" size="H4">
+        Spam
+      </Text>
       {invites.length > 0 ? (
         <Box direction="Column" gap="100">
           <SequenceCard
@@ -1021,9 +1028,7 @@ export function Invites() {
           </Box>
           <Box alignItems="Center" gap="200">
             {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Mail} />}
-            <Text size="H3" truncate>
-              Invites
-            </Text>
+            <PageTitle>Invites</PageTitle>
           </Box>
           <Box grow="Yes" basis="No" />
         </Box>

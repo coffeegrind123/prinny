@@ -15,8 +15,6 @@ import {
   Line,
   config,
   PopOut,
-  Menu,
-  MenuItem,
   Header,
   toRem,
   Scroll,
@@ -25,8 +23,9 @@ import {
   Badge,
   RectCords,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../../components/menu';
 import { SearchOrderBy } from 'matrix-js-sdk';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../../components/focus-trap';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getRoomIconSrc, getRoomName } from '../../utils/room';
@@ -116,6 +115,8 @@ function OrderButton({ order, onChange }: OrderButtonProps) {
         radii="Pill"
         after={<Icon size="50" src={Icons.Sort} />}
         onClick={handleOpenMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuAnchor}
       >
         {rankOrder ? <Text size="T200">Relevance</Text> : <Text size="T200">Recent</Text>}
       </Chip>
@@ -219,7 +220,12 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu variant="Surface" style={{ width: toRem(250) }}>
+          <Menu
+            kind={MenuKind.Panel}
+            aria-label="Select Rooms"
+            variant="Surface"
+            style={{ width: toRem(250) }}
+          >
             <Box direction="Column" style={{ maxHeight: toRem(450), maxWidth: toRem(300) }}>
               <Box
                 shrink="No"
@@ -229,6 +235,7 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
               >
                 <Text size="L400">Search</Text>
                 <Input
+                  aria-label="Search"
                   onChange={handleSearchChange}
                   size="300"
                   radii="300"
@@ -327,6 +334,8 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
     >
       <Chip
         onClick={handleOpenMenu}
+        aria-haspopup="dialog"
+        aria-expanded={!!menuAnchor}
         variant="SurfaceVariant"
         radii="Pill"
         before={<Icon size="100" src={Icons.PlusCircle} />}

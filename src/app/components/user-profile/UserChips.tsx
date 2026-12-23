@@ -1,11 +1,9 @@
 import { MouseEventHandler, useCallback, useMemo, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from '../focus-trap';
 import { isKeyHotkey } from '../../utils/is-hotkey';
 import { Room } from 'matrix-js-sdk';
 import {
   PopOut,
-  Menu,
-  MenuItem,
   config,
   Text,
   Chip,
@@ -20,6 +18,7 @@ import {
   color,
   Input,
 } from 'folds';
+import { Menu, MenuItem, MenuKind } from '../menu';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useCloseUserRoomProfile } from '../../state/hooks/userRoomProfile';
 import { stopPropagation } from '../../utils/keyboard';
@@ -185,6 +184,8 @@ export function MutualRoomsChip({ userId }: { userId: string }) {
             }}
           >
             <Menu
+              kind={MenuKind.Panel}
+              aria-label="Mutual Rooms"
               style={{
                 display: 'flex',
                 maxWidth: toRem(200),
@@ -238,6 +239,8 @@ export function MutualRoomsChip({ userId }: { userId: string }) {
           mutualRoomsState.status !== AsyncStatus.Success || mutualRoomsState.data.length === 0
         }
         onClick={open}
+        aria-haspopup="dialog"
+        aria-expanded={!!cords}
         aria-pressed={!!cords}
       >
         <Text size="B300">
@@ -401,7 +404,7 @@ export function OptionsChip({
               isKeyBackward: (evt: KeyboardEvent) => isKeyHotkey('arrowup', evt),
             }}
           >
-            <Menu>
+            <Menu kind={MenuKind.Panel} aria-label="More Options">
               <div style={{ padding: config.space.S100 }}>
                 {!isSelf && (
                   <MenuItem
@@ -531,7 +534,15 @@ export function OptionsChip({
           </FocusTrap>
         }
       >
-        <Chip variant="SurfaceVariant" radii="Pill" onClick={open} aria-pressed={!!cords}>
+        <Chip
+          variant="SurfaceVariant"
+          radii="Pill"
+          onClick={open}
+          aria-label="More Options"
+          aria-haspopup="dialog"
+          aria-expanded={!!cords}
+          aria-pressed={!!cords}
+        >
           {ignoring || moderating ? (
             <Spinner variant="Secondary" size="50" />
           ) : (

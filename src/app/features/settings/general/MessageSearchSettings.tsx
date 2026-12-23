@@ -1,19 +1,8 @@
 import { MouseEventHandler, useEffect, useState } from 'react';
-import {
-  Box,
-  Button,
-  config,
-  Icon,
-  Icons,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Spinner,
-  Switch,
-  Text,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Box, Button, config, Icon, Icons, PopOut, RectCords, Spinner, Text } from 'folds';
+import { Switch } from '../../../components/labelled-control';
+import { Menu, MenuItem } from '../../../components/menu';
+import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
@@ -82,6 +71,8 @@ function SettingSelect<T extends string | number>({
         disabled={disabled}
         after={<Icon size="300" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
+        aria-haspopup="menu"
+        aria-expanded={!!menuCords}
       >
         <Text size="T300">{items.find((i) => i.value === value)?.name ?? String(value)}</Text>
       </Button>

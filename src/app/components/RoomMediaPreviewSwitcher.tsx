@@ -1,6 +1,7 @@
-import { Box, config, Icon, Icons, IconSrc, Menu, MenuItem, PopOut, RectCords, Text } from 'folds';
+import { Box, config, Icon, Icons, IconSrc, PopOut, RectCords, Text } from 'folds';
+import { Menu, MenuItem } from './menu';
 import { MouseEventHandler, ReactNode, useCallback, useState } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import { FocusTrap } from './focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { stopPropagation } from '../utils/keyboard';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';

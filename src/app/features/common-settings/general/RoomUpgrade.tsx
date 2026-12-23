@@ -7,7 +7,6 @@ import {
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
-  Dialog,
   Header,
   config,
   Box,
@@ -15,7 +14,8 @@ import {
   Icon,
   Icons,
 } from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { Dialog, DialogTitle } from '../../../components/dialog';
+import { FocusTrap } from '../../../components/focus-trap';
 import { Method } from 'matrix-js-sdk';
 import { RoomTombstoneEventContent } from 'matrix-js-sdk/lib/types';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -104,7 +104,9 @@ function RoomUpgradeDialog({ requestClose }: { requestClose: () => void }) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">{room.isSpaceRoom() ? 'Space Upgrade' : 'Room Upgrade'}</Text>
+                <DialogTitle size="H4">
+                  {room.isSpaceRoom() ? 'Space Upgrade' : 'Room Upgrade'}
+                </DialogTitle>
               </Box>
               <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
