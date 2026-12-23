@@ -4,6 +4,12 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `24f9b5a` Improved **screen reader support** — menus, dialogs, pages, headings, fields and switches are announced as what they are, by name, and new messages in the open room are read out.
+- `24f9b5a` Improved **keyboard use** — messages are one Tab stop: up and down move between them and Enter opens a message's menu. Menus take Home, End and first letters. Opening something moves focus into it, and closing it puts focus back. Escape in an empty field closes the dialog; with text in the field, press it twice.
+- `24f9b5a` Improved **phones and zoom** — you can pinch to zoom on Android, and small buttons take taps on a larger area.
+- `24f9b5a` Improved **high contrast mode** — what is selected is outlined, in both designs.
+- `5fa2cf8` Improved **text contrast in Prinny Classic** — role-coloured names, numbers and keywords in code, the message placeholder and links are easier to read. So is quiet text in the extra themes.
+- `d23b48b` Fixed **deactivating an account sending the request twice**.
 - `5d19f3f` Added **Switch Account** — sign in to more than one account and change between them from your profile card. One is active at a time, and only that one sends notifications. Each keeps its own rooms, drafts and encryption keys; settings are shared. Logging out affects only the account you are in.
 - `5d19f3f` Fixed **encryption keys staying on the device** after "Log out and delete local data" on the screen shown when the server can't be reached.
 - `7b7c53a` Added **your profile card** — click your avatar for your picture, banner, name, pronouns and status, to go Online, Away or Invisible, to edit your profile, to open Settings, or to copy your user ID. It used to need three top bar settings; the Profile Menu setting is gone.
