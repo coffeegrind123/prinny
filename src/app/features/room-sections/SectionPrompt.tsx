@@ -25,7 +25,7 @@ import {
   config,
 } from 'folds';
 import { Menu, MenuItem, MenuKind } from '../../components/menu';
-import { Modal, DialogTitle } from '../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../components/dialog';
 import { FocusTrap } from '../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -393,16 +393,18 @@ export function SectionPrompt({
                       retry.
                     </Text>
                   )}
-                  <Button
-                    type="submit"
-                    variant="Primary"
-                    disabled={!trimmedName || saving}
-                    before={
-                      saving ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
-                    }
-                  >
-                    <Text size="B400">{tag ? 'Save' : 'Create Section'}</Text>
-                  </Button>
+                  <DialogActions onCancel={requestClose}>
+                    <Button
+                      type="submit"
+                      variant="Primary"
+                      disabled={!trimmedName || saving}
+                      before={
+                        saving ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
+                      }
+                    >
+                      <Text size="B400">{tag ? 'Save' : 'Create Section'}</Text>
+                    </Button>
+                  </DialogActions>
                 </Box>
               </Menu>
             </Box>

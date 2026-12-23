@@ -13,7 +13,7 @@ import {
   Text,
   config,
 } from 'folds';
-import { Dialog, DialogTitle } from './dialog';
+import { Dialog, DialogActions, DialogTitle } from './dialog';
 import { FocusTrap } from './focus-trap';
 import { describeUrlTarget } from '../../types/matrix/bot';
 import { stopPropagation } from '../utils/keyboard';
@@ -88,15 +88,19 @@ export function UrlConfirmDialog({
                 <Button variant="Secondary" fill="Soft" radii="300" onClick={onCancel}>
                   <Text size="B400">Cancel</Text>
                 </Button>
-                <Button
-                  variant="Primary"
-                  radii="300"
-                  onClick={onConfirm}
-                  disabled={busy}
-                  before={busy ? <Spinner size="100" variant="Primary" fill="Solid" /> : undefined}
-                >
-                  <Text size="B400">{confirmLabel}</Text>
-                </Button>
+                <DialogActions onCancel={onCancel}>
+                  <Button
+                    variant="Primary"
+                    radii="300"
+                    onClick={onConfirm}
+                    disabled={busy}
+                    before={
+                      busy ? <Spinner size="100" variant="Primary" fill="Solid" /> : undefined
+                    }
+                  >
+                    <Text size="B400">{confirmLabel}</Text>
+                  </Button>
+                </DialogActions>
               </Box>
             </Box>
           </Dialog>

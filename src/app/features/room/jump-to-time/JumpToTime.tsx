@@ -18,7 +18,7 @@ import {
   PopOut,
   RectCords,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { Direction, MatrixError } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -121,6 +121,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                   </Text>
                   <Box gap="100" alignItems="Center">
                     <Chip
+                      data-picker-field
                       size="500"
                       variant="Surface"
                       fill="None"
@@ -164,6 +165,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                   </Text>
                   <Box gap="100" alignItems="Center">
                     <Chip
+                      data-picker-field
                       size="500"
                       variant="Surface"
                       fill="None"
@@ -203,8 +205,10 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                 </Box>
               </Box>
               <Box direction="Column" gap="100">
-                <Text size="L400">Preset</Text>
-                <Box gap="200">
+                <Text size="L400" data-quiet-label>
+                  Preset
+                </Text>
+                <Box gap="200" data-filters>
                   {createTs < todayTs && (
                     <Chip
                       variant={ts === todayTs ? 'Success' : 'SurfaceVariant'}
@@ -240,22 +244,24 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                   {errorMessage(timestampState.error)}
                 </Text>
               )}
-              <Button
-                type="submit"
-                variant="Primary"
-                before={
-                  timestampState.status === AsyncStatus.Loading ? (
-                    <Spinner fill="Solid" variant="Primary" size="200" />
-                  ) : undefined
-                }
-                aria-disabled={
-                  timestampState.status === AsyncStatus.Loading ||
-                  timestampState.status === AsyncStatus.Success
-                }
-                onClick={handleSubmit}
-              >
-                <Text size="B400">Open Timeline</Text>
-              </Button>
+              <DialogActions onCancel={onCancel}>
+                <Button
+                  type="submit"
+                  variant="Primary"
+                  before={
+                    timestampState.status === AsyncStatus.Loading ? (
+                      <Spinner fill="Solid" variant="Primary" size="200" />
+                    ) : undefined
+                  }
+                  aria-disabled={
+                    timestampState.status === AsyncStatus.Loading ||
+                    timestampState.status === AsyncStatus.Success
+                  }
+                  onClick={handleSubmit}
+                >
+                  <Text size="B400">Open Timeline</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

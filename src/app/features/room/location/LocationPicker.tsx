@@ -14,7 +14,7 @@ import {
   color,
   config,
 } from 'folds';
-import { Modal, DialogTitle } from '../../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { MsgType, Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -268,16 +268,18 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                   )}
                 </Box>
 
-                <Button
-                  variant="Primary"
-                  onClick={handleSend}
-                  disabled={!position || sending}
-                  before={
-                    sending ? <Spinner size="200" fill="Solid" variant="Primary" /> : undefined
-                  }
-                >
-                  <Text size="B400">Send</Text>
-                </Button>
+                <DialogActions onCancel={requestClose}>
+                  <Button
+                    variant="Primary"
+                    onClick={handleSend}
+                    disabled={!position || sending}
+                    before={
+                      sending ? <Spinner size="200" fill="Solid" variant="Primary" /> : undefined
+                    }
+                  >
+                    <Text size="B400">Send</Text>
+                  </Button>
+                </DialogActions>
               </Box>
             </Box>
           </Modal>

@@ -15,7 +15,7 @@ import {
   Button,
   Spinner,
 } from 'folds';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { MatrixError } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
@@ -83,24 +83,26 @@ export function LeaveRoomPrompt({ roomId, onDone, onCancel }: LeaveRoomPromptPro
                   </Text>
                 )}
               </Box>
-              <Button
-                type="submit"
-                variant="Critical"
-                onClick={handleLeave}
-                before={
-                  leaveState.status === AsyncStatus.Loading ? (
-                    <Spinner fill="Solid" variant="Critical" size="200" />
-                  ) : undefined
-                }
-                aria-disabled={
-                  leaveState.status === AsyncStatus.Loading ||
-                  leaveState.status === AsyncStatus.Success
-                }
-              >
-                <Text size="B400">
-                  {leaveState.status === AsyncStatus.Loading ? 'Leaving...' : 'Leave'}
-                </Text>
-              </Button>
+              <DialogActions onCancel={onCancel}>
+                <Button
+                  type="submit"
+                  variant="Critical"
+                  onClick={handleLeave}
+                  before={
+                    leaveState.status === AsyncStatus.Loading ? (
+                      <Spinner fill="Solid" variant="Critical" size="200" />
+                    ) : undefined
+                  }
+                  aria-disabled={
+                    leaveState.status === AsyncStatus.Loading ||
+                    leaveState.status === AsyncStatus.Success
+                  }
+                >
+                  <Text size="B400">
+                    {leaveState.status === AsyncStatus.Loading ? 'Leaving...' : 'Leave'}
+                  </Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

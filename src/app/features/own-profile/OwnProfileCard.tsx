@@ -5,7 +5,7 @@ import { UserHero, UserHeroName } from '../../components/user-profile/UserHero';
 import { UserBiography } from '../../components/user-profile/UserBiography';
 import { UserRichPresence } from '../../components/user-profile/UserRichPresence';
 import { SettingsPages } from '../settings';
-import { SegmentedPicker } from '../settings/menu/SegmentedPicker';
+import { SegmentedPicker } from '../../components/segmented-picker';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { Presence } from '../../hooks/useUserPresence';

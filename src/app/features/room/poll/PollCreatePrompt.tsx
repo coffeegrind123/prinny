@@ -17,7 +17,7 @@ import {
   config,
 } from 'folds';
 import { Switch } from '../../../components/labelled-control';
-import { Modal, DialogTitle } from '../../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { PollStartEvent } from 'matrix-js-sdk/lib/extensible_events_v1/PollStartEvent';
@@ -206,16 +206,18 @@ export function PollCreatePrompt({ room, requestClose }: PollCreatePromptProps) 
                     borderTopWidth: config.borderWidth.B300,
                   }}
                 >
-                  <Button
-                    type="submit"
-                    variant="Primary"
-                    disabled={!valid || sending}
-                    before={
-                      sending ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
-                    }
-                  >
-                    <Text size="B400">Create Poll</Text>
-                  </Button>
+                  <DialogActions onCancel={requestClose}>
+                    <Button
+                      type="submit"
+                      variant="Primary"
+                      disabled={!valid || sending}
+                      before={
+                        sending ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
+                      }
+                    >
+                      <Text size="B400">Create Poll</Text>
+                    </Button>
+                  </DialogActions>
                 </Box>
               </Box>
             </Box>

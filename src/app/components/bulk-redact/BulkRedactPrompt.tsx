@@ -19,7 +19,7 @@ import {
   Input,
 } from 'folds';
 import { Checkbox } from '../labelled-control';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { stopPropagation } from '../../utils/keyboard';
 import { errorMessage } from '../../utils/errorMessage';
@@ -255,21 +255,23 @@ export function BulkRedactPrompt({ room, userId, displayName, onClose }: BulkRed
                   <Text size="B400">Close</Text>
                 </Button>
               ) : (
-                <Button
-                  type="button"
-                  variant="Critical"
-                  disabled={scan.status !== 'ready' || toRemove.length === 0 || running}
-                  onClick={() => {
-                    remove().catch(() => undefined);
-                  }}
-                  before={
-                    running ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
-                  }
-                >
-                  <Text size="B400">
-                    {running ? 'Removing...' : `Remove ${plural(toRemove.length, 'message')}`}
-                  </Text>
-                </Button>
+                <DialogActions onCancel={onClose}>
+                  <Button
+                    type="button"
+                    variant="Critical"
+                    disabled={scan.status !== 'ready' || toRemove.length === 0 || running}
+                    onClick={() => {
+                      remove().catch(() => undefined);
+                    }}
+                    before={
+                      running ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
+                    }
+                  >
+                    <Text size="B400">
+                      {running ? 'Removing...' : `Remove ${plural(toRemove.length, 'message')}`}
+                    </Text>
+                  </Button>
+                </DialogActions>
               )}
             </Box>
           </Dialog>

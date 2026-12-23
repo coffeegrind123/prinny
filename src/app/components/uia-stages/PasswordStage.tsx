@@ -1,5 +1,5 @@
 import { Box, Button, color, config, Header, Icon, IconButton, Icons, Text } from 'folds';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { FormEventHandler } from 'react';
 import { AuthType } from 'matrix-js-sdk';
 import { StageComponentProps } from './types';
@@ -87,11 +87,13 @@ export function PasswordStage({
             )}
           </Box>
         </Box>
-        <Button variant="Primary" type="submit">
-          <Text as="span" size="B400">
-            Continue
-          </Text>
-        </Button>
+        <DialogActions onCancel={onCancel}>
+          <Button variant="Primary" type="submit">
+            <Text as="span" size="B400">
+              Continue
+            </Text>
+          </Button>
+        </DialogActions>
       </Box>
     </Dialog>
   );

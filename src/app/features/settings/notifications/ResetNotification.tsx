@@ -15,7 +15,7 @@ import {
   Icon,
   Icons,
 } from 'folds';
-import { Dialog } from '../../../components/dialog';
+import { Dialog, DialogActions } from '../../../components/dialog';
 import {
   IPushRules,
   MatrixClient,
@@ -186,24 +186,26 @@ function ResetPrompt({ onDone, onCancel }: ResetPromptProps) {
                   </Text>
                 )}
               </Box>
-              <Button
-                type="submit"
-                variant="Critical"
-                onClick={handleReset}
-                before={
-                  resetState.status === AsyncStatus.Loading ? (
-                    <Spinner fill="Solid" variant="Critical" size="200" />
-                  ) : undefined
-                }
-                disabled={
-                  resetState.status === AsyncStatus.Loading ||
-                  resetState.status === AsyncStatus.Success
-                }
-              >
-                <Text size="B400">
-                  {resetState.status === AsyncStatus.Loading ? 'Resetting...' : 'Reset'}
-                </Text>
-              </Button>
+              <DialogActions onCancel={onCancel}>
+                <Button
+                  type="submit"
+                  variant="Critical"
+                  onClick={handleReset}
+                  before={
+                    resetState.status === AsyncStatus.Loading ? (
+                      <Spinner fill="Solid" variant="Critical" size="200" />
+                    ) : undefined
+                  }
+                  disabled={
+                    resetState.status === AsyncStatus.Loading ||
+                    resetState.status === AsyncStatus.Success
+                  }
+                >
+                  <Text size="B400">
+                    {resetState.status === AsyncStatus.Loading ? 'Resetting...' : 'Reset'}
+                  </Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

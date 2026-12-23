@@ -15,7 +15,7 @@ import {
   color,
   config,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../../utils/keyboard';
@@ -103,16 +103,20 @@ export function VerifyDevicePrompt({
                   <Text size="B400">Close</Text>
                 </Button>
               ) : (
-                <Button
-                  variant="Critical"
-                  onClick={() => {
-                    if (!busy) verify().catch(() => undefined);
-                  }}
-                  before={busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined}
-                  aria-disabled={busy}
-                >
-                  <Text size="B400">{busy ? 'Verifying...' : 'Verify'}</Text>
-                </Button>
+                <DialogActions onCancel={requestClose}>
+                  <Button
+                    variant="Critical"
+                    onClick={() => {
+                      if (!busy) verify().catch(() => undefined);
+                    }}
+                    before={
+                      busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
+                    }
+                    aria-disabled={busy}
+                  >
+                    <Text size="B400">{busy ? 'Verifying...' : 'Verify'}</Text>
+                  </Button>
+                </DialogActions>
               )}
             </Box>
           </Dialog>

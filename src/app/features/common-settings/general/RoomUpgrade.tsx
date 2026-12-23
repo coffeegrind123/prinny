@@ -14,7 +14,7 @@ import {
   Icon,
   Icons,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { Method } from 'matrix-js-sdk';
 import { RoomTombstoneEventContent } from 'matrix-js-sdk/lib/types';
@@ -145,14 +145,16 @@ function RoomUpgradeDialog({ requestClose }: { requestClose: () => void }) {
                   {errorMessage(upgradeState.error)}
                 </Text>
               )}
-              <Button
-                onClick={handleUpgradeRoom}
-                variant="Secondary"
-                disabled={upgrading}
-                before={upgrading && <Spinner size="200" variant="Secondary" fill="Solid" />}
-              >
-                <Text size="B400">{room.isSpaceRoom() ? 'Upgrade Space' : 'Upgrade Room'}</Text>
-              </Button>
+              <DialogActions onCancel={requestClose}>
+                <Button
+                  onClick={handleUpgradeRoom}
+                  variant="Secondary"
+                  disabled={upgrading}
+                  before={upgrading && <Spinner size="200" variant="Secondary" fill="Solid" />}
+                >
+                  <Text size="B400">{room.isSpaceRoom() ? 'Upgrade Space' : 'Upgrade Room'}</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

@@ -12,12 +12,15 @@ import {
 } from 'react';
 // eslint-disable-next-line no-restricted-imports -- this is the wrapper the rule points to
 import { FocusTrap as BaseFocusTrap } from 'focus-trap-react';
+import { Design } from '../../design/scope';
+import { useDesign } from '../../design/useDesign';
 import { stopPropagation } from '../../utils/keyboard';
 import {
   addLayer,
   escapeFromField,
   findInitialFocus,
   findOpeners,
+  findParentMenu,
   holdAppInert,
   returnFocus,
 } from './opener';
@@ -44,17 +47,39 @@ export function FocusTrap({ children, focusTrapOptions, ...props }: FocusTrapPro
   const [openers] = useState(findOpeners);
   const containerRef = useRef<HTMLElement | null>(null);
 
+  // Prinny closes a menu that opened a dialog (it is hidden meanwhile, see PrinnyComponents);
+  // in Classic the menu is there again after the dialog.
+  const menuCloses = useDesign() === Design.Prinny;
+  const closeRef = useRef<() => void>(undefined);
   useLayoutEffect(() => {
-    const removeLayer = addLayer({ container: () => containerRef.current, openers });
-    const releaseApp =
-      containerRef.current?.getAttribute('aria-modal') === 'true' ? holdAppInert() : undefined;
+    const { onDeactivate } = focusTrapOptions ?? {};
+    closeRef.current = onDeactivate && (() => onDeactivate({} as never));
+  });
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const removeLayer = addLayer({
+      container: () => containerRef.current,
+      openers,
+      close: () => closeRef.current?.(),
+    });
+    const modal = container?.getAttribute('aria-modal') === 'true';
+    const releaseApp = modal ? holdAppInert() : undefined;
+    const menu = modal && menuCloses ? findParentMenu(openers) : undefined;
     return () => {
       removeLayer();
       releaseApp?.();
+      // Once the commit is over, and before anything is painted. The dialog may only have been
+      // redrawn, or gone because the menu went.
+      queueMicrotask(() => {
+        if (menu && !container?.isConnected && menu.container()?.isConnected) {
+          menu.close?.();
+        }
+      });
       // After React's commit: slate ignores focus events that arrive during one.
       setTimeout(() => returnFocus(openers));
     };
-  }, [openers]);
+  }, [openers, menuCloses]);
 
   const options = focusTrapOptions ?? {};
   const { initialFocus, isKeyForward, isKeyBackward, escapeDeactivates } = options;

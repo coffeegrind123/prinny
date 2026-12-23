@@ -14,6 +14,11 @@ import { Line } from '../../../../vendor/folds/src/components/line/Line.css';
 import { Menu } from '../../../../vendor/folds/src/components/menu/Menu.css';
 import { MenuItem } from '../../../../vendor/folds/src/components/menu/MenuItem.css';
 import { Modal } from '../../../../vendor/folds/src/components/modal/Modal.css';
+import { Overlay } from '../../../../vendor/folds/src/components/overlay/Overlay.css';
+import {
+  PopOut,
+  PopOutContainer,
+} from '../../../../vendor/folds/src/components/pop-out/PopOut.css';
 import { Switch, SwitchThumb } from '../../../../vendor/folds/src/components/switch/Switch.css';
 import { TextArea } from '../../../../vendor/folds/src/components/text-area/TextArea.css';
 import { Tooltip } from '../../../../vendor/folds/src/components/tooltip/Tooltip.css';
@@ -294,9 +299,57 @@ globalStyle(scoped(base(Dialog), base(Modal)), {
 
 // Dialogs title themselves with a tinted, ruled bar. The design has neither.
 globalStyle(scoped(`${base(Dialog)} ${base(Header)}`, `${base(Modal)} ${base(Header)}`), {
-  borderBottomWidth: 0,
+  borderBottomWidth: '0 !important',
   backgroundColor: 'transparent',
 });
+
+globalStyle(scoped(`${base(Dialog)} ${base(Header)}`), {
+  height: toRem(52),
+  paddingLeft: `${toRem(20)} !important`,
+  paddingRight: `${toRem(10)} !important`,
+});
+globalStyle(scoped(`${base(Dialog)} ${base(Header)} ${iconButton} > svg`), {
+  width: toRem(18),
+  height: toRem(18),
+  color: design.Ink.Dim,
+});
+globalStyle(scoped(`${base(Dialog)} ${base(Header)} + *`), {
+  padding: `${toRem(2)} ${toRem(20)} ${toRem(20)} !important`,
+});
+// One line for a question, a little more for something to fill in.
+globalStyle(scoped(base(Dialog)), { width: toRem(400), maxWidth: `calc(100vw - ${toRem(32)})` });
+globalStyle(scoped(`${base(Dialog)}:has(input, textarea)`), { width: toRem(460) });
+globalStyle(scoped(`${base(Modal)} [style*='border-top-width']`), {
+  borderColor: design.Tint.Line,
+});
+
+// What can be done stands at the right, the main button last. Some dialogs list
+// the main one first and stack them, which Classic keeps.
+globalStyle(
+  scoped(`${base(Dialog)} div:has(> ${button} + ${button}):not(:has(> :not(${button})))`),
+  { flexDirection: 'row-reverse', justifyContent: 'flex-start', flexWrap: 'wrap', gap: toRem(8) },
+);
+globalStyle(scoped('[data-dialog-actions]'), {
+  flexDirection: 'row !important' as 'row',
+  justifyContent: 'flex-end !important',
+});
+
+// Times and dates are picked from a popover, and set into the dialog like a field.
+globalStyle(scoped(`${chip}[data-picker-field]`), {
+  height: CONTROL,
+  padding: `0 ${toRem(12)}`,
+  borderRadius: design.Radius.Medium,
+  backgroundColor: design.Surface.Inset,
+  boxShadow: fieldLine,
+});
+
+// A menu that opened a dialog is done. It is still mounted, since it owns the
+// dialog, and closes with it (see FocusTrap).
+globalStyle(
+  scoped(`${sel(PopOut)}:has(> ${sel(PopOutContainer)} > ${menu}):has(~ ${sel(Overlay)})`),
+  // Not `visibility`: its focus trap resumes before it closes, and needs something it can focus.
+  { opacity: 0, pointerEvents: 'none' },
+);
 
 /* ── On phones a tap counts on 44px, whatever is drawn ────────────────────── */
 

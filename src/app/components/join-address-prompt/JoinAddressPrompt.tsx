@@ -15,7 +15,7 @@ import {
   Input,
   color,
 } from 'folds';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { stopPropagation } from '../../utils/keyboard';
 import { isRoomAlias, isRoomId } from '../../utils/matrix';
 import { parseMatrixToRoom, parseMatrixToRoomEvent, testMatrixTo } from '../../plugins/matrix-to';
@@ -120,9 +120,11 @@ export function JoinAddressPrompt({ onOpen, onCancel }: JoinAddressProps) {
                   </Text>
                 )}
               </Box>
-              <Button type="submit" variant="Primary">
-                <Text size="B400">Open</Text>
-              </Button>
+              <DialogActions onCancel={onCancel}>
+                <Button type="submit" variant="Primary">
+                  <Text size="B400">Open</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

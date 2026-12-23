@@ -25,7 +25,7 @@ import {
   config,
 } from 'folds';
 import { Menu, MenuItem, MenuKind } from '../../../components/menu';
-import { Modal, DialogTitle } from '../../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { useAtomValue } from 'jotai';
 import { IContent, MatrixEvent, Room } from 'matrix-js-sdk';
@@ -349,18 +349,22 @@ export function ForwardPrompt({ mEvent, requestClose }: ForwardPromptProps) {
                       Could not forward to every room. Nothing was retried automatically.
                     </Text>
                   )}
-                  <Button
-                    variant="Primary"
-                    onClick={handleForward}
-                    disabled={selected.length === 0 || forwarding}
-                    before={
-                      forwarding ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
-                    }
-                  >
-                    <Text size="B400">
-                      {selected.length > 1 ? `Forward to ${selected.length} rooms` : 'Forward'}
-                    </Text>
-                  </Button>
+                  <DialogActions onCancel={requestClose}>
+                    <Button
+                      variant="Primary"
+                      onClick={handleForward}
+                      disabled={selected.length === 0 || forwarding}
+                      before={
+                        forwarding ? (
+                          <Spinner fill="Solid" variant="Primary" size="200" />
+                        ) : undefined
+                      }
+                    >
+                      <Text size="B400">
+                        {selected.length > 1 ? `Forward to ${selected.length} rooms` : 'Forward'}
+                      </Text>
+                    </Button>
+                  </DialogActions>
                 </Box>
               </Menu>
             </Box>

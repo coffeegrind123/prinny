@@ -17,7 +17,7 @@ import {
   config,
 } from 'folds';
 import { Switch } from '../../../components/labelled-control';
-import { Modal, DialogTitle } from '../../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { Room } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -30,6 +30,9 @@ import { mobileOrTablet } from '../../../utils/user-agent';
 import FileSaver from '../../../utils/save-file';
 import { safeDownloadFilename } from '../../../utils/mimeTypes';
 import { ModalFlexScroll } from '../../../styles/Modal.css';
+import { SegmentedPicker } from '../../../components/segmented-picker';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
   { value: 'html', label: 'HTML', hint: 'Opens in any browser' },
@@ -45,6 +48,7 @@ type ExportPromptProps = {
 };
 
 export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
+  const prinny = useDesign() === Design.Prinny;
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
@@ -135,21 +139,31 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                   <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
                     <Box direction="Column" gap="100">
                       <Text size="L400">Format</Text>
-                      <Box gap="100" wrap="Wrap">
-                        {FORMATS.map((item) => (
-                          <Button
-                            key={item.value}
-                            size="300"
-                            radii="Pill"
-                            variant={format === item.value ? 'Primary' : 'Secondary'}
-                            fill={format === item.value ? 'Solid' : 'None'}
-                            disabled={exporting}
-                            onClick={() => setFormat(item.value)}
-                          >
-                            <Text size="T300">{item.label}</Text>
-                          </Button>
-                        ))}
-                      </Box>
+                      {prinny ? (
+                        <SegmentedPicker
+                          label="Format"
+                          options={FORMATS.map((item) => ({ value: item.value, name: item.label }))}
+                          value={format}
+                          onChange={setFormat}
+                          disabled={exporting}
+                        />
+                      ) : (
+                        <Box gap="100" wrap="Wrap">
+                          {FORMATS.map((item) => (
+                            <Button
+                              key={item.value}
+                              size="300"
+                              radii="Pill"
+                              variant={format === item.value ? 'Primary' : 'Secondary'}
+                              fill={format === item.value ? 'Solid' : 'None'}
+                              disabled={exporting}
+                              onClick={() => setFormat(item.value)}
+                            >
+                              <Text size="T300">{item.label}</Text>
+                            </Button>
+                          ))}
+                        </Box>
+                      )}
                       <Text size="T200" priority="300">
                         {FORMATS.find((f) => f.value === format)?.hint}
                       </Text>
@@ -270,9 +284,11 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                     <Text size="B400">Cancel</Text>
                   </Button>
                 ) : (
-                  <Button variant="Primary" onClick={() => runExport()}>
-                    <Text size="B400">Export</Text>
-                  </Button>
+                  <DialogActions onCancel={requestClose}>
+                    <Button variant="Primary" onClick={() => runExport()}>
+                      <Text size="B400">Export</Text>
+                    </Button>
+                  </DialogActions>
                 )}
               </Box>
             </Box>

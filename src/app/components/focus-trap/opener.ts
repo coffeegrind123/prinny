@@ -33,6 +33,8 @@ export type Layer = {
   container: () => HTMLElement | null;
   /** Nearest first. The opener is often a menu row that is gone by the time focus returns. */
   openers: HTMLElement[];
+  /** Close this overlay, as pressing Escape in it would. */
+  close?: () => void;
 };
 
 const layers: Layer[] = [];
@@ -44,6 +46,15 @@ export const findOpeners = (): HTMLElement[] => {
   const parent = [...layers].reverse().find((layer) => layer.container()?.contains(opener));
   return [opener, ...(parent?.openers ?? [])];
 };
+
+/** The menu that opened this overlay, if one did: its row had focus. */
+export const findParentMenu = (openers: HTMLElement[]): Layer | undefined =>
+  layers.find(
+    (layer) =>
+      layer.container()?.getAttribute('role') === 'menu' &&
+      openers[0] !== undefined &&
+      layer.container()?.contains(openers[0]),
+  );
 
 export const addLayer = (layer: Layer): (() => void) => {
   layers.push(layer);

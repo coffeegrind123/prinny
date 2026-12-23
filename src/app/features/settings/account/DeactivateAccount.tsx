@@ -16,7 +16,7 @@ import {
   config,
 } from 'folds';
 import { Checkbox } from '../../../components/labelled-control';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { FocusTrap } from '../../../components/focus-trap';
 import { AuthDict, IAuthData, MatrixError, UIAFlow } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -171,14 +171,16 @@ function DeactivateDialog({ requestClose }: { requestClose: () => void }) {
                 </ActionUIAFlowsLoader>
               )}
 
-              <Button
-                type="submit"
-                variant="Critical"
-                disabled={!confirmed || busy}
-                before={busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined}
-              >
-                <Text size="B400">Deactivate my account</Text>
-              </Button>
+              <DialogActions onCancel={requestClose}>
+                <Button
+                  type="submit"
+                  variant="Critical"
+                  disabled={!confirmed || busy}
+                  before={busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined}
+                >
+                  <Text size="B400">Deactivate my account</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

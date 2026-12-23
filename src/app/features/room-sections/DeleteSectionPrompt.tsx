@@ -15,7 +15,7 @@ import {
   color,
   config,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../components/dialog';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useSectionActions } from '../../hooks/useRoomSections';
 import { stopPropagation } from '../../utils/keyboard';
@@ -104,16 +104,18 @@ export function DeleteSectionPrompt({
                   </Text>
                 )}
               </Box>
-              <Button
-                variant="Critical"
-                onClick={handleRemove}
-                aria-disabled={removing}
-                before={
-                  removing ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
-                }
-              >
-                <Text size="B400">{removing ? 'Removing...' : 'Remove'}</Text>
-              </Button>
+              <DialogActions onCancel={requestClose}>
+                <Button
+                  variant="Critical"
+                  onClick={handleRemove}
+                  aria-disabled={removing}
+                  before={
+                    removing ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
+                  }
+                >
+                  <Text size="B400">{removing ? 'Removing...' : 'Remove'}</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>

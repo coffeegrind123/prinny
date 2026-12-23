@@ -16,7 +16,7 @@ import {
   Spinner,
 } from 'folds';
 import { Checkbox } from '../labelled-control';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { ProseTextArea } from '../spellcheck';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../utils/keyboard';
@@ -173,14 +173,18 @@ export function ReportPrompt({
                   <Text size="B400">Close</Text>
                 </Button>
               ) : (
-                <Button
-                  type="submit"
-                  variant="Critical"
-                  before={busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined}
-                  aria-disabled={busy}
-                >
-                  <Text size="B400">{busy ? 'Sending...' : 'Send Report'}</Text>
-                </Button>
+                <DialogActions onCancel={onCancel}>
+                  <Button
+                    type="submit"
+                    variant="Critical"
+                    before={
+                      busy ? <Spinner fill="Solid" variant="Critical" size="200" /> : undefined
+                    }
+                    aria-disabled={busy}
+                  >
+                    <Text size="B400">{busy ? 'Sending...' : 'Send Report'}</Text>
+                  </Button>
+                </DialogActions>
               )}
             </Box>
           </Dialog>

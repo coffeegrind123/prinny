@@ -1,10 +1,11 @@
-import { KeyboardEvent, useRef } from 'react';
+import { KeyboardEvent, ReactNode, useRef } from 'react';
 import { Box, Chip, Text } from 'folds';
-import type { Option } from './OptionPicker';
+
+export type SegmentOption<T extends string> = { value: T; name: string; before?: ReactNode };
 
 type SegmentedPickerProps<T extends string> = {
   label: string;
-  options: Option<T>[];
+  options: SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;

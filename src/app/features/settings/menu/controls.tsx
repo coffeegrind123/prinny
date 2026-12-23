@@ -38,7 +38,7 @@ import { ResetNotification } from '../notifications/ResetNotification';
 import { SpecialMessagesNotifications } from '../notifications/SpecialMessages';
 import { SystemNotification } from '../notifications/SystemNotification';
 import { MessageLayoutPreview } from './MessageLayoutPreview';
-import { SegmentedPicker } from './SegmentedPicker';
+import { SegmentedPicker } from '../../../components/segmented-picker';
 import { ThemeGrid } from './ThemeGrid';
 import { SettingBlock, SettingControl } from './catalog';
 

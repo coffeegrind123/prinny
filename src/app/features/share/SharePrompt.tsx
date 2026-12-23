@@ -25,7 +25,7 @@ import {
   config,
 } from 'folds';
 import { Menu, MenuItem, MenuKind } from '../../components/menu';
-import { Modal, DialogTitle } from '../../components/dialog';
+import { Modal, DialogActions, DialogTitle } from '../../components/dialog';
 import { FocusTrap } from '../../components/focus-trap';
 import { useAtomValue, useStore } from 'jotai';
 import { Room } from 'matrix-js-sdk';
@@ -407,18 +407,22 @@ export function SharePrompt({ payload, requestClose }: SharePromptProps) {
                       <Text size="B400">Open {selectedRoom?.name ?? 'room'}</Text>
                     </Button>
                   ) : (
-                    <Button
-                      variant="Primary"
-                      onClick={handleShare}
-                      disabled={!selected || staging}
-                      before={
-                        staging ? <Spinner fill="Solid" variant="Primary" size="200" /> : undefined
-                      }
-                    >
-                      <Text size="B400">
-                        {selectedRoom ? `Share to ${selectedRoom.name}` : 'Share'}
-                      </Text>
-                    </Button>
+                    <DialogActions onCancel={requestClose}>
+                      <Button
+                        variant="Primary"
+                        onClick={handleShare}
+                        disabled={!selected || staging}
+                        before={
+                          staging ? (
+                            <Spinner fill="Solid" variant="Primary" size="200" />
+                          ) : undefined
+                        }
+                      >
+                        <Text size="B400">
+                          {selectedRoom ? `Share to ${selectedRoom.name}` : 'Share'}
+                        </Text>
+                      </Button>
+                    </DialogActions>
                   )}
                 </Box>
               </Menu>

@@ -14,7 +14,7 @@ import {
   Spinner,
   Text,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { useCallback, useState } from 'react';
 import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -136,9 +136,11 @@ export function RoomEncryption({ permissions }: RoomEncryptionProps) {
                     <Text priority="400">
                       Are you sure? Once enabled, encryption cannot be disabled!
                     </Text>
-                    <Button type="submit" variant="Primary" onClick={handleEnable}>
-                      <Text size="B400">Enable E2E Encryption</Text>
-                    </Button>
+                    <DialogActions onCancel={() => setPrompt(false)}>
+                      <Button type="submit" variant="Primary" onClick={handleEnable}>
+                        <Text size="B400">Enable E2E Encryption</Text>
+                      </Button>
+                    </DialogActions>
                   </Box>
                 </Dialog>
               </FocusTrap>

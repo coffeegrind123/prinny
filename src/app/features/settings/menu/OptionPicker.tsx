@@ -1,10 +1,11 @@
-import { MouseEventHandler, ReactNode, useState } from 'react';
+import { MouseEventHandler, useState } from 'react';
 import { Box, Button, Icon, Icons, PopOut, RectCords, Text, config } from 'folds';
 import { Menu, MenuItem } from '../../../components/menu';
 import { FocusTrap } from '../../../components/focus-trap';
+import type { SegmentOption } from '../../../components/segmented-picker';
 import { stopPropagation } from '../../../utils/keyboard';
 
-export type Option<T extends string> = { value: T; name: string; before?: ReactNode };
+export type Option<T extends string> = SegmentOption<T>;
 
 type OptionPickerProps<T extends string> = {
   label: string;

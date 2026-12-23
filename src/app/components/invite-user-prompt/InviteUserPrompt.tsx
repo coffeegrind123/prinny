@@ -26,7 +26,7 @@ import {
   Scroll,
 } from 'folds';
 import { Menu, MenuItem, MenuKind } from '../menu';
-import { Dialog, DialogTitle } from '../dialog';
+import { Dialog, DialogActions, DialogTitle } from '../dialog';
 import { ProseTextArea } from '../spellcheck';
 import { Room } from 'matrix-js-sdk';
 import { isKeyHotkey } from '../../utils/is-hotkey';
@@ -279,13 +279,15 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                     <b>{errorMessage(inviteState.error)}</b>
                   </Text>
                 )}
-                <Button
-                  type="submit"
-                  disabled={!validUserId || inviting}
-                  before={inviting && <Spinner size="200" variant="Primary" fill="Solid" />}
-                >
-                  <Text size="B400">Invite</Text>
-                </Button>
+                <DialogActions onCancel={requestClose}>
+                  <Button
+                    type="submit"
+                    disabled={!validUserId || inviting}
+                    before={inviting && <Spinner size="200" variant="Primary" fill="Solid" />}
+                  >
+                    <Text size="B400">Invite</Text>
+                  </Button>
+                </DialogActions>
               </Box>
             </Box>
           </Dialog>

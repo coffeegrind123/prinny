@@ -1,6 +1,6 @@
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
-import { SegmentedPicker } from '../features/settings/menu/SegmentedPicker';
+import { SegmentedPicker } from '../components/segmented-picker';
 import { useDesign } from './useDesign';
 import { Design } from './scope';
 
