@@ -232,7 +232,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [discordMarkdown] = useSetting(settingsAtom, 'discordMarkdown');
     const [hideTypingStatus] = useSetting(settingsAtom, 'hideTypingStatus');
     const [galleryUploads] = useSetting(settingsAtom, 'galleryUploads');
-    const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+    const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
+    const ownNameColor = !roleNameColors;
     const [sendBundledUrlPreviews] = useSetting(settingsAtom, 'sendBundledUrlPreviews');
     const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
     const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
@@ -322,7 +323,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       ? accessibleTagColors.get(replyPowerTag.color)
       : undefined;
     const replyUsernameColor =
-      legacyUsernameColor || direct ? colorMXID(replyUserID ?? '') : replyPowerColor;
+      ownNameColor || direct ? colorMXID(replyUserID ?? '') : replyPowerColor;
 
     const [uploadBoard, setUploadBoard] = useState(true);
     const [selectedFiles, setSelectedFiles] = useAtom(roomIdToUploadItemsAtomFamily(draftScope));

@@ -4,3 +4,6 @@ import './PrinnyTokens.css';
 import './PrinnyComponents.css';
 import './PrinnyShell.css';
 import './PrinnySurfaces.css';
+import './PrinnyMessages.css';
+import './PrinnyPages.css';
+import './PrinnySettings.css';

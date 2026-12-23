@@ -47,7 +47,7 @@ import {
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';
 import { UserAvatar } from '../../components/user-avatar';
 import { useUserPresence } from '../../hooks/useUserPresence';
-import { PresenceBadge } from '../../components/presence';
+import { AvatarPresence, PresenceBadge } from '../../components/presence';
 import { roomSearchFocusRequestAtom, roomSearchOpenAtom } from '../../state/roomSearch';
 import { roomGalleryOpenAtom } from '../../state/roomGallery';
 import { _SearchPathSearchParams } from '../../pages/paths';
@@ -59,6 +59,7 @@ import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { markAsRead } from '../../utils/notifications';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
 import { copyToClipboard } from '../../utils/dom';
+import { nameInitials } from '../../utils/common';
 import { LeaveRoomPrompt } from '../../components/leave-room-prompt';
 import { useRoomAvatar, useRoomName, useRoomTopic } from '../../hooks/useRoomMeta';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
@@ -789,6 +790,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   // Eight buttons leave a phone's room name about 30px. The Prinny design keeps
   // Search, the voice call and More there; the menu holds the rest.
   const design = useDesign();
+  // On the picture in Prinny, as everywhere else; before the name in Classic.
+  const dmPresenceJSX = dmUserId && dmUserPresence && (
+    <PresenceBadge presence={dmUserPresence.presence} status={dmUserPresence.status} size="300" />
+  );
   const shortHeader = design === Design.Prinny && screenSize === ScreenSize.Mobile && !callView;
   const moreRef = useRef<HTMLButtonElement>(null);
   const startCall = useCallStart(direct);
@@ -867,30 +872,34 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
         <Box grow="Yes" alignItems="Center" gap="300" style={{ minWidth: 0 }}>
           {redesignedCall && <Icon size="300" src={Icons.VolumeHigh} />}
           {!redesignedCall && (screenSize !== ScreenSize.Mobile || shortHeader) && (
-            <Avatar size="300" className={css.HeaderAvatar}>
-              <RoomAvatar
-                roomId={room.roomId}
-                colorId={dmUserId}
-                src={avatarUrl}
-                alt={name}
-                renderFallback={() => (
-                  <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
-                )}
-              />
-            </Avatar>
+            <AvatarPresence badge={design === Design.Prinny && dmPresenceJSX}>
+              <Avatar size="300" className={css.HeaderAvatar}>
+                <RoomAvatar
+                  roomId={room.roomId}
+                  colorId={dmUserId}
+                  src={avatarUrl}
+                  alt={name}
+                  renderFallback={() =>
+                    dmUserId && design === Design.Prinny ? (
+                      <span>{nameInitials(name)}</span>
+                    ) : (
+                      <RoomIcon
+                        size="200"
+                        joinRule={room.getJoinRule()}
+                        roomType={room.getType()}
+                      />
+                    )
+                  }
+                />
+              </Avatar>
+            </AvatarPresence>
           )}
           {/* Shrinks and clips instead of overflowing: on a phone the toolbar
               leaves this column ~30px, and the badge used to paint over the
               search button while the name collapsed to nothing. */}
           <Box direction="Column" style={{ minWidth: 0, overflow: 'hidden' }}>
             <Box alignItems="Center" gap="200">
-              {dmUserId && dmUserPresence && (
-                <PresenceBadge
-                  presence={dmUserPresence.presence}
-                  status={dmUserPresence.status}
-                  size="300"
-                />
-              )}
+              {design !== Design.Prinny && dmPresenceJSX}
               <Text as="h1" size={topic && !redesignedCall ? 'H5' : 'H3'} truncate>
                 {name}
               </Text>
@@ -1182,6 +1191,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   ref={triggerRef}
                   onClick={handleMemberToggle}
                   aria-label="Members"
+                  aria-pressed={design === Design.Prinny ? peopleDrawer : undefined}
                 >
                   <Icon size="400" src={Icons.User} />
                 </IconButton>

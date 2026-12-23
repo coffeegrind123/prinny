@@ -1,6 +1,9 @@
 import { CSSProperties } from 'react';
 import { Badge, Box, Text } from 'folds';
 import { EmojiBoardTab } from '../types';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
+import { SegmentedPicker } from '../../segmented-picker';
 
 const styles: CSSProperties = {
   cursor: 'pointer',
@@ -28,6 +31,21 @@ export function EmojiBoardTabs({
   tabs: EmojiBoardTab[];
   onTabChange: (tab: EmojiBoardTab) => void;
 }) {
+  if (useDesign() === Design.Prinny) {
+    // Emoji leads here: it is what the board is opened for.
+    const ordered = [...tabs].sort(
+      (a, b) => Number(b === EmojiBoardTab.Emoji) - Number(a === EmojiBoardTab.Emoji),
+    );
+    return (
+      <SegmentedPicker
+        label="Emoji, stickers and GIFs"
+        options={ordered.map((value) => ({ value, name: TAB_LABEL[value] }))}
+        value={tab}
+        onChange={onTabChange}
+      />
+    );
+  }
+
   return (
     <Box gap="100">
       {tabs.map((boardTab) => (

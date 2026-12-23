@@ -24,7 +24,7 @@ import {
   config,
 } from 'folds';
 import { Menu, MenuItem, MenuKind } from '../../../components/menu';
-import { Dialog, Modal, DialogTitle } from '../../../components/dialog';
+import { Dialog, Modal, DialogActions, DialogTitle } from '../../../components/dialog';
 import {
   ComponentProps,
   FormEventHandler,
@@ -83,6 +83,8 @@ import { subscribeMessageAction } from '../../../state/messageAction';
 import { useElementReadReceipts } from '../../../hooks/useElementReadReceipts';
 import { ReadReceiptAvatars } from '../../../components/read-receipt-avatars/ReadReceiptAvatars';
 import { useSetting } from '../../../state/hooks/settings';
+import { useDesign } from '../../../design/useDesign';
+import { Design } from '../../../design/scope';
 import { settingsAtom } from '../../../state/settings';
 import { MessageLayout, MessageSpacing } from '../../../state/settings';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -692,20 +694,22 @@ export function MessageDeletePrompt({
                   </Text>
                 )}
               </Box>
-              <Button
-                type="submit"
-                variant="Critical"
-                before={
-                  deleteState.status === AsyncStatus.Loading ? (
-                    <Spinner fill="Solid" variant="Critical" size="200" />
-                  ) : undefined
-                }
-                aria-disabled={deleteState.status === AsyncStatus.Loading}
-              >
-                <Text size="B400">
-                  {deleteState.status === AsyncStatus.Loading ? 'Deleting...' : 'Delete'}
-                </Text>
-              </Button>
+              <DialogActions onCancel={requestClose}>
+                <Button
+                  type="submit"
+                  variant="Critical"
+                  before={
+                    deleteState.status === AsyncStatus.Loading ? (
+                      <Spinner fill="Solid" variant="Critical" size="200" />
+                    ) : undefined
+                  }
+                  aria-disabled={deleteState.status === AsyncStatus.Loading}
+                >
+                  <Text size="B400">
+                    {deleteState.status === AsyncStatus.Loading ? 'Deleting...' : 'Delete'}
+                  </Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>
@@ -845,23 +849,25 @@ export const MessageReportItem = as<
                     </Text>
                   )}
                 </Box>
-                <Button
-                  type="submit"
-                  variant="Critical"
-                  before={
-                    reportState.status === AsyncStatus.Loading ? (
-                      <Spinner fill="Solid" variant="Critical" size="200" />
-                    ) : undefined
-                  }
-                  aria-disabled={
-                    reportState.status === AsyncStatus.Loading ||
-                    reportState.status === AsyncStatus.Success
-                  }
-                >
-                  <Text size="B400">
-                    {reportState.status === AsyncStatus.Loading ? 'Reporting...' : 'Report'}
-                  </Text>
-                </Button>
+                <DialogActions onCancel={() => setOpen(false)}>
+                  <Button
+                    type="submit"
+                    variant="Critical"
+                    before={
+                      reportState.status === AsyncStatus.Loading ? (
+                        <Spinner fill="Solid" variant="Critical" size="200" />
+                      ) : undefined
+                    }
+                    aria-disabled={
+                      reportState.status === AsyncStatus.Loading ||
+                      reportState.status === AsyncStatus.Success
+                    }
+                  >
+                    <Text size="B400">
+                      {reportState.status === AsyncStatus.Loading ? 'Reporting...' : 'Report'}
+                    </Text>
+                  </Button>
+                </DialogActions>
               </Box>
             </Dialog>
           </FocusTrap>
@@ -1174,7 +1180,7 @@ export type MessageProps = {
   showDeveloperTools?: boolean;
   memberPowerTag?: MemberPowerTag;
   accessibleTagColors?: Map<string, string>;
-  legacyUsernameColor?: boolean;
+  ownNameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
 };
@@ -1208,7 +1214,7 @@ export const Message = as<'div', MessageProps>(
       showDeveloperTools,
       memberPowerTag,
       accessibleTagColors,
-      legacyUsernameColor,
+      ownNameColor,
       hour24Clock,
       dateFormatString,
       children,
@@ -1230,7 +1236,8 @@ export const Message = as<'div', MessageProps>(
     const [replyOnDoubleClick] = useSetting(settingsAtom, 'replyOnDoubleClick');
     const [keepReactionPickerOpen] = useSetting(settingsAtom, 'keepReactionPickerOpen');
     const mentioned = useHighlightForUser(mx, mEvent);
-    const [bubbleOwnRight] = useSetting(settingsAtom, 'bubbleOwnRight');
+    const design = useDesign();
+    const [ownBubblesRight] = useSetting(settingsAtom, 'ownBubblesRight');
     const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
     const [dimSendingBodyOnly] = useSetting(settingsAtom, 'dimSendingBodyOnly');
     const [showAllTimestamps] = useSetting(settingsAtom, 'showAllTimestamps');
@@ -1404,12 +1411,12 @@ export const Message = as<'div', MessageProps>(
       ? getPowerTagIconSrc(mx, useAuthentication, memberPowerTag.icon)
       : undefined;
 
-    const usernameColor = legacyUsernameColor ? colorMXID(senderId) : tagColor;
+    const usernameColor = ownNameColor ? colorMXID(senderId) : tagColor;
 
-    // Your own messages on the right in the bubble layout (a setting, off by default). Their header
-    // keeps the time and badges, at the right, and drops your name.
+    // Your own messages on the right in the bubble layout (a setting). Their header is at the right
+    // too; Classic drops your name from it and keeps your picture, Prinny the other way round.
     const ownBubble =
-      bubbleOwnRight && messageLayout === MessageLayout.Bubble && senderId === mx.getUserId();
+      ownBubblesRight && messageLayout === MessageLayout.Bubble && senderId === mx.getUserId();
 
     const headerJSX = !collapse && (
       <Box
@@ -1430,7 +1437,7 @@ export const Message = as<'div', MessageProps>(
             — which is what happened on a phone and on a narrow window.
           */}
           <Box alignItems="Baseline" gap="100" wrap="Wrap">
-            {!ownBubble && (
+            {(!ownBubble || design === Design.Prinny) && (
               <Username
                 as="button"
                 style={{ color: usernameColor }}

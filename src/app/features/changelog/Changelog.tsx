@@ -87,7 +87,7 @@ function BulletRow({ bullet }: { bullet: ChangelogBullet }) {
             background: color.Surface.Container,
             border: `1px solid ${color.Surface.ContainerLine}`,
             color: color.Surface.OnContainer,
-            textDecoration: 'underline',
+            textDecoration: 'none',
           }}
         >
           {bullet.sha}

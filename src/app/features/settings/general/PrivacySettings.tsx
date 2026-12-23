@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Spinner, Text, color } from 'folds';
+import { Box, Spinner, Text, color, config } from 'folds';
 import { Switch } from '../../../components/labelled-control';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
@@ -21,6 +21,8 @@ import {
   resolveMediaPreviewConfig,
 } from '../../../utils/mediaPreview';
 import { useGlobalMediaPreviewLevel } from '../../../hooks/useMediaPreview';
+import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
+import { SegmentedPicker } from '../../../components/segmented-picker';
 
 // Invites the server rejects on your behalf: MSC4380 (merged) plus the older
 // MSC4155 form, see utils/inviteBlocking.ts. Only "block everything" is
@@ -152,6 +154,21 @@ export function InvitePrivacy() {
 
 export function MediaPreviewPrivacy() {
   const { mediaPreviews, setMedia, saveState, saving } = useAccountPrivacy();
+  const isMobile = useScreenSizeContext() === ScreenSize.Mobile;
+
+  const picker = (
+    <SegmentedPicker<MediaPreviewValue>
+      label="Show Media Previews"
+      options={[
+        { value: 'on', name: 'Always' },
+        { value: 'private', name: 'Private rooms only' },
+        { value: 'off', name: 'Never' },
+      ]}
+      value={mediaPreviews}
+      disabled={saving}
+      onChange={(value) => setMedia({ media_previews: value })}
+    />
+  );
 
   return (
     <>
@@ -159,26 +176,9 @@ export function MediaPreviewPrivacy() {
         <SettingTile
           title="Show Media Previews"
           description="Loading a preview fetches it from the sender's server, which tells that server you have opened the message."
+          after={!isMobile && picker}
         >
-          <Box gap="100" style={{ marginTop: '8px' }}>
-            {(['on', 'private', 'off'] as MediaPreviewValue[]).map((value) => (
-              <Button
-                key={value}
-                size="300"
-                variant={mediaPreviews === value ? 'Primary' : 'Secondary'}
-                fill={mediaPreviews === value ? 'Solid' : 'None'}
-                radii="Pill"
-                disabled={saving}
-                onClick={() => setMedia({ media_previews: value })}
-              >
-                <Text size="T300">
-                  {value === 'on' && 'Always'}
-                  {value === 'private' && 'Private rooms only'}
-                  {value === 'off' && 'Never'}
-                </Text>
-              </Button>
-            ))}
-          </Box>
+          {isMobile && <Box style={{ marginTop: config.space.S200 }}>{picker}</Box>}
         </SettingTile>
       </SequenceCard>
       <SaveState failed={saveState.status === AsyncStatus.Error} saving={saving} />

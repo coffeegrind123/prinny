@@ -315,6 +315,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                     {(logout, setLogout) => (
                       <>
                         <Button
+                          data-logout
                           size="300"
                           variant="Critical"
                           fill="None"

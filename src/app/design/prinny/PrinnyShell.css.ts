@@ -1,5 +1,7 @@
-import { globalStyle } from '@vanilla-extract/css';
+import { globalStyle, keyframes } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
+import { Badge } from '../../../../vendor/folds/src/components/badge/Badge.css';
+import { IconButton } from '../../../../vendor/folds/src/components/icon-button/IconButton.css';
 import { Line } from '../../../../vendor/folds/src/components/line/Line.css';
 import { Modal } from '../../../../vendor/folds/src/components/modal/Modal.css';
 import { Scroll } from '../../../../vendor/folds/src/components/scroll/Scroll.css';
@@ -12,6 +14,7 @@ import * as editor from '../../components/editor/Editor.css';
 import * as layout from '../../components/message/layout/layout.css';
 import * as members from '../../features/room/MembersDrawer.css';
 import * as thread from '../../features/room/thread/ThreadPanel.css';
+import * as timeline from '../../features/room/RoomTimeline.css';
 import * as message from '../../features/room/message/styles.css';
 import * as auth from '../../pages/auth/styles.css';
 import { MOBILE_MEDIA, PRINNY } from '../scope';
@@ -63,7 +66,9 @@ globalStyle(scoped(`${railItem}${activeItem}`), {
   backgroundColor: design.Surface.Raised,
   boxShadow: design.Shade.Lift,
 });
-globalStyle(scoped(`${railItem} > ${railTile}`), {
+// Your own avatar has its presence around it.
+const ownTile = `${railItem} > ${sel(presence.AvatarPresence)} > ${railTile}`;
+globalStyle(scoped(`${railItem} > ${railTile}`, ownTile), {
   width: toRem(36),
   height: toRem(36),
   borderRadius: toRem(10),
@@ -149,6 +154,12 @@ globalStyle(scoped(...sheets), {
     [MOBILE_MEDIA]: { margin: 0, borderRadius: 0, boxShadow: 'none' },
   },
 });
+// folds pads a scroller by as much as its hidden bar would take, which on a page is a
+// right margin wider than the left one.
+globalStyle(scoped(`${root} ${base(Scroll)}:has(> ${sel(page.PageContent)})`), { paddingRight: 0 });
+globalStyle(scoped(sel(timeline.TimelineScroll)), {
+  '@media': { [MOBILE_MEDIA]: { paddingRight: 0 } },
+});
 globalStyle(scoped(`${root} ${headedColumn} ${plainPage}`), {
   margin: 0,
   borderRadius: 0,
@@ -178,6 +189,69 @@ globalStyle(scoped(navHeader, sel(members.MembersDrawerHeader), sel(thread.Threa
   paddingLeft: toRem(18),
   paddingRight: toRem(10),
   backgroundColor: 'transparent',
+});
+
+// On a phone the list is a screen, and this is its title.
+globalStyle(scoped(`${root} ${navHeader} h1`), {
+  '@media': {
+    [MOBILE_MEDIA]: { fontSize: config.fontSize.H2, lineHeight: config.lineHeight.H2 },
+  },
+});
+
+/* ── Icons are quiet until they are pointed at or on ──────────────────────── */
+
+const ICON = toRem(18);
+const quietButtons = [...headers.map((bar) => `${bar} ${base(IconButton)}`), `${railTile}`];
+globalStyle(scoped(...quietButtons.map((control) => `${control} > svg`)), {
+  width: ICON,
+  height: ICON,
+});
+globalStyle(
+  scoped(
+    ...headers.map(
+      (bar) =>
+        `${bar} ${base(IconButton)}:not(:hover):not([aria-pressed=true]):not(:focus-visible)`,
+    ),
+  ),
+  { color: design.Ink.Dim },
+);
+globalStyle(scoped(...headers.map((bar) => `${bar} ${base(IconButton)}[aria-pressed=true]`)), {
+  backgroundColor: design.Surface.Raised,
+  boxShadow: design.Shade.Lift,
+});
+
+globalStyle(scoped(`${pageHeader} ${base(IconButton)}`), {
+  '@media': { 'screen and (min-width: 1125px)': { width: toRem(36), height: toRem(36) } },
+});
+// A count sits on the icon's corner, not over the icon.
+globalStyle(scoped(...headers.map((bar) => `${bar} ${base(IconButton)} > ${base(Badge)}`)), {
+  left: 'auto !important',
+  right: toRem(-1),
+  top: `${toRem(-1)} !important`,
+  height: toRem(16),
+  minWidth: toRem(16),
+  padding: `0 ${toRem(4)}`,
+});
+
+/*
+ * A hairline under the header, only while something is scrolled under it. The
+ * scroller is no relative of the header's, so its position is named and handed
+ * down from the sheet they share.
+ */
+const HAIRLINE = '--sheet-scroll';
+const Hairline = keyframes({
+  from: { boxShadow: 'inset 0 -1px transparent' },
+  to: { boxShadow: `inset 0 -1px ${design.Tint.Line}` },
+});
+globalStyle(scoped(...sheets), { timelineScope: HAIRLINE });
+globalStyle(
+  scoped(sel(timeline.TimelineScroll), `${root} ${base(Scroll)}:has(> ${sel(page.PageContent)})`),
+  { scrollTimeline: `${HAIRLINE} block` },
+);
+globalStyle(scoped(`${root} ${pageHeader}`), {
+  animation: `${Hairline} linear both`,
+  animationTimeline: HAIRLINE,
+  animationRange: `0 ${toRem(8)}`,
 });
 
 /* ── Lists ────────────────────────────────────────────────────────────────── */
@@ -276,22 +350,8 @@ globalStyle(scoped(sel(message.MessageReplyHighlight)), {
 globalStyle(scoped(sel(layout.AvatarBase)), { paddingTop: toRem(2) });
 globalStyle(scoped(`${sel(layout.AvatarBase)}:hover`), { transform: 'none' });
 
-globalStyle(scoped(sel(layout.BubbleContent)), {
-  padding: `${toRem(7)} ${toRem(13)}`,
-  borderRadius: design.Radius.Large,
-});
-globalStyle(scoped(sel(layout.BubbleContentArrowLeft)), { borderTopLeftRadius: toRem(6) });
-globalStyle(scoped(sel(layout.BubbleContentArrowRight)), { borderTopRightRadius: toRem(6) });
 globalStyle(scoped(sel(layout.BubbleLeftArrow), sel(layout.BubbleRightArrow)), {
   display: 'none',
-});
-globalStyle(scoped(sel(layout.BubbleContentOwn)), {
-  backgroundColor: color.Primary.Main,
-  color: color.Primary.OnMain,
-});
-globalStyle(scoped(`${sel(layout.BubbleContentOwn)} a`), {
-  color: 'inherit',
-  textDecoration: 'underline',
 });
 
 /* ── Composer ─────────────────────────────────────────────────────────────── */

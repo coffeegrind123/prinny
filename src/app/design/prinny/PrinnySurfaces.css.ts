@@ -2,11 +2,13 @@ import { globalStyle, keyframes } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { Avatar } from '../../../../vendor/folds/src/components/avatar/Avatar.css';
 import { Button } from '../../../../vendor/folds/src/components/button/Button.css';
+import { Input } from '../../../../vendor/folds/src/components/input/Input.css';
 import { Line } from '../../../../vendor/folds/src/components/line/Line.css';
 import { Modal } from '../../../../vendor/folds/src/components/modal/Modal.css';
 import { Chip } from '../../../../vendor/folds/src/components/chip/Chip.css';
 import { Menu } from '../../../../vendor/folds/src/components/menu/Menu.css';
 import { MenuItem } from '../../../../vendor/folds/src/components/menu/MenuItem.css';
+import { Scroll } from '../../../../vendor/folds/src/components/scroll/Scroll.css';
 import {
   PopOut,
   PopOutContainer,
@@ -132,7 +134,11 @@ globalStyle(scoped(`${lobbyHero} div:has(> [data-page-hero])`), {
   alignItems: 'center',
   gap: toRem(20),
 });
-globalStyle(scoped(`${lobbyHero} ${base(Avatar)}`), { width: toRem(72), height: toRem(72) });
+globalStyle(scoped(`${lobbyHero} ${base(Avatar)}`), {
+  width: toRem(72),
+  height: toRem(72),
+  '@media': { [MOBILE_MEDIA]: { width: toRem(62.6), height: toRem(62.6) } },
+});
 
 globalStyle(scoped(sel(lobbyRoom.RoomItemCard)), {
   backgroundColor: 'transparent',
@@ -267,12 +273,134 @@ globalStyle(scoped(sel(emoji.Base)), {
   borderRadius: design.Radius.Large,
   boxShadow: design.Shade.Float,
 });
-globalStyle(scoped(sel(emoji.Header)), { padding: toRem(6), paddingBottom: 0 });
+/*
+ *   ╭ [Emoji│Sticker│GIF]      ☺ ╮      on phones the groups are a row
+ *   │ ( search                 ) │      between the search and the emoji
+ *   │ ◷  Recent                  │
+ *   │ ☺  👍 🔥 😂                │
+ *   ╰────────────────────────────╯
+ */
+const boardBase = sel(emoji.Base);
+const boardTop = `${boardBase} ${sel(emoji.Header)}`;
+const boardGroups = `${boardBase} > ${sel(emoji.Sidebar)}`;
+globalStyle(scoped(boardBase), {
+  display: 'grid',
+  maxWidth: toRem(434),
+  gridTemplate: `
+    "top top" auto
+    "groups list" minmax(0, 1fr)
+    "preview preview" auto / auto minmax(0, 1fr)`,
+  '@media': {
+    [MOBILE_MEDIA]: {
+      gridTemplate: `
+        "top" auto
+        "groups" auto
+        "list" minmax(0, 1fr)
+        "preview" auto / minmax(0, 1fr)`,
+    },
+  },
+});
+// The column that stacks the search over the list steps aside for the grid.
+globalStyle(scoped(`${boardBase} > :first-child`), { display: 'contents' });
+globalStyle(scoped(`${boardBase} > :first-child > *`), { gridArea: 'list', minWidth: 0 });
+globalStyle(scoped(`${boardBase} > ${base(Line)}`), { display: 'none' });
+// EmojiBoard counts its columns from the list's whole width.
+globalStyle(scoped(`${boardBase} ${base(Scroll)}:has(${sel(emoji.EmojiItemRow)})`), {
+  paddingRight: 0,
+});
+// The magnifier leads, as in every other search field.
+globalStyle(scoped(`${boardTop} ${base(Input)} > svg:last-child`), { order: -1 });
+globalStyle(scoped(boardTop), {
+  gridArea: 'top',
+  position: 'relative',
+  padding: toRem(6),
+});
+globalStyle(scoped(`${boardBase} ${sel(emoji.Preview)}`), {
+  gridArea: 'preview',
+  minHeight: 0,
+  margin: `0 ${toRem(6)} ${toRem(6)}`,
+  padding: `${toRem(4)} ${toRem(8)}`,
+  // It names what the pointer is on, and a finger points at nothing.
+  '@media': { [MOBILE_MEDIA]: { display: 'none' } },
+});
+globalStyle(scoped(`${sel(emoji.Preview)} p`), {
+  fontSize: config.fontSize.T200,
+  lineHeight: config.lineHeight.T200,
+});
+globalStyle(scoped(sel(emoji.PreviewEmoji), sel(emoji.PreviewImg)), {
+  width: toRem(24),
+  height: toRem(24),
+  fontSize: toRem(22),
+  lineHeight: toRem(24),
+});
+// The skin tone button sits in the corner while there are tabs to share that line with.
+globalStyle(scoped(`${boardTop}:has([role=radiogroup]) button[title='Skin tone']`), {
+  position: 'absolute',
+  top: toRem(8),
+  right: toRem(6),
+  width: toRem(36),
+  height: toRem(36),
+  backgroundColor: 'transparent',
+});
+globalStyle(scoped(boardGroups), {
+  gridArea: 'groups',
+  width: toRem(48),
+  backgroundColor: 'transparent',
+  '@media': { [MOBILE_MEDIA]: { width: '100%' } },
+});
+globalStyle(scoped(`${boardGroups} > *`), {
+  '@media': { [MOBILE_MEDIA]: { overflowX: 'auto', overflowY: 'hidden' } },
+});
+globalStyle(scoped(`${boardGroups} ${sel(emoji.SidebarContent)}`), {
+  padding: `${toRem(2)} 0`,
+  gap: 0,
+  '@media': { [MOBILE_MEDIA]: { flexDirection: 'row', padding: `0 ${toRem(4)}` } },
+});
+globalStyle(scoped(`${boardGroups} ${sel(emoji.SidebarStack)}`), {
+  gap: 0,
+  backgroundColor: 'transparent',
+  '@media': {
+    [MOBILE_MEDIA]: {
+      width: 'auto',
+      flexDirection: 'row',
+      position: 'static !important' as 'static',
+    },
+  },
+});
+globalStyle(scoped(`${boardGroups} ${sel(emoji.SidebarDivider)}`), { display: 'none' });
+globalStyle(scoped(`${boardGroups} button`), {
+  width: toRem(36),
+  height: toRem(36),
+  borderRadius: design.Radius.Small,
+});
+globalStyle(scoped(`${boardGroups} button > svg`), { width: toRem(20), height: toRem(20) });
+
+globalStyle(scoped(sel(emoji.EmojiGroupLabelRow)), {
+  justifyContent: 'flex-start',
+  padding: `${toRem(8)} ${toRem(8)} ${toRem(4)}`,
+  backgroundColor: design.Surface.Raised,
+});
 globalStyle(scoped(sel(emoji.EmojiGroupLabel), sel(emoji.EmojiGroupLabelButton)), {
   margin: 0,
+  padding: `0 ${toRem(4)}`,
   backgroundColor: 'transparent',
   color: design.Ink.Dim,
+  fontSize: config.fontSize.T200,
+  lineHeight: config.lineHeight.T200,
+  letterSpacing: 'normal',
+  textTransform: 'none',
 });
+globalStyle(scoped(`${sel(emoji.EmojiItemRow)} > *`), { justifyContent: 'flex-start' });
+// As wide as EMOJI_ITEM_REM in EmojiBoard says, which counts the columns.
+const emojiCell = `${boardBase} [data-emoji-type=emoji]`;
+const customCell = `${boardBase} [data-emoji-type=customEmoji]`;
+globalStyle(scoped(emojiCell, customCell), {
+  width: toRem(40),
+  height: toRem(40),
+  fontSize: toRem(24),
+  lineHeight: toRem(24),
+});
+globalStyle(scoped(`${customCell} img`), { width: toRem(26), height: toRem(26) });
 
 /* ── Calls ────────────────────────────────────────────────────────────────── */
 
@@ -305,8 +433,9 @@ globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP}`), {
 });
 // Delete and Report are folds Buttons drawn as rows; see PrinnyComponents for
 // why the icon leads.
+const menuButton = `${menu} ${base(Button)}[role=menuitem]`;
 const buttonRow = `${menu} ${base(Button)}[data-ui-after=true]:not([data-ui-before=true])${sel(Button.classNames.variants.size['300'])}`;
-globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}`), {
+globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}`, menuButton), {
   height: toRem(36),
   gap: toRem(10),
   padding: `0 ${toRem(10)}`,
@@ -315,10 +444,10 @@ globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}`), {
   backgroundColor: 'transparent',
   '@media': { [MOBILE_MEDIA]: { height: toRem(41.7) } },
 });
-globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}:hover`), {
+globalStyle(scoped(`${menu}${CLASSIC_MENU_CAP} ${base(Button)}:hover`, `${menuButton}:hover`), {
   backgroundColor: design.Tint.Hover,
 });
-globalStyle(scoped(`${buttonRow} > svg:last-child`), { order: -1 });
+globalStyle(scoped(`${buttonRow} > svg:last-child`), { order: -1, margin: 0 });
 // Invite is tinted as the primary action; one tinted row among many reads as
 // selected.
 globalStyle(

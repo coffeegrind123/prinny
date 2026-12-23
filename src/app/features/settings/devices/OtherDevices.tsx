@@ -18,6 +18,8 @@ import { useAccountManagementActions } from '../../../hooks/useAccountManagement
 import { SettingTile } from '../../../components/setting-tile';
 import { openWebUrl } from '../../../utils/safeUrl';
 import { errorMessage } from '../../../utils/errorMessage';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 type OtherDevicesProps = {
   devices: IMyDevice[];
@@ -25,6 +27,7 @@ type OtherDevicesProps = {
   showVerification?: boolean;
 };
 export function OtherDevices({ devices, refreshDeviceList, showVerification }: OtherDevicesProps) {
+  const prinny = useDesign() === Design.Prinny;
   const mx = useMatrixClient();
   const crypto = mx.getCrypto();
   const authMetadata = useAuthMetadata();
@@ -105,7 +108,7 @@ export function OtherDevices({ devices, refreshDeviceList, showVerification }: O
   return devices.length > 0 ? (
     <>
       <Box direction="Column" gap="100">
-        <Text size="L400">Others</Text>
+        <Text size="L400">{prinny ? 'Other Devices' : 'Others'}</Text>
         {authMetadata && (
           <SequenceCard
             className={SequenceCardStyle}

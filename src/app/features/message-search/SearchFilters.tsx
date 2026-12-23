@@ -372,8 +372,10 @@ export function SearchFilters({
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Filter</Text>
-      <Box gap="200" wrap="Wrap">
+      <Text size="L400" data-quiet-label>
+        Filter
+      </Text>
+      <Box gap="200" wrap="Wrap" data-filters>
         <Chip
           variant={!global ? 'Success' : 'Surface'}
           aria-pressed={!global}

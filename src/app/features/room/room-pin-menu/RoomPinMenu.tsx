@@ -99,7 +99,7 @@ type PinnedMessageProps = {
   removeLabel: string;
   getMemberPowerTag: GetMemberPowerTag;
   accessibleTagColors: Map<string, string>;
-  legacyUsernameColor: boolean;
+  ownNameColor: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
 };
@@ -112,7 +112,7 @@ function PinnedMessage({
   removeLabel,
   getMemberPowerTag,
   accessibleTagColors,
-  legacyUsernameColor,
+  ownNameColor,
   hour24Clock,
   dateFormatString,
 }: PinnedMessageProps) {
@@ -192,7 +192,7 @@ function PinnedMessage({
     ? getPowerTagIconSrc(mx, useAuthentication, memberPowerTag.icon)
     : undefined;
 
-  const usernameColor = legacyUsernameColor ? colorMXID(sender) : tagColor;
+  const usernameColor = ownNameColor ? colorMXID(sender) : tagColor;
 
   return (
     <ModernLayout
@@ -240,7 +240,7 @@ function PinnedMessage({
           onClick={handleOpenClick}
           getMemberPowerTag={getMemberPowerTag}
           accessibleTagColors={accessibleTagColors}
-          legacyUsernameColor={legacyUsernameColor}
+          ownNameColor={ownNameColor}
         />
       )}
       {renderContent(pinnedEvent.getType(), false, pinnedEvent, displayName, getContent)}
@@ -298,7 +298,8 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
     const urlPreview = room.hasEncryptionStateEvent() ? encUrlPreview : globalUrlPreview;
 
     const direct = useIsDirectRoom();
-    const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+    const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
+    const ownNameColor = !roleNameColors;
 
     const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
     const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
@@ -531,7 +532,7 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
                               removeLabel={removeLabel}
                               getMemberPowerTag={getMemberPowerTag}
                               accessibleTagColors={accessibleTagColors}
-                              legacyUsernameColor={legacyUsernameColor || direct}
+                              ownNameColor={ownNameColor || direct}
                               hour24Clock={hour24Clock}
                               dateFormatString={dateFormatString}
                             />

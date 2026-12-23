@@ -127,7 +127,7 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
             </PageNavHeader>
             <Box grow="Yes" direction="Column">
               <PageNavContent>
-                <div style={{ flexGrow: 1 }}>
+                <nav style={{ flexGrow: 1 }} aria-label="Space Settings">
                   {menuItems.map((item) => (
                     <MenuItem
                       key={item.name}
@@ -148,7 +148,7 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
                       </Text>
                     </MenuItem>
                   ))}
-                </div>
+                </nav>
               </PageNavContent>
             </Box>
           </PageNav>

@@ -75,7 +75,7 @@ type ReplyProps = {
   onClick?: MouseEventHandler | undefined;
   getMemberPowerTag?: GetMemberPowerTag;
   accessibleTagColors?: Map<string, string>;
-  legacyUsernameColor?: boolean;
+  ownNameColor?: boolean;
 };
 
 export const Reply = as<'div', ReplyProps>(
@@ -88,7 +88,7 @@ export const Reply = as<'div', ReplyProps>(
       onClick,
       getMemberPowerTag,
       accessibleTagColors,
-      legacyUsernameColor,
+      ownNameColor,
       ...props
     },
     ref,
@@ -115,7 +115,7 @@ export const Reply = as<'div', ReplyProps>(
     const powerTag = sender ? getMemberPowerTag?.(sender) : undefined;
     const tagColor = powerTag?.color ? accessibleTagColors?.get(powerTag.color) : undefined;
 
-    const usernameColor = legacyUsernameColor ? colorMXID(sender ?? replyEventId) : tagColor;
+    const usernameColor = ownNameColor ? colorMXID(sender ?? replyEventId) : tagColor;
 
     const fallbackBody = replyEvent?.isRedacted() ? (
       <MessageDeletedContent />

@@ -752,7 +752,8 @@ export function RoomTimeline({
   const [hideOthersReadReceipts] = useSetting(settingsAtom, 'hideOthersReadReceipts');
   const [messageLayout] = useSetting(settingsAtom, 'messageLayout');
   const [messageSpacing] = useSetting(settingsAtom, 'messageSpacing');
-  const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+  const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
+  const ownNameColor = !roleNameColors;
   const direct = useIsDirectRoom();
   const [hideMembershipEvents] = useSetting(settingsAtom, 'hideMembershipEvents');
   const [hideNickAvatarEvents] = useSetting(settingsAtom, 'hideNickAvatarEvents');
@@ -1929,7 +1930,7 @@ export function RoomTimeline({
                   onClick={handleOpenReply}
                   getMemberPowerTag={getMemberPowerTag}
                   accessibleTagColors={accessiblePowerTagColors}
-                  legacyUsernameColor={legacyUsernameColor || direct}
+                  ownNameColor={ownNameColor || direct}
                 />
               )
             }
@@ -1966,7 +1967,7 @@ export function RoomTimeline({
             showDeveloperTools={showDeveloperTools}
             memberPowerTag={getMemberPowerTag(senderId)}
             accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
+            ownNameColor={ownNameColor || direct}
             hour24Clock={hour24Clock}
             dateFormatString={dateFormatString}
           >
@@ -2048,7 +2049,7 @@ export function RoomTimeline({
                   onClick={handleOpenReply}
                   getMemberPowerTag={getMemberPowerTag}
                   accessibleTagColors={accessiblePowerTagColors}
-                  legacyUsernameColor={legacyUsernameColor || direct}
+                  ownNameColor={ownNameColor || direct}
                 />
               )
             }
@@ -2068,7 +2069,7 @@ export function RoomTimeline({
             showDeveloperTools={showDeveloperTools}
             memberPowerTag={getMemberPowerTag(mEvent.getSender() ?? '')}
             accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
+            ownNameColor={ownNameColor || direct}
             hour24Clock={hour24Clock}
             dateFormatString={dateFormatString}
           >
@@ -2181,7 +2182,7 @@ export function RoomTimeline({
                   onClick={handleOpenReply}
                   getMemberPowerTag={getMemberPowerTag}
                   accessibleTagColors={accessiblePowerTagColors}
-                  legacyUsernameColor={legacyUsernameColor || direct}
+                  ownNameColor={ownNameColor || direct}
                 />
               )
             }
@@ -2201,7 +2202,7 @@ export function RoomTimeline({
             showDeveloperTools={showDeveloperTools}
             memberPowerTag={getMemberPowerTag(mEvent.getSender() ?? '')}
             accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
+            ownNameColor={ownNameColor || direct}
             hour24Clock={hour24Clock}
             dateFormatString={dateFormatString}
           >
@@ -2282,7 +2283,7 @@ export function RoomTimeline({
                 showDeveloperTools={showDeveloperTools}
                 memberPowerTag={getMemberPowerTag(senderId)}
                 accessibleTagColors={accessiblePowerTagColors}
-                legacyUsernameColor={legacyUsernameColor || direct}
+                ownNameColor={ownNameColor || direct}
                 hour24Clock={hour24Clock}
                 dateFormatString={dateFormatString}
               >
@@ -2845,7 +2846,7 @@ export function RoomTimeline({
     messageSpacing,
     hour24Clock,
     dateFormatString,
-    legacyUsernameColor,
+    ownNameColor,
     direct,
     hideMembershipEvents,
     hideNickAvatarEvents,
@@ -3002,10 +3003,12 @@ export function RoomTimeline({
     const newDividerJSX =
       newDivider && eventJSX && eventSender !== mx.getUserId() ? (
         <MessageBase space={messageSpacing}>
-          <Box gap="100" justifyContent="End" alignItems="Center">
+          <Box data-divider="new" gap="100" justifyContent="End" alignItems="Center">
             <Line style={{ flexGrow: 1 }} variant="Success" size="300" />
             <Badge as="span" size="400" variant="Success" fill="Solid" radii="300">
-              <Text size="L400">NEW</Text>
+              <Text size="L400" style={{ textTransform: 'uppercase' }}>
+                New
+              </Text>
             </Badge>
           </Box>
         </MessageBase>
@@ -3014,7 +3017,7 @@ export function RoomTimeline({
     const dayDividerJSX =
       dayDivider && eventJSX ? (
         <MessageBase space={messageSpacing}>
-          <TimelineDivider variant="Surface">
+          <TimelineDivider data-divider="day" variant="Surface">
             <Badge as="span" size="500" variant="Secondary" fill="None" radii="300">
               <Text size="L400">
                 {(() => {
@@ -3248,6 +3251,7 @@ export function RoomTimeline({
         >
           {!canPaginateBack && rangeAtStart && getItems().length > 0 && (
             <div
+              data-room-intro
               style={{
                 padding: `${config.space.S700} ${config.space.S400} ${config.space.S600} ${
                   messageLayout === MessageLayout.Compact ? config.space.S400 : toRem(64)

@@ -380,6 +380,7 @@ export const SETTINGS_MENU: SettingsGroup[] = [
                 title: 'Design',
                 description: 'Prinny Classic is the original look. Both use your theme.',
                 control: SettingControl.Design,
+                stacked: true,
               },
             ],
           },
@@ -429,7 +430,12 @@ export const SETTINGS_MENU: SettingsGroup[] = [
                   "Adjust coloured text in other people's messages so it stays readable on your theme, as role colours already are. Text with its own background colour is shown as sent.",
                 toggle: 'readableColors',
               },
-              { title: 'Legacy Username Color', toggle: 'legacyUsernameColor' },
+              {
+                title: 'Role Colours on Names',
+                description:
+                  "Show names in the colour of the person's role in the room, instead of a colour of their own.",
+                toggle: 'roleNameColors',
+              },
               { title: 'Twitter Emoji', toggle: 'twitterEmoji' },
             ],
           },
@@ -570,7 +576,7 @@ export const SETTINGS_MENU: SettingsGroup[] = [
               {
                 title: 'Your Messages on the Right',
                 description: 'Show your own messages on the right side, in your accent colour.',
-                toggle: 'bubbleOwnRight',
+                toggle: 'ownBubblesRight',
                 needs: [{ setting: 'messageLayout', is: 2, reason: 'Bubble layout only.' }],
               },
               { title: 'Message Spacing', control: SettingControl.MessageSpacing },

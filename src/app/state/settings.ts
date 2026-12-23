@@ -112,7 +112,7 @@ export interface Settings {
   defaultInboxTab: InboxTabId;
   messageLayout: MessageLayout;
   /** In the bubble layout, your own messages sit on the right in the primary colour. */
-  bubbleOwnRight: boolean;
+  ownBubblesRight: boolean;
   /** Text colours others set in messages are adjusted to stay readable on the theme. */
   readableColors: boolean;
   /** A call's Full Screen fills the app window instead of the whole screen. */
@@ -151,7 +151,8 @@ export interface Settings {
   /** MSC4095: attach our previews of a message's links to the message. */
   sendBundledUrlPreviews: boolean;
   showHiddenEvents: boolean;
-  legacyUsernameColor: boolean;
+  /** Names in the colour of the person's role, instead of a colour of their own. */
+  roleNameColors: boolean;
 
   showNotifications: boolean;
   isNotificationSounds: boolean;
@@ -441,7 +442,7 @@ const defaultSettings: Settings = {
   scrollOnSend: true,
   defaultInboxTab: 'all',
   messageLayout: 0,
-  bubbleOwnRight: false,
+  ownBubblesRight: true,
   readableColors: false,
   callWindowedFullscreen: false,
   messageSpacing: '400',
@@ -471,7 +472,7 @@ const defaultSettings: Settings = {
   // encrypted room it means uploading an encrypted copy of each preview image.
   sendBundledUrlPreviews: false,
   showHiddenEvents: false,
-  legacyUsernameColor: false,
+  roleNameColors: false,
 
   showNotifications: true,
   isNotificationSounds: true,
@@ -581,6 +582,10 @@ type LegacySettings = Partial<Settings> & {
   hideActivity?: boolean;
   /** Replaced by `spellchecker`. */
   disableSpellcheck?: boolean;
+  /** The opposite of `roleNameColors`. */
+  legacyUsernameColor?: boolean;
+  /** Replaced by `ownBubblesRight`, which is on by default. */
+  bubbleOwnRight?: boolean;
 };
 
 /**
@@ -592,7 +597,14 @@ type LegacySettings = Partial<Settings> & {
  * dropped from the result, so it disappears from storage on the next write.
  */
 const migrateSettings = (stored: LegacySettings): Partial<Settings> => {
-  const { hideActivity, disableSpellcheck, ...settings } = stored;
+  const { hideActivity, disableSpellcheck, legacyUsernameColor, bubbleOwnRight, ...settings } =
+    stored;
+  // Every setting is stored once any is changed, so the old values say nothing about a choice.
+  // The Prinny design takes its own defaults; Classic goes on looking as it did.
+  if (settings.uiDesign === Design.Classic) {
+    settings.roleNameColors ??= !legacyUsernameColor;
+    settings.ownBubblesRight ??= !!bubbleOwnRight;
+  }
   if (disableSpellcheck && settings.spellchecker === undefined) {
     settings.spellchecker = Spellchecker.Off;
   }

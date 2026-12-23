@@ -38,3 +38,10 @@ export const ProfileCard = style({
 export const EditorColumn = style({
   minWidth: 0,
 });
+
+/** Your picture and your banner. Classic lists them; Prinny lays one over the other. */
+export const Pictures = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: config.space.S400,
+});

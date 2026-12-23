@@ -197,7 +197,7 @@ function RoomProfile({
         <Box gap="200" alignItems="Center">
           {memberCount && (
             <Box shrink="No" gap="200">
-              <Text size="T200" priority="300">{`${millify(memberCount)} Members`}</Text>
+              <Text size="T200" priority="300" data-count>{`${millify(memberCount)} Members`}</Text>
             </Box>
           )}
           {memberCount && topic && (

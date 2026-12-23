@@ -89,7 +89,7 @@ type SearchResultGroupProps = {
   mediaAutoLoad?: boolean;
   urlPreview?: boolean;
   onOpen: (roomId: string, eventId: string) => void;
-  legacyUsernameColor?: boolean;
+  ownNameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
 };
@@ -100,7 +100,7 @@ export function SearchResultGroup({
   mediaAutoLoad: mediaAutoLoadSetting,
   urlPreview,
   onOpen,
-  legacyUsernameColor,
+  ownNameColor,
   hour24Clock,
   dateFormatString,
 }: SearchResultGroupProps) {
@@ -279,7 +279,7 @@ export function SearchResultGroup({
   const menuCanDelete = canRedact || (canDeleteOwn && menuIsOwn);
 
   return (
-    <Box direction="Column" gap="200">
+    <Box direction="Column" gap="200" data-result-group>
       <Header size="300">
         <Box gap="200" grow="Yes">
           <Avatar size="200" radii="300">
@@ -329,7 +329,7 @@ export function SearchResultGroup({
             ? getPowerTagIconSrc(mx, useAuthentication, memberPowerTag.icon)
             : undefined;
 
-          const usernameColor = legacyUsernameColor ? colorMXID(event.sender) : tagColor;
+          const usernameColor = ownNameColor ? colorMXID(event.sender) : tagColor;
 
           return (
             <SequenceCard
@@ -399,7 +399,7 @@ export function SearchResultGroup({
                     onClick={handleOpenClick}
                     getMemberPowerTag={getMemberPowerTag}
                     accessibleTagColors={accessibleTagColors}
-                    legacyUsernameColor={legacyUsernameColor}
+                    ownNameColor={ownNameColor}
                   />
                 )}
                 <SearchResultContext room={room} context={item.context} position="before" />

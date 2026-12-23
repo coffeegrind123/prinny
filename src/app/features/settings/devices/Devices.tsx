@@ -38,6 +38,8 @@ import { recoveryTileState } from '../../../utils/recoveryTile';
 import { SetupMode } from '../../../components/DeviceVerificationSetup';
 import { BackupRestoreTile } from '../../../components/BackupRestore';
 import type { IdentityState } from '../../device-verification-gate/verificationGate';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 function DevicesPlaceholder() {
   return (
@@ -91,12 +93,58 @@ export function Devices({ requestClose }: DevicesProps) {
     defaultSecretStorageKeyId ?? '',
   );
 
+  const prinny = useDesign() === Design.Prinny;
+  // Prinny leads with the devices themselves.
+  const securityJSX = (
+    <Box direction="Column" gap="100">
+      <Text size="L400">Security</Text>
+      <SequenceCard
+        className={SequenceCardStyle}
+        variant="SurfaceVariant"
+        direction="Column"
+        gap="400"
+      >
+        <SettingTile
+          title="Device Verification"
+          description={
+            recoveryTile === 'turnOn'
+              ? 'Recovery is off. Devices can still be verified from another device you are signed in on. Turn recovery on to get a recovery key again.'
+              : 'To verify device identity and grant access to encrypted messages. Recovery keeps an encrypted copy of your cross-signing keys on your homeserver; the key to it stays on your devices.'
+          }
+          after={
+            // Both can show at once (recovery off, identity present), so space them.
+            <Box gap="200" alignItems="Center">
+              <EnableVerification
+                visible={recoveryTile !== 'manage'}
+                loading={recoveryTile === 'checking'}
+                mode={recoveryTile === 'turnOn' ? SetupMode.TurnOn : SetupMode.Create}
+              />
+              {crossSigningActive && (
+                <Box gap="200" alignItems="Center">
+                  <VerificationStatusBadge
+                    verificationStatus={verificationStatus}
+                    otherUnverifiedCount={unverifiedDeviceCount}
+                  />
+                  <DeviceVerificationOptions recoveryOn={recoveryOn} />
+                </Box>
+              )}
+            </Box>
+          }
+        />
+        <OnlyVerifiedDevicesTile />
+        <AskBeforeBackupRestoreTile />
+        <VerifyAfterSignInTile />
+        <LinkNewDeviceTile />
+      </SequenceCard>
+    </Box>
+  );
+
   return (
     <Page>
       <PageHeader outlined={false}>
         <Box grow="Yes" gap="200">
           <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
+            <Text as="h2" size="H3" truncate>
               Devices
             </Text>
           </Box>
@@ -112,49 +160,9 @@ export function Devices({ requestClose }: DevicesProps) {
           <PageContent>
             <PageContentCenter>
               <Box direction="Column" gap="700">
+                {!prinny && securityJSX}
                 <Box direction="Column" gap="100">
-                  <Text size="L400">Security</Text>
-                  <SequenceCard
-                    className={SequenceCardStyle}
-                    variant="SurfaceVariant"
-                    direction="Column"
-                    gap="400"
-                  >
-                    <SettingTile
-                      title="Device Verification"
-                      description={
-                        recoveryTile === 'turnOn'
-                          ? 'Recovery is off. Devices can still be verified from another device you are signed in on. Turn recovery on to get a recovery key again.'
-                          : 'To verify device identity and grant access to encrypted messages. Recovery keeps an encrypted copy of your cross-signing keys on your homeserver; the key to it stays on your devices.'
-                      }
-                      after={
-                        // Both can show at once (recovery off, identity present), so space them.
-                        <Box gap="200" alignItems="Center">
-                          <EnableVerification
-                            visible={recoveryTile !== 'manage'}
-                            loading={recoveryTile === 'checking'}
-                            mode={recoveryTile === 'turnOn' ? SetupMode.TurnOn : SetupMode.Create}
-                          />
-                          {crossSigningActive && (
-                            <Box gap="200" alignItems="Center">
-                              <VerificationStatusBadge
-                                verificationStatus={verificationStatus}
-                                otherUnverifiedCount={unverifiedDeviceCount}
-                              />
-                              <DeviceVerificationOptions recoveryOn={recoveryOn} />
-                            </Box>
-                          )}
-                        </Box>
-                      }
-                    />
-                    <OnlyVerifiedDevicesTile />
-                    <AskBeforeBackupRestoreTile />
-                    <VerifyAfterSignInTile />
-                    <LinkNewDeviceTile />
-                  </SequenceCard>
-                </Box>
-                <Box direction="Column" gap="100">
-                  <Text size="L400">Current</Text>
+                  <Text size="L400">{prinny ? 'This Device' : 'Current'}</Text>
                   {currentDevice ? (
                     <SequenceCard
                       className={SequenceCardStyle}
@@ -196,6 +204,7 @@ export function Devices({ requestClose }: DevicesProps) {
                     }
                   />
                 )}
+                {prinny && securityJSX}
                 <LocalBackup />
               </Box>
             </PageContentCenter>

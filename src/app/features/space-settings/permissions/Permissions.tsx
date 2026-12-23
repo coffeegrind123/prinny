@@ -40,7 +40,7 @@ export function Permissions({ requestClose }: PermissionsProps) {
       <PageHeader outlined={false}>
         <Box grow="Yes" gap="200">
           <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
+            <Text as="h2" size="H3" truncate>
               Permissions
             </Text>
           </Box>

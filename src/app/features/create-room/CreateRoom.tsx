@@ -148,7 +148,7 @@ export function CreateRoomForm({
   };
 
   return (
-    <Box as="form" onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
+    <Box as="form" data-create-form onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
       {!space && (
         <Box direction="Column" gap="100">
           <Text size="L400">Type</Text>

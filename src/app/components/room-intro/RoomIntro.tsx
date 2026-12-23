@@ -16,6 +16,8 @@ import { mDirectAtom } from '../../state/mDirectList';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
+import { useDesign } from '../../design/useDesign';
+import { Design } from '../../design/scope';
 import { InviteUserPrompt } from '../invite-user-prompt';
 
 export type RoomIntroProps = {
@@ -24,6 +26,7 @@ export type RoomIntroProps = {
 
 export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => {
   const mx = useMatrixClient();
+  const design = useDesign();
   const useAuthentication = useMediaAuthentication();
   const { navigateRoom } = useRoomNavigate();
   const mDirects = useAtomValue(mDirectAtom);
@@ -77,7 +80,12 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
           )}
         </Box>
         <Box gap="200" wrap="Wrap">
-          <Button onClick={() => setInvitePrompt(true)} variant="Secondary" size="300" radii="300">
+          <Button
+            onClick={() => setInvitePrompt(true)}
+            variant={design === Design.Prinny ? 'Primary' : 'Secondary'}
+            size="300"
+            radii="300"
+          >
             <Text size="B300">Invite Member</Text>
           </Button>
 

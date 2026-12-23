@@ -3,6 +3,8 @@ import { SequenceCard } from '../sequence-card';
 import { SettingTile } from '../setting-tile';
 import { CreateRoomType } from './types';
 import { BetaNoticeBadge } from '../BetaNoticeBadge';
+import { Design } from '../../design/scope';
+import { useDesign } from '../../design/useDesign';
 
 type CreateRoomTypeSelectorProps = {
   value?: CreateRoomType;
@@ -16,6 +18,8 @@ export function CreateRoomTypeSelector({
   disabled,
   getIcon,
 }: CreateRoomTypeSelectorProps) {
+  // Prinny puts the description on its own line.
+  const dash = useDesign() === Design.Prinny ? '' : '- ';
   return (
     <Box shrink="No" direction="Column" gap="100">
       <SequenceCard
@@ -38,7 +42,7 @@ export function CreateRoomTypeSelector({
               Chat Room
             </Text>
             <Text size="T300" priority="400" truncate>
-              - Messages, photos, and videos.
+              {dash}Messages, photos, and videos.
             </Text>
           </Box>
         </SettingTile>
@@ -63,7 +67,7 @@ export function CreateRoomTypeSelector({
               Voice Room
             </Text>
             <Text size="T300" priority="400" truncate>
-              - Live audio and video conversations.
+              {dash}Live audio and video conversations.
             </Text>
             <BetaNoticeBadge />
           </Box>

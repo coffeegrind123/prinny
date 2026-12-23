@@ -75,7 +75,7 @@ export function CreateChat({ defaultUserId, encryption, onEncryptionChange }: Cr
   };
 
   return (
-    <Box as="form" onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
+    <Box as="form" data-create-form onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
       <Box direction="Column" gap="100">
         <Text size="L400">User ID</Text>
         <Input

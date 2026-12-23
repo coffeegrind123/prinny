@@ -30,6 +30,8 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useAlive } from '../../../hooks/useAlive';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
 import { errorMessage } from '../../../utils/errorMessage';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 type RoomProfileEditProps = {
   canEditAvatar: boolean;
@@ -55,6 +57,7 @@ export function RoomProfileEdit({
   const useAuthentication = useMediaAuthentication();
   const joinRule = useRoomJoinRule(room);
   const [roomAvatar, setRoomAvatar] = useState(avatar);
+  const prinny = useDesign() === Design.Prinny;
 
   const avatarUrl = roomAvatar
     ? (mxcUrlToHttp(mx, roomAvatar, useAuthentication) ?? undefined)
@@ -127,7 +130,7 @@ export function RoomProfileEdit({
   };
 
   return (
-    <Box as="form" onSubmit={handleSubmit} direction="Column" gap="400">
+    <Box as="form" data-room-profile onSubmit={handleSubmit} direction="Column" gap="400">
       <Box gap="400">
         <Box grow="Yes" direction="Column" gap="100">
           <Text size="L400">Avatar</Text>
@@ -150,7 +153,7 @@ export function RoomProfileEdit({
                 disabled={!canEditAvatar || submitting}
                 onClick={() => pickFile('image/*')}
               >
-                <Text size="B300">Upload</Text>
+                <Text size="B300">{prinny ? 'Change Picture' : 'Upload'}</Text>
               </Button>
               {!roomAvatar && avatar && (
                 <Button
@@ -214,6 +217,7 @@ export function RoomProfileEdit({
         <Text size="L400">Topic</Text>
         <ProseTextArea
           name="topicTextArea"
+          aria-label="Topic"
           defaultValue={topic}
           variant="Secondary"
           radii="300"
@@ -274,21 +278,28 @@ export function RoomProfile({ permissions }: RoomProfileProps) {
     ? (mxcUrlToHttp(mx, avatar, useAuthentication, 96, 96, 'crop') ?? undefined)
     : undefined;
 
+  // Prinny has no reading view: the fields are the page, and closing them starts them afresh.
+  const alwaysEdit = useDesign() === Design.Prinny && canEdit;
   const [edit, setEdit] = useState(false);
+  const [editRound, setEditRound] = useState(0);
 
-  const handleCloseEdit = useCallback(() => setEdit(false), []);
+  const handleCloseEdit = useCallback(() => {
+    setEdit(false);
+    setEditRound((round) => round + 1);
+  }, []);
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Profile</Text>
+      {!alwaysEdit && <Text size="L400">Profile</Text>}
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
         direction="Column"
         gap="400"
       >
-        {edit ? (
+        {edit || alwaysEdit ? (
           <RoomProfileEdit
+            key={editRound}
             canEditAvatar={canEditAvatar}
             canEditName={canEditName}
             canEditTopic={canEditTopic}

@@ -26,7 +26,7 @@ import {
   RectCords,
 } from 'folds';
 import { Switch } from '../../../components/labelled-control';
-import { Modal, Dialog, DialogTitle } from '../../../components/dialog';
+import { Modal, Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { ProseTextArea } from '../../../components/spellcheck';
 import { FocusTrap } from '../../../components/focus-trap';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -73,6 +73,8 @@ import {
 import { EmojiBoard } from '../../../components/emoji-board';
 import { ProfilePreview } from './ProfilePreview';
 import * as previewCss from './ProfilePreview.css';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 type ProfileProps = {
   profile: UserProfile;
@@ -82,6 +84,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const capabilities = useCapabilities();
+  const prinny = useDesign() === Design.Prinny;
   const [alertRemove, setAlertRemove] = useState(false);
   const disableSetAvatar = capabilities['m.set_avatar_url']?.enabled === false;
 
@@ -135,7 +138,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
       }
     >
       {uploadAtom ? (
-        <Box gap="200" direction="Column">
+        <Box gap="200" direction="Column" data-part="progress">
           <CompactUploadCardRenderer
             uploadAtom={uploadAtom}
             onRemove={handleRemoveUpload}
@@ -143,7 +146,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
           />
         </Box>
       ) : (
-        <Box gap="200">
+        <Box gap="200" data-part="actions">
           <Button
             onClick={() => pickFile('image/*')}
             size="300"
@@ -153,7 +156,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
             radii="300"
             disabled={disableSetAvatar}
           >
-            <Text size="B300">Upload</Text>
+            <Text size="B300">{prinny ? 'Change Picture' : 'Upload'}</Text>
           </Button>
           {avatarUrl && (
             <Button
@@ -162,6 +165,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
               fill="None"
               radii="300"
               disabled={disableSetAvatar}
+              aria-label="Remove picture"
               onClick={() => setAlertRemove(true)}
             >
               <Text size="B300">Remove</Text>
@@ -228,9 +232,11 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
                 <Box direction="Column" gap="200">
                   <Text priority="400">Are you sure you want to remove profile avatar?</Text>
                 </Box>
-                <Button variant="Critical" onClick={handleRemoveAvatar}>
-                  <Text size="B400">Remove</Text>
-                </Button>
+                <DialogActions onCancel={() => setAlertRemove(false)}>
+                  <Button variant="Critical" onClick={handleRemoveAvatar}>
+                    <Text size="B400">Remove</Text>
+                  </Button>
+                </DialogActions>
               </Box>
             </Dialog>
           </FocusTrap>
@@ -264,6 +270,7 @@ type ProfileBannerProps = {
 };
 
 function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
+  const prinny = useDesign() === Design.Prinny;
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const bannerUrl = bannerMxc
@@ -364,6 +371,7 @@ function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
     >
       <Box direction="Column" gap="200" grow="Yes">
         <Box
+          data-part="banner"
           style={{
             aspectRatio: '3 / 1',
             overflow: 'hidden',
@@ -385,7 +393,7 @@ function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
           )}
         </Box>
         {unsavedMxc ? (
-          <Box gap="200">
+          <Box gap="200" data-part="actions">
             <Button
               size="300"
               variant="Success"
@@ -418,7 +426,7 @@ function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
             onComplete={handleUploaded}
           />
         ) : (
-          <Box gap="200">
+          <Box gap="200" data-part="actions">
             <Button
               size="300"
               variant="Secondary"
@@ -426,7 +434,7 @@ function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
               radii="300"
               onClick={() => pickFile('image/*')}
             >
-              <Text size="B300">{bannerUrl ? 'Change' : 'Upload'}</Text>
+              <Text size="B300">{prinny ? 'Change Banner' : bannerUrl ? 'Change' : 'Upload'}</Text>
             </Button>
             {bannerUrl && (
               <Button
@@ -435,6 +443,7 @@ function ProfileBanner({ bannerMxc, onBannerChange }: ProfileBannerProps) {
                 fill="None"
                 radii="300"
                 disabled={saving}
+                aria-label="Remove banner"
                 onClick={handleRemove}
               >
                 <Text size="B300">Remove</Text>
@@ -992,6 +1001,7 @@ function ProfileBiography({ profile }: { profile: UserProfile }) {
 }
 
 export function Profile() {
+  const prinny = useDesign() === Design.Prinny;
   const mx = useMatrixClient();
   const userId = mx.getSafeUserId();
   const profile = useUserProfile(userId);
@@ -1016,24 +1026,29 @@ export function Profile() {
 
   return (
     <Box className={previewCss.ProfilePage} direction="Column" gap="300">
-      <Text size="H3">Profile</Text>
+      {/* The page is titled Profile already, and its card is a click on your avatar away. */}
+      {!prinny && <Text size="H3">Profile</Text>}
       <div className={previewCss.ProfileLayout}>
-        <ProfilePreview
-          profile={profile}
-          bannerMxc={bannerMxc}
-          userId={userId}
-          requestEdit={requestEdit}
-        />
+        {!prinny && (
+          <ProfilePreview
+            profile={profile}
+            bannerMxc={bannerMxc}
+            userId={userId}
+            requestEdit={requestEdit}
+          />
+        )}
         <Box id="profile-editor" className={previewCss.EditorColumn} direction="Column" gap="200">
-          <Text size="L400">Edit Profile</Text>
+          {!prinny && <Text size="L400">Edit Profile</Text>}
           <SequenceCard
             className={SequenceCardStyle}
             variant="SurfaceVariant"
             direction="Column"
             gap="400"
           >
-            <ProfileAvatar userId={userId} profile={profile} />
-            <ProfileBanner bannerMxc={bannerMxc} onBannerChange={handleBannerChange} />
+            <div className={previewCss.Pictures}>
+              <ProfileAvatar userId={userId} profile={profile} />
+              <ProfileBanner bannerMxc={bannerMxc} onBannerChange={handleBannerChange} />
+            </div>
             <ProfileDisplayName userId={userId} profile={profile} />
             <ProfileStatus userId={userId} />
             <ProfilePronouns profile={profile} />

@@ -1,8 +1,10 @@
-import { Box, Text } from 'folds';
+import { Box, Text, config } from 'folds';
 import { useAtomValue } from 'jotai';
 import { Notifications } from './Notifications';
 import { InvitesContent } from './Invites';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 /**
  * The whole inbox on one page: invites first, then notifications.
@@ -20,11 +22,12 @@ import { allInvitesAtom } from '../../../state/room-list/inviteList';
  * log you read back through.
  */
 export function InboxAll() {
+  const design = useDesign();
   const inviteCount = useAtomValue(allInvitesAtom).length;
 
   return (
     <Notifications
-      title="All"
+      title={design === Design.Prinny ? 'Inbox' : 'All'}
       before={
         // Hidden entirely when there are none, rather than shown with an empty
         // state: this is the top of a page whose main content is below it, and
@@ -41,6 +44,11 @@ export function InboxAll() {
               Invites
             </Text>
             <InvitesContent showFilters={false} />
+            {design === Design.Prinny && (
+              <Text as="h2" size="H4" style={{ paddingTop: config.space.S400 }}>
+                Notifications
+              </Text>
+            )}
           </Box>
         ) : null
       }

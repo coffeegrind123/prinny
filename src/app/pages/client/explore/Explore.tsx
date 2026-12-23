@@ -152,6 +152,7 @@ export function AddServer() {
         </OverlayCenter>
       </Overlay>
       <Button
+        data-add-server
         variant="Secondary"
         fill="Soft"
         size="300"

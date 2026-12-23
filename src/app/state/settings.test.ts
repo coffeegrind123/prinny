@@ -28,3 +28,30 @@ describe('the spellchecker setting', () => {
     expect(checkerFor({ disableSpellcheck: true, spellchecker: 'system' })).toBe('system');
   });
 });
+
+describe('settings the Prinny design turned round', () => {
+  const read = (blob: object | null) => {
+    stored = blob && JSON.stringify(blob);
+    const { roleNameColors, ownBubblesRight } = settings.getSettings();
+    return { roleNameColors, ownBubblesRight };
+  };
+
+  it('takes the new defaults, whatever the old build had stored', () => {
+    const fresh = { roleNameColors: false, ownBubblesRight: true };
+    expect(read(null)).toEqual(fresh);
+    expect(read({ legacyUsernameColor: false, bubbleOwnRight: false })).toEqual(fresh);
+  });
+
+  it('leaves Classic as it looked', () => {
+    expect(
+      read({ uiDesign: 'classic', legacyUsernameColor: false, bubbleOwnRight: false }),
+    ).toEqual({ roleNameColors: true, ownBubblesRight: false });
+  });
+
+  it('keeps an answer given since', () => {
+    expect(read({ uiDesign: 'prinny', roleNameColors: true, ownBubblesRight: false })).toEqual({
+      roleNameColors: true,
+      ownBubblesRight: false,
+    });
+  });
+});

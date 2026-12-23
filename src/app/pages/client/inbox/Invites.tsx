@@ -18,7 +18,7 @@ import {
   color,
   config,
 } from 'folds';
-import { Dialog, DialogTitle } from '../../../components/dialog';
+import { Dialog, DialogActions, DialogTitle } from '../../../components/dialog';
 import { useAtomValue } from 'jotai';
 import { RoomTopicEventContent } from 'matrix-js-sdk/lib/types';
 import { FocusTrap } from '../../../components/focus-trap';
@@ -78,6 +78,8 @@ import { errorMessage } from '../../../utils/errorMessage';
 import { stripOptionalText } from '../../../utils/unsafeText';
 import { usePolicyMatcher } from '../../../hooks/usePolicyLists';
 import { PolicyMatcher } from '../../../utils/policyLists';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 const COMPACT_CARD_WIDTH = 548;
 
@@ -217,15 +219,17 @@ function useDeclineConfirm(message: string, onConfirm: () => void) {
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
               <Text priority="400">{message}</Text>
-              <Button
-                variant="Critical"
-                onClick={() => {
-                  setOpen(false);
-                  onConfirm();
-                }}
-              >
-                <Text size="B400">Decline</Text>
-              </Button>
+              <DialogActions onCancel={() => setOpen(false)}>
+                <Button
+                  variant="Critical"
+                  onClick={() => {
+                    setOpen(false);
+                    onConfirm();
+                  }}
+                >
+                  <Text size="B400">Decline</Text>
+                </Button>
+              </DialogActions>
             </Box>
           </Dialog>
         </FocusTrap>
@@ -286,8 +290,38 @@ function InviteCard({
   const leaving =
     leaveState.status === AsyncStatus.Loading || leaveState.status === AsyncStatus.Success;
 
+  const prinny = useDesign() === Design.Prinny;
+  const senderJSX = (
+    <Box direction="Column">
+      <Box gap="200" alignItems="Baseline">
+        <Box grow="Yes">
+          <Text size="T200" priority="300">
+            From: <b>{invite.senderId}</b>
+          </Text>
+        </Box>
+        {typeof invite.inviteTs === 'number' && invite.inviteTs !== 0 && (
+          <Box shrink="No">
+            <Time
+              size="T200"
+              ts={invite.inviteTs}
+              hour24Clock={hour24Clock}
+              dateFormatString={dateFormatString}
+              priority="300"
+            />
+          </Box>
+        )}
+      </Box>
+      {invite.reason && (
+        <Text size="T200" priority="300">
+          Reason: {invite.reason}
+        </Text>
+      )}
+    </Box>
+  );
+
   return (
     <SequenceCard
+      data-invite
       variant="SurfaceVariant"
       direction="Column"
       gap="300"
@@ -366,6 +400,7 @@ function InviteCard({
                   </FocusTrap>
                 </OverlayCenter>
               </Overlay>
+              {prinny && senderJSX}
             </Box>
             {joinState.status === AsyncStatus.Error && (
               <Text size="T200" style={{ color: color.Critical.Main }}>
@@ -394,43 +429,27 @@ function InviteCard({
             <Button
               onClick={join}
               size="300"
-              variant="Success"
-              fill="Soft"
+              variant={prinny ? 'Primary' : 'Success'}
+              fill={prinny ? 'Solid' : 'Soft'}
               radii="300"
-              outlined
+              outlined={!prinny}
               disabled={joining || leaving}
-              before={joining ? <Spinner variant="Success" fill="Soft" size="100" /> : undefined}
+              before={
+                joining ? (
+                  <Spinner
+                    variant={prinny ? 'Primary' : 'Success'}
+                    fill={prinny ? 'Solid' : 'Soft'}
+                    size="100"
+                  />
+                ) : undefined
+              }
             >
               <Text size="B300">Accept</Text>
             </Button>
           </Box>
         </Box>
       </Box>
-      <Box direction="Column">
-        <Box gap="200" alignItems="Baseline">
-          <Box grow="Yes">
-            <Text size="T200" priority="300">
-              From: <b>{invite.senderId}</b>
-            </Text>
-          </Box>
-          {typeof invite.inviteTs === 'number' && invite.inviteTs !== 0 && (
-            <Box shrink="No">
-              <Time
-                size="T200"
-                ts={invite.inviteTs}
-                hour24Clock={hour24Clock}
-                dateFormatString={dateFormatString}
-                priority="300"
-              />
-            </Box>
-          )}
-        </Box>
-        {invite.reason && (
-          <Text size="T200" priority="300">
-            Reason: {invite.reason}
-          </Text>
-        )}
-      </Box>
+      {!prinny && senderJSX}
     </SequenceCard>
   );
 }
@@ -462,7 +481,7 @@ function InviteFilters({
   const totalInvites = knownInvites.length + unknownInvites.length + spamInvites.length;
 
   return (
-    <Box gap="200" wrap="Wrap">
+    <Box gap="200" wrap="Wrap" data-filters>
       <Chip
         variant={isAll ? 'Primary' : 'Surface'}
         aria-pressed={isAll}
@@ -533,6 +552,7 @@ function InviteFilters({
 
 type KnownInvitesProps = {
   invites: InviteData[];
+  titled: boolean;
   handleNavigate: NavigateHandler;
   compact: boolean;
   hour24Clock: boolean;
@@ -540,6 +560,7 @@ type KnownInvitesProps = {
 };
 function KnownInvites({
   invites,
+  titled,
   handleNavigate,
   compact,
   hour24Clock,
@@ -547,9 +568,11 @@ function KnownInvites({
 }: KnownInvitesProps) {
   return (
     <Box direction="Column" gap="200">
-      <Text as="h2" size="H4">
-        Primary
-      </Text>
+      {titled && (
+        <Text as="h2" size="H4">
+          Primary
+        </Text>
+      )}
       {invites.length > 0 ? (
         <Box direction="Column" gap="100">
           {invites.map((invite) => (
@@ -864,6 +887,7 @@ type InvitesContentProps = {
   showFilters?: boolean;
 };
 export function InvitesContent({ showFilters = true }: InvitesContentProps) {
+  const design = useDesign();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const { navigateRoom, navigateSpace } = useRoomNavigate();
@@ -953,7 +977,9 @@ export function InvitesContent({ showFilters = true }: InvitesContentProps) {
       {showFilters && (
         <Box direction="Column" gap="100">
           <span data-spacing-node />
-          <Text size="L400">Filter</Text>
+          <Text size="L400" data-quiet-label>
+            Filter
+          </Text>
           <InviteFilters
             filter={filter}
             onFilter={setFilter}
@@ -966,6 +992,8 @@ export function InvitesContent({ showFilters = true }: InvitesContentProps) {
       {showKnown && (
         <KnownInvites
           invites={knownInvites}
+          // Alone on the page it would only repeat the page's own title.
+          titled={design !== Design.Prinny || showUnknown || showSpam}
           compact={compact}
           hour24Clock={hour24Clock}
           dateFormatString={dateFormatString}

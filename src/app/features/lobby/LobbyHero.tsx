@@ -12,6 +12,8 @@ import { PageHero } from '../../components/page';
 import { onEnterOrSpace, stopPropagation } from '../../utils/keyboard';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import { Design } from '../../design/scope';
+import { useDesign } from '../../design/useDesign';
 
 export function LobbyHero() {
   const mx = useMatrixClient();
@@ -19,6 +21,8 @@ export function LobbyHero() {
   const space = useSpace();
 
   const name = useRoomName(space);
+  // As many letters as the space has in the rail.
+  const initialsLength = useDesign() === Design.Prinny ? 2 : 1;
   const topic = useRoomTopic(space);
   const avatarMxc = useRoomAvatar(space);
   const avatarUrl = avatarMxc
@@ -34,7 +38,7 @@ export function LobbyHero() {
             roomId={space.roomId}
             src={avatarUrl}
             alt={name}
-            renderFallback={() => <Text size="H4">{nameInitials(name)}</Text>}
+            renderFallback={() => <Text size="H4">{nameInitials(name, initialsLength)}</Text>}
           />
         </Avatar>
       }

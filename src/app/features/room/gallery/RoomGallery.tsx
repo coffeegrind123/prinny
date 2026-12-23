@@ -27,6 +27,9 @@ import { useScrollContentAnchor } from '../../../hooks/useScrollContentAnchor';
 import { useRoom } from '../../../hooks/useRoom';
 import { useMediaPreviewsAllowed } from '../../../hooks/useMediaPreview';
 import * as css from './RoomGallery.css';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
+import { SegmentedPicker } from '../../../components/segmented-picker';
 
 type MediaFilter = 'all' | 'image' | 'video';
 
@@ -243,6 +246,7 @@ const groupByDay = (items: MediaItem[]): DayGroup[] => {
  * moment the first page of history lands rather than after all of it does.
  */
 export function RoomGallery() {
+  const design = useDesign();
   const media = useRoomMediaContext();
   const room = useRoom();
   const previewsAllowedByConfig = useMediaPreviewsAllowed(room);
@@ -432,9 +436,24 @@ export function RoomGallery() {
           </TooltipProvider>
         </Box>
         <Box alignItems="Center" gap="200" wrap="Wrap">
-          {filterChip('all', 'All', counts.all)}
-          {filterChip('image', 'Photos', counts.image)}
-          {filterChip('video', 'Videos', counts.video)}
+          {design === Design.Prinny ? (
+            <SegmentedPicker
+              label="Show"
+              options={[
+                { value: 'all', name: 'All' },
+                { value: 'image', name: 'Photos' },
+                { value: 'video', name: 'Videos' },
+              ]}
+              value={filter}
+              onChange={setFilter}
+            />
+          ) : (
+            <>
+              {filterChip('all', 'All', counts.all)}
+              {filterChip('image', 'Photos', counts.image)}
+              {filterChip('video', 'Videos', counts.video)}
+            </>
+          )}
         </Box>
         {!previewsAllowed && (
           <Box alignItems="Center" gap="200" wrap="Wrap">

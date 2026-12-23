@@ -24,7 +24,9 @@ export function SearchInput({ active, loading, searchInputRef, onSearch, onReset
   return (
     <Box as="form" direction="Column" gap="100" onSubmit={handleSearchSubmit}>
       <span data-spacing-node />
-      <Text size="L400">Search</Text>
+      <Text size="L400" data-quiet-label>
+        Search
+      </Text>
       <Input
         aria-label="Search"
         ref={searchInputRef}

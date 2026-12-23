@@ -68,6 +68,8 @@ import { toggleFavoriteEmoji } from '../../plugins/favorite-emoji';
 import { useFavoriteEmoji } from '../../hooks/useFavoriteEmoji';
 import { useRecentPickerEmoji } from '../../hooks/useRecentPickerEmoji';
 import { recordPickerRecent } from '../../plugins/recent-picker-emoji';
+import { Design } from '../../design/scope';
+import { useDesign } from '../../design/useDesign';
 
 // The mashup tab carries ~233 KB of inlined Twemoji parts. Loading it with the
 // board would make every emoji picker pay for a tab most openings never touch,
@@ -457,7 +459,7 @@ const VIRTUAL_OVER_SCAN = 4;
  */
 
 /** `toRem(48)` / `toRem(112)` on `EmojiItem` / `StickerItem`, in rem. */
-const EMOJI_ITEM_REM = 3;
+const EMOJI_ITEM_REM: Record<Design, number> = { [Design.Classic]: 3, [Design.Prinny]: 2.5 };
 const STICKER_ITEM_REM = 7;
 /** `EmojiItemRow`'s `padding: 0 S200`, both sides together, in rem. */
 const ROW_INLINE_PADDING_REM = 1;
@@ -637,6 +639,7 @@ export function EmojiBoard({
   const [emojiMashup] = useSetting(settingsAtom, 'emojiMashup');
   const [collapsibleEmojiGroups] = useSetting(settingsAtom, 'collapsibleEmojiGroups');
   // Per board instance: a fresh board starts with every group open.
+  const design = useDesign();
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(() => new Set());
   const emojiGroupIcons = useEmojiGroupIcons();
   const toggleGroupCollapsed = useCallback((groupId: string) => {
@@ -721,7 +724,7 @@ export function EmojiBoard({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollerWidth = useScrollerWidth(contentScrollRef, activeTab);
   const rem = useMemo(rootFontSize, []);
-  const itemSize = (emojiTab ? EMOJI_ITEM_REM : STICKER_ITEM_REM) * rem;
+  const itemSize = (emojiTab ? EMOJI_ITEM_REM[design] : STICKER_ITEM_REM) * rem;
   const perRow = useMemo(() => {
     const available = (scrollerWidth || FALLBACK_CONTENT_WIDTH) - ROW_INLINE_PADDING_REM * rem;
     return Math.max(1, Math.floor(available / itemSize));

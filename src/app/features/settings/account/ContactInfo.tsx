@@ -8,6 +8,8 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { ActionUIA, ActionUIAFlowsLoader } from '../../../components/ActionUIA';
 import { errorMessage } from '../../../utils/errorMessage';
+import { Design } from '../../../design/scope';
+import { useDesign } from '../../../design/useDesign';
 
 const randomClientSecret = (): string => {
   const bytes = new Uint8Array(16);
@@ -230,6 +232,14 @@ export function ContactInformation() {
     loadThreePIds();
   }, [loadThreePIds]);
 
+  const prinny = useDesign() === Design.Prinny;
+  const [adding, setAdding] = useState(false);
+  const folded = prinny && !adding;
+  const handleAdded = () => {
+    setAdding(false);
+    loadThreePIds();
+  };
+
   const emails = threePIds?.filter((id) => id.medium === 'email') ?? [];
   const phones = threePIds?.filter((id) => id.medium === 'msisdn') ?? [];
 
@@ -245,9 +255,16 @@ export function ContactInformation() {
         <SettingTile
           title="Email Addresses"
           description="Used to reset your password, and to let people find you if you have an identity server set."
+          after={
+            folded && (
+              <Button variant="Secondary" fill="Soft" size="300" onClick={() => setAdding(true)}>
+                <Text size="B300">Add</Text>
+              </Button>
+            )
+          }
         >
           <Box direction="Column" gap="200" style={{ marginTop: config.space.S200 }}>
-            {emails.length === 0 && (
+            {emails.length === 0 && !prinny && (
               <Text size="T200" priority="300">
                 No email address is attached to this account.
               </Text>
@@ -290,9 +307,11 @@ export function ContactInformation() {
               having identical internals. A column container stretches its child
               to full width; the identity-server form gets there by not being
               wrapped in a row at all. */}
-          <Box direction="Column" style={{ marginTop: config.space.S300 }}>
-            <AddEmail onAdded={loadThreePIds} />
-          </Box>
+          {!folded && (
+            <Box direction="Column" style={{ marginTop: config.space.S300 }}>
+              <AddEmail onAdded={handleAdded} />
+            </Box>
+          )}
         </SettingTile>
       </SequenceCard>
 

@@ -96,6 +96,7 @@ export function ThreadSummary({ room, mEvent, onClick }: ThreadSummaryProps) {
     <Box
       as="button"
       type="button"
+      data-thread-summary
       alignItems="Center"
       gap="200"
       onClick={() => onClick(rootId)}

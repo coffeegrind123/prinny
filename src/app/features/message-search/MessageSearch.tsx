@@ -108,7 +108,8 @@ export function MessageSearch({
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
-  const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+  const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
+  const ownNameColor = !roleNameColors;
 
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
@@ -498,7 +499,7 @@ export function MessageSearch({
 
       {vItems.length > 0 && (
         <Box direction="Column" gap="300">
-          <Box direction="Column" gap="200">
+          <Box direction="Column" gap="200" data-results-summary>
             <Box alignItems="Baseline" gap="200">
               <Text size="H5">{`Results for "${msgSearchParams.term}"`}</Text>
               {typeof totalCount === 'number' && (
@@ -543,7 +544,7 @@ export function MessageSearch({
                     mediaAutoLoad={mediaAutoLoad}
                     urlPreview={groupRoom.hasEncryptionStateEvent() ? encUrlPreview : urlPreview}
                     onOpen={navigateRoom}
-                    legacyUsernameColor={legacyUsernameColor || mDirects.has(groupRoom.roomId)}
+                    ownNameColor={ownNameColor || mDirects.has(groupRoom.roomId)}
                     hour24Clock={hour24Clock}
                     dateFormatString={dateFormatString}
                   />

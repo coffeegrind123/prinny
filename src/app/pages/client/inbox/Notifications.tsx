@@ -343,7 +343,7 @@ type RoomNotificationsGroupProps = {
   urlPreview?: boolean;
   isPrivateReceipt: (roomId: string) => boolean;
   onOpen: (roomId: string, eventId: string) => void;
-  legacyUsernameColor?: boolean;
+  ownNameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
 };
@@ -354,7 +354,7 @@ function RoomNotificationsGroupComp({
   urlPreview,
   isPrivateReceipt,
   onOpen,
-  legacyUsernameColor,
+  ownNameColor,
   hour24Clock,
   dateFormatString,
 }: RoomNotificationsGroupProps) {
@@ -581,7 +581,7 @@ function RoomNotificationsGroupComp({
   };
 
   return (
-    <Box direction="Column" gap="200">
+    <Box direction="Column" gap="200" data-result-group>
       <Header size="300">
         <Box gap="200" grow="Yes">
           <Avatar size="200" radii="300">
@@ -644,7 +644,7 @@ function RoomNotificationsGroupComp({
             ? getPowerTagIconSrc(mx, useAuthentication, memberPowerTag.icon)
             : undefined;
 
-          const usernameColor = legacyUsernameColor ? colorMXID(event.sender) : tagColor;
+          const usernameColor = ownNameColor ? colorMXID(event.sender) : tagColor;
 
           return (
             <SequenceCard
@@ -715,7 +715,7 @@ function RoomNotificationsGroupComp({
                     onClick={handleOpenClick}
                     getMemberPowerTag={getMemberPowerTag}
                     accessibleTagColors={accessibleTagColors}
-                    legacyUsernameColor={legacyUsernameColor}
+                    ownNameColor={ownNameColor}
                   />
                 )}
                 <PolicyHiddenContent
@@ -766,7 +766,8 @@ export function Notifications({ title = 'Notification Messages', before }: Notif
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
-  const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+  const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
+  const ownNameColor = !roleNameColors;
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
   const screenSize = useScreenSizeContext();
@@ -865,8 +866,10 @@ export function Notifications({ title = 'Notification Messages', before }: Notif
                 {before}
                 <Box ref={scrollTopAnchorRef} direction="Column" gap="100">
                   <span data-spacing-node />
-                  <Text size="L400">Filter</Text>
-                  <Box gap="200">
+                  <Text size="L400" data-quiet-label>
+                    Filter
+                  </Text>
+                  <Box gap="200" data-filters>
                     <Chip
                       onClick={() => setOnlyHighlighted(false)}
                       variant={!onlyHighlight ? 'Success' : 'Surface'}
@@ -931,9 +934,7 @@ export function Notifications({ title = 'Notification Messages', before }: Notif
                           }
                           isPrivateReceipt={isPrivateReceipt}
                           onOpen={navigateRoom}
-                          legacyUsernameColor={
-                            legacyUsernameColor || mDirects.has(groupRoom.roomId)
-                          }
+                          ownNameColor={ownNameColor || mDirects.has(groupRoom.roomId)}
                           hour24Clock={hour24Clock}
                           dateFormatString={dateFormatString}
                         />

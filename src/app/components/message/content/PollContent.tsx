@@ -159,7 +159,7 @@ export function PollContent({ room, mEvent, canEnd }: PollContentProps) {
   const voting = voteState.status === AsyncStatus.Loading;
 
   return (
-    <Box direction="Column" gap="200" style={{ minWidth: 0 }}>
+    <Box data-poll direction="Column" gap="200" style={{ minWidth: 0 }}>
       <Text size="T400">
         <b>{poll.question}</b>
       </Text>

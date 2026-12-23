@@ -127,7 +127,7 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
             </PageNavHeader>
             <Box grow="Yes" direction="Column">
               <PageNavContent>
-                <div style={{ flexGrow: 1 }}>
+                <nav style={{ flexGrow: 1 }} aria-label="Room Settings">
                   {menuItems.map((item) => (
                     <MenuItem
                       key={item.name}
@@ -148,7 +148,7 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
                       </Text>
                     </MenuItem>
                   ))}
-                </div>
+                </nav>
               </PageNavContent>
             </Box>
           </PageNav>

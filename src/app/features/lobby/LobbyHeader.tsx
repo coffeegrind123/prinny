@@ -17,7 +17,7 @@ import {
 import { Menu, MenuItem } from '../../components/menu';
 import { FocusTrap } from '../../components/focus-trap';
 import { PageHeader } from '../../components/page';
-import { useSetSetting } from '../../state/hooks/settings';
+import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { useRoomAvatar, useRoomName } from '../../hooks/useRoomMeta';
 import { useSpace } from '../../hooks/useSpace';
@@ -37,6 +37,8 @@ import { useOpenSpaceSettings } from '../../state/hooks/spaceSettings';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { InviteUserPrompt } from '../../components/invite-user-prompt';
+import { Design } from '../../design/scope';
+import { useDesign } from '../../design/useDesign';
 
 type LobbyMenuProps = {
   powerLevels: IPowerLevels;
@@ -142,11 +144,14 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const space = useSpace();
-  const setPeopleDrawer = useSetSetting(settingsAtom, 'isPeopleDrawer');
+  const [peopleDrawer, setPeopleDrawer] = useSetting(settingsAtom, 'isPeopleDrawer');
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const screenSize = useScreenSizeContext();
 
   const name = useRoomName(space);
+  // As many letters as the space has in the rail.
+  const prinny = useDesign() === Design.Prinny;
+  const initialsLength = prinny ? 2 : 1;
   const avatarMxc = useRoomAvatar(space);
   const avatarUrl = avatarMxc
     ? (mxcUrlToHttp(mx, avatarMxc, useAuthentication, 96, 96, 'crop') ?? undefined)
@@ -189,7 +194,9 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
                       roomId={space.roomId}
                       src={avatarUrl}
                       alt={name}
-                      renderFallback={() => <Text size="H4">{nameInitials(name)}</Text>}
+                      renderFallback={() => (
+                        <Text size="H4">{nameInitials(name, initialsLength)}</Text>
+                      )}
                     />
                   </Avatar>
                   <Text size="H3" truncate>
@@ -219,6 +226,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
               {(triggerRef) => (
                 <IconButton
                   aria-label="Members"
+                  aria-pressed={prinny ? peopleDrawer : undefined}
                   fill="None"
                   ref={triggerRef}
                   onClick={() => setPeopleDrawer((drawer) => !drawer)}

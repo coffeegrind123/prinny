@@ -105,7 +105,7 @@ export function FeaturedRooms() {
                   />
                 </PageHeroSection>
                 <Box direction="Column" gap="700">
-                  <Box direction="Column" gap="300" alignItems="Center">
+                  <Box direction="Column" gap="300" alignItems="Center" data-browse-servers>
                     <Button
                       variant="Primary"
                       radii="400"
