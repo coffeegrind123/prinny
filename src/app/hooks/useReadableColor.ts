@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { accessibleColor } from '../plugins/color';
+import { extraThemeGround } from '../themes/extra/registry';
 import { settingsAtom } from '../state/settings';
 import { useSetting } from '../state/hooks/settings';
 import { useActiveTheme } from './useTheme';
@@ -12,10 +13,10 @@ export type ReadableColor = (color: string) => string;
  */
 export const useReadableColor = (): ReadableColor => {
   const [readableColors] = useSetting(settingsAtom, 'readableColors');
-  const { kind } = useActiveTheme();
+  const { kind, id } = useActiveTheme();
 
   return useCallback(
-    (color) => (readableColors ? accessibleColor(kind, color) : color),
-    [readableColors, kind],
+    (color) => (readableColors ? accessibleColor(kind, color, extraThemeGround(id)) : color),
+    [readableColors, kind, id],
   );
 };

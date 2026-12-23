@@ -45,6 +45,32 @@ const readableText = (backgrounds: string[], candidates: string[]): string => {
   return readable;
 };
 
+/** What folds' quieter text priorities leave of a colour in these themes; see `quietText`. */
+export const QUIET_OPACITY = 0.9;
+
+const readableQuietText = (backgrounds: string[], candidates: string[]): string =>
+  [...candidates, WHITE].find((candidate) =>
+    backgrounds.every(
+      (background) => contrastRatio(mix(background, candidate, QUIET_OPACITY), background) >= 4.5,
+    ),
+  ) ?? readableText(backgrounds, candidates);
+
+/**
+ * The accent, lighter if it has to be: it is also the text of a button with no fill. Several of
+ * the families give a red that is dimmer than text may be on their own background.
+ */
+const readableAccent = (accent: string, backgrounds: string[]): string => {
+  let out = accent;
+  for (
+    let lightness = chroma(accent).hsl()[2];
+    backgrounds.some((background) => contrastRatio(out, background) < 4.5) && lightness < 1;
+    lightness += 0.02
+  ) {
+    out = chroma(accent).set('hsl.l', lightness).hex();
+  }
+  return out;
+};
+
 const containerData = (
   container: string,
   hover: string,
@@ -59,14 +85,15 @@ const containerData = (
   OnContainer: readableText([container, hover, active], candidates),
 });
 
-const surfaceData = (container: string, fg: string) =>
-  containerData(
-    container,
-    lighten(container, 0.05),
-    lighten(container, 0.1),
-    lighten(container, 0.15),
-    [fg, lighten(fg, 0.25), lighten(fg, 0.5)],
-  );
+const surfaceData = (container: string, fg: string) => {
+  const hover = lighten(container, 0.05);
+  const active = lighten(container, 0.1);
+  const candidates = [fg, ...[0.15, 0.25, 0.4, 0.5, 0.7].map((amount) => lighten(fg, amount))];
+  return {
+    ...containerData(container, hover, active, lighten(container, 0.15), candidates),
+    OnContainer: readableQuietText([container, hover, active], candidates),
+  };
+};
 
 const accentData = (accent: string, bg: string) => {
   const onMain = readableText([accent], [mix(accent, BLACK, 0.88), mix(accent, WHITE, 0.85)]);
@@ -107,18 +134,19 @@ export const deriveColorData = (palette: ThemePalette) => {
   const bg2 = palette.bg2 ?? lighten(bg1, 0.05);
 
   const background = surfaceData(bg0, palette.fg);
+  const accent = (hue: string) => accentData(readableAccent(hue, [bg0, bg1]), bg0);
 
   return {
     Background: background,
     Surface: surfaceData(bg1, palette.fg),
     SurfaceVariant: surfaceData(bg2, palette.fg),
-    Primary: accentData(palette.accent, bg0),
+    Primary: accent(palette.accent),
     // The neutral ramp starts at the text colour checked readable on the base background: a
     // palette with a dim `fg` otherwise drew secondary text and icons below AA contrast.
     Secondary: secondaryData(background.OnContainer, bg0),
-    Success: accentData(palette.green, bg0),
-    Warning: accentData(palette.orange ?? palette.yellow, bg0),
-    Critical: accentData(palette.red, bg0),
+    Success: accent(palette.green),
+    Warning: accent(palette.orange ?? palette.yellow),
+    Critical: accent(palette.red),
     Other: {
       FocusRing: 'rgba(255, 255, 255, 0.5)',
       Shadow: 'rgba(0, 0, 0, 1)',

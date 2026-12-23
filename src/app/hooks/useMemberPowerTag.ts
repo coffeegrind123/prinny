@@ -10,6 +10,7 @@ import { MemberPowerTag, MemberPowerTagIcon } from '../../types/matrix/room';
 import { useRoomCreatorsTag } from './useRoomCreatorsTag';
 import { ThemeKind, useTheme } from './useTheme';
 import { accessibleColor } from '../plugins/color';
+import { extraThemeGround } from '../themes/extra/registry';
 
 export type GetMemberPowerTag = (userId: string) => MemberPowerTag;
 
@@ -70,7 +71,9 @@ export const useAccessiblePowerTagColors = (
 
   const accessibleColors: Map<string, string> = useMemo(() => {
     const readable = (hue: string) =>
-      palette ? readableNameColor(hue, palette) : accessibleColor(themeKind, hue);
+      palette
+        ? readableNameColor(hue, palette)
+        : accessibleColor(themeKind, hue, extraThemeGround(themeId));
     const colors: Map<string, string> = new Map();
     if (creatorsTag.color) {
       colors.set(creatorsTag.color, readable(creatorsTag.color));
@@ -84,7 +87,7 @@ export const useAccessiblePowerTagColors = (
     });
 
     return colors;
-  }, [powerLevelTags, creatorsTag, themeKind, palette]);
+  }, [powerLevelTags, creatorsTag, themeKind, themeId, palette]);
 
   return accessibleColors;
 };

@@ -65,7 +65,8 @@ export const EditorTextarea = style([
 export const EditorPlaceholderContainer = style([
   DefaultReset,
   {
-    opacity: config.opacity.Placeholder,
+    // Slate writes its own opacity inline, which leaves the text at 2.7:1.
+    opacity: '0.85 !important',
     pointerEvents: 'none',
     userSelect: 'none',
   },

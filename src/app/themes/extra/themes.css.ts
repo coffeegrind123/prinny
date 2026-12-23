@@ -1,9 +1,17 @@
-import { createTheme } from '@vanilla-extract/css';
-import { color } from 'folds';
+import { createTheme, style } from '@vanilla-extract/css';
+import { color, config } from 'folds';
 import { onDarkFontWeight } from '../../../config.css';
-import { deriveColorData } from './derive';
+import { deriveColorData, QUIET_OPACITY } from './derive';
 import { darkVariablesClass } from './darkVariables';
 import { extraThemeRegistry } from './registry';
+
+/** Their backgrounds are lighter than the built-in dark one, so quiet text is dimmed less. */
+const quietText = style({
+  vars: {
+    [config.opacity.P300]: String(QUIET_OPACITY),
+    [config.opacity.P400]: '1',
+  },
+});
 
 /**
  * One theme class per registry entry. The debug id is passed explicitly: these
@@ -22,5 +30,6 @@ export const extraThemes = extraThemeRegistry.map((entry) => ({
     onDarkFontWeight,
     'prism-dark',
     darkVariablesClass,
+    quietText,
   ],
 }));

@@ -1,3 +1,4 @@
+import { mix } from 'chroma-js';
 import type { ThemePalette } from './derive';
 import { ayuPalettes } from './palettes/ayu';
 import { catppuccinPalettes } from './palettes/catppuccin';
@@ -93,3 +94,12 @@ export const extraThemeRegistry: ExtraThemeMeta[] = [
   { id: 'oled-midnight', name: 'OLED Midnight', palette: oledPalettes['oled-midnight'] },
   { id: 'catthode', name: 'Catthode', palette: catthodePalettes.catthode },
 ];
+
+/**
+ * The lightest surface that names are drawn on in an extra theme, a hovered message; undefined
+ * for a built-in theme.
+ */
+export const extraThemeGround = (themeId: string): string | undefined => {
+  const entry = extraThemeRegistry.find(({ id }) => `${id}-theme` === themeId);
+  return entry && mix(entry.palette.bg1, '#FFFFFF', 0.1, 'rgb').hex();
+};
