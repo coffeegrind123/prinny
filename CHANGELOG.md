@@ -4,6 +4,8 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `7b7c53a` Added **your profile card** — click your avatar for your picture, banner, name, pronouns and status, to go Online, Away or Invisible, to edit your profile, to open Settings, or to copy your user ID. It used to need three top bar settings; the Profile Menu setting is gone.
+- `7b7c53a` Fixed **Invisible not lasting** — after a restart you could show as online again. Going back online on another device now reaches this one too.
 - `375b182` Added **a new design, Prinny** — one flat background with the current page raised on it, drawn in the theme you already use. Everyone gets it once. The old look is Prinny Classic, under Settings → Appearance → Design. It replaces Liquid, which is gone.
 - `375b182` Improved **Settings** — regrouped into 18 pages, in both designs, with a search that takes you straight to the setting. An option that depends on another now stays visible and says what it needs. Themes are picked from small pictures.
 - `375b182` Added **Slate and Slate Light themes**, and a preview of each message layout in Settings.
