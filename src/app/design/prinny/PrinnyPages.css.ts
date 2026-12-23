@@ -479,6 +479,9 @@ globalStyle(scoped(`${authContent} p a`), { textDecoration: 'underline' });
 
 /* ── Someone's card ───────────────────────────────────────────────────────── */
 
+// It is painted behind the picture, whose corners are round.
+globalStyle(scoped(sel(person.UserAvatarContainer)), { borderRadius: '28%' });
+
 globalStyle(scoped(`${sel(person.UserHero)} + div ${textSize('H4')}`), {
   fontSize: config.fontSize.H2,
   lineHeight: config.lineHeight.H2,
