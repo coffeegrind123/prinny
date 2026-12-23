@@ -153,6 +153,23 @@ export const unreadEqual = (u1: Unread, u2: Unread): boolean => {
   return fromEqual;
 };
 
+/**
+ * The account's unread, for the app badge and the favicon. A space's entry repeats what the rooms
+ * under it already count, so only rooms (`from: null`) are added up.
+ */
+export const getTotalUnread = (
+  roomToUnread: RoomToUnread,
+): { total: number; highlight: number } => {
+  let total = 0;
+  let highlight = 0;
+  roomToUnread.forEach((unread) => {
+    if (unread.from !== null) return;
+    total += unread.total;
+    highlight += unread.highlight;
+  });
+  return { total, highlight };
+};
+
 const baseRoomToUnread = atom<RoomToUnread>(new Map());
 const baseArchivedToUnread = atom<RoomToUnread>(new Map());
 

@@ -6,7 +6,7 @@ import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MatrixEvent, MatrixEventEvent, Room, RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
-import { roomToUnreadAtom } from '../../state/room/roomToUnread';
+import { getTotalUnread, roomToUnreadAtom } from '../../state/room/roomToUnread';
 import LogoSVG from '../../../../public/res/svg/prinny.svg';
 import LogoUnreadSVG from '../../../../public/res/svg/prinny-unread.svg';
 import LogoHighlightSVG from '../../../../public/res/svg/prinny-highlight.svg';
@@ -218,14 +218,9 @@ function FaviconUpdater() {
     // The desktop and Android apps have no tab to show it in.
     if (isTauri()) return undefined;
 
-    let total = 0;
-    let highlight = false;
-    roomToUnread.forEach((unread) => {
-      total += unread.total;
-      if (unread.highlight > 0) {
-        highlight = true;
-      }
-    });
+    const unread = getTotalUnread(roomToUnread);
+    const { total } = unread;
+    const highlight = unread.highlight > 0;
 
     // Guards against an out-of-order finish: unread state can change several
     // times while one render is in flight, and the last one to resolve is not
@@ -271,10 +266,7 @@ function TaskbarBadgeUpdater() {
   useEffect(() => {
     if (!isTauri()) return;
 
-    let totalUnread = 0;
-    roomToUnread.forEach((unread) => {
-      totalUnread += unread.total;
-    });
+    const totalUnread = getTotalUnread(roomToUnread).total;
 
     import('@tauri-apps/api/core').then(({ invoke }) => {
       invoke('set_badge_count', { count: totalUnread }).catch(() => {});
