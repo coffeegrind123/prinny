@@ -300,6 +300,7 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
     return (
       <SequenceCard
         className={css.RoomItemCard}
+        direction="Row"
         variant="SurfaceVariant"
         gap="300"
         alignItems="Center"
