@@ -239,7 +239,7 @@ globalStyle(scoped(sel(members.MembersDrawerSearch)), {
 
 // Some themes' green and orange are nearly the same.
 //   ● online      ◗ away (a bite out of the top left)      ○ offline
-const dot = `${sel(presence.AvatarPresenceBadge)} [role=img]`;
+const dot = `:is(${sel(presence.AvatarPresenceBadge)}, [role=radiogroup]) [data-presence]`;
 globalStyle(scoped(sel(presence.AvatarPresenceBadge)), { padding: toRem(2.5) });
 globalStyle(scoped(dot), {
   width: toRem(10),

@@ -8,6 +8,8 @@ type SegmentedPickerProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** Take the whole width, the parts sharing it equally. */
+  fill?: boolean;
 };
 
 /** A short choice shown whole; a radio group for assistive tech. */
@@ -17,6 +19,7 @@ export function SegmentedPicker<T extends string>({
   value,
   onChange,
   disabled,
+  fill,
 }: SegmentedPickerProps<T>) {
   const groupRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +38,14 @@ export function SegmentedPicker<T extends string>({
   };
 
   return (
-    <Box ref={groupRef} gap="100" role="radiogroup" aria-label={label} onKeyDown={handleKeyDown}>
+    <Box
+      ref={groupRef}
+      gap="100"
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={handleKeyDown}
+      style={fill ? { width: '100%' } : undefined}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -49,6 +59,8 @@ export function SegmentedPicker<T extends string>({
             outlined={selected}
             radii="Pill"
             disabled={disabled}
+            before={option.before}
+            style={fill ? { flex: '1 1 0', justifyContent: 'center' } : undefined}
             onClick={() => onChange(option.value)}
           >
             <Text size="B300">{option.name}</Text>

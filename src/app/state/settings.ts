@@ -345,9 +345,6 @@ export interface Settings {
   // While idle (same five minutes), treat new messages as unseen: no read receipts, and the unread
   // marker stays. Independent of idleAway.
   idlePausesReadReceipts: boolean;
-  // Clicking your profile in the top bar opens a menu with your card, an Online / Away /
-  // Invisible picker, Edit Profile and Copy User ID. Needs `topBarProfile`.
-  presencePicker: boolean;
   // Show each message's own time in the gutter of grouped messages, not only on hover. Compact
   // layout already times every row.
   showAllTimestamps: boolean;
@@ -558,7 +555,6 @@ const defaultSettings: Settings = {
   callControlsRedesign: false,
   idleAway: false,
   idlePausesReadReceipts: false,
-  presencePicker: false,
   showAllTimestamps: false,
   toggleWindowShortcut: '',
   gifProvider: 'klipy',

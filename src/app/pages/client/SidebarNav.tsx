@@ -16,7 +16,7 @@ import {
   InboxTab,
   ThreadsTab,
   ExploreTab,
-  SettingsTab,
+  ProfileTab,
   UnverifiedTab,
   SearchTab,
 } from './sidebar';
@@ -55,7 +55,7 @@ export function SidebarNav() {
               {/* Both move into the top bar when there is one to move into. */}
               {!layout.topBar && <ThreadsTab />}
               {!layout.topBar && <InboxTab />}
-              {!layout.topBarProfile && <SettingsTab />}
+              {!layout.topBarProfile && <ProfileTab />}
             </SidebarStack>
           </>
         }

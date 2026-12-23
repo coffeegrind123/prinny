@@ -1,9 +1,9 @@
-import { MouseEventHandler, useState } from 'react';
+import { MouseEventHandler, ReactNode, useState } from 'react';
 import { Box, Button, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Text, config } from 'folds';
 import { FocusTrap } from 'focus-trap-react';
 import { stopPropagation } from '../../../utils/keyboard';
 
-export type Option<T extends string> = { value: T; name: string };
+export type Option<T extends string> = { value: T; name: string; before?: ReactNode };
 
 type OptionPickerProps<T extends string> = {
   label: string;

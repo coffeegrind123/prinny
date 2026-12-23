@@ -447,10 +447,17 @@ globalStyle(scoped(`[role=radiogroup]:has(> ${base(Chip)}[role=radio])`), {
   boxShadow: `inset 0 0 0 1px ${design.Tint.Line}`,
 });
 globalStyle(scoped(segment), {
+  position: 'relative',
   flexShrink: 0,
   padding: `0 ${toRem(12)}`,
   backgroundColor: 'transparent',
   color: design.Ink.Dim,
+});
+// The part is as tall as the track's inside; a tap counts on the whole track.
+globalStyle(scoped(`${segment}::after`), {
+  '@media': {
+    [MOBILE_MEDIA]: { content: '""', position: 'absolute', inset: `${toRem(-4)} 0` },
+  },
 });
 globalStyle(scoped(`${segment}:hover`), { color: design.Ink.Main });
 globalStyle(scoped(`${segment}[aria-checked=true]`), {

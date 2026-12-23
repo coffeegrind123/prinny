@@ -6,6 +6,6 @@ export * from './SpaceTabs';
 export * from './InboxTab';
 export * from './ThreadsTab';
 export * from './ExploreTab';
-export * from './SettingsTab';
+export * from './ProfileTab';
 export * from './UnverifiedTab';
 export * from './SearchTab';

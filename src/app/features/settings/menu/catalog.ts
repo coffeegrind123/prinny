@@ -532,20 +532,6 @@ export const SETTINGS_MENU: SettingsGroup[] = [
                 toggle: 'topBarProfile',
                 needs: [{ setting: 'topBar', is: true, reason: 'Needs Top Bar.' }],
               },
-              {
-                title: 'Profile Menu',
-                description:
-                  'Click your profile in the top bar for your card, an Online / Away / Invisible picker, Edit Profile and Copy User ID.',
-                toggle: 'presencePicker',
-                needs: [
-                  { setting: 'topBar', is: true, reason: 'Needs Top Bar.' },
-                  {
-                    setting: 'topBarProfile',
-                    is: true,
-                    reason: 'Needs Profile Controls in Top Bar.',
-                  },
-                ],
-              },
             ],
           },
           {
