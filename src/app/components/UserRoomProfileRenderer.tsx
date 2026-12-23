@@ -76,10 +76,10 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
             fallbackFocus: '[data-user-room-profile]',
             onDeactivate: close,
             clickOutsideDeactivates: true,
-            // Escape in the note editor discards the edit; it must not close the card.
-            escapeDeactivates: (evt: KeyboardEvent) =>
-              isProfileNoteEditor(evt.target) ? false : stopPropagation(evt),
+            escapeDeactivates: stopPropagation,
           }}
+          // There it discards the edit; it must not close the card.
+          keepsEscape={(evt) => isProfileNoteEditor(evt.target)}
         >
           <Menu
             kind={MenuKind.Panel}

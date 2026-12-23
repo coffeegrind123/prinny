@@ -27,6 +27,8 @@ import {
 
 type FocusTrapProps = Omit<ComponentProps<typeof BaseFocusTrap>, 'children'> & {
   children: ReactNode;
+  /** Escape belongs to what is focused, such as an editor that discards its change with it. */
+  keepsEscape?: (evt: KeyboardEvent) => boolean;
 };
 
 const OpenerContext = createContext<HTMLElement | undefined>(undefined);
@@ -42,7 +44,7 @@ export const useOpener = (): HTMLElement | undefined => useContext(OpenerContext
  *
  * The child must be the overlay's own element, or forward its ref to it.
  */
-export function FocusTrap({ children, focusTrapOptions, ...props }: FocusTrapProps) {
+export function FocusTrap({ children, focusTrapOptions, keepsEscape, ...props }: FocusTrapProps) {
   const child = children as ReactElement<{ ref?: Ref<HTMLElement> }>;
   const [openers] = useState(findOpeners);
   const containerRef = useRef<HTMLElement | null>(null);
@@ -106,7 +108,9 @@ export function FocusTrap({ children, focusTrapOptions, ...props }: FocusTrapPro
           returnFocusOnDeactivate: false,
           escapeDeactivates:
             escapeDeactivates === stopPropagation
-              ? (evt) => escapeFromField(evt, containerRef.current) ?? stopPropagation(evt)
+              ? (evt) =>
+                  !keepsEscape?.(evt) &&
+                  (escapeFromField(evt, containerRef.current) ?? stopPropagation(evt))
               : escapeDeactivates,
           ...(isKeyForward ? { isKeyForward: unlessMenu(isKeyForward, false) } : {}),
           ...(isKeyBackward ? { isKeyBackward: unlessMenu(isKeyBackward, true) } : {}),
