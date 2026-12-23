@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `eea3ae5` Fixed **the unread number on the taskbar and browser tab icon being too high** — unread messages in a room inside a space were counted again for every space above it.
 - `102f260` Improved **busy conversations** — a new message, reaction or edit used to redraw every loaded message in the room. Now only the ones that changed are redrawn, about 5% of the work with 100 messages loaded.
 - `8a34c28` Improved **the room list** — a message in one room used to redraw every visible room in the list; now only that room's row is. A renamed room also moves to its place in the A-Z order at once, instead of after the next unread message.
 - `abf8aeb` Improved **download size** (`ad6ec24`) — the app's main file is 5.2 MB instead of 9.9 MB (1.4 MB instead of 1.8 MB over the network). This changelog now loads when you open it.
