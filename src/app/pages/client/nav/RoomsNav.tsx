@@ -2,7 +2,6 @@ import { RefObject, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Box, Icon, Icons, Text } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useAtomValue } from 'jotai';
 import {
   NavButton,
   NavCategory,
@@ -36,6 +35,8 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { VirtualTile } from '../../../components/virtualizer';
 import { RoomNavCategoryLabel, RoomNavItem } from '../../../features/room-nav';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { useRoomToUnreadWhen } from '../../../state/hooks/unread';
+import { useRoomListRevision } from '../../../hooks/useRoomListRevision';
 import { useRoomFavourites } from '../../../hooks/useRoomFavourites';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
@@ -179,11 +180,12 @@ export function RoomsNavList({ base, scrollRef }: RoomsNavListProps) {
   const mx = useMatrixClient();
   const rooms = useHomeRooms();
   const notificationPreferences = useRoomsNotificationPreferencesContext();
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
   const selectedRoomId = useSelectedRoom();
   const [unreadOnly] = useSetting(settingsAtom, 'unreadRoomsOnly');
+  const roomToUnread = useRoomToUnreadWhen(unreadOnly, roomToUnreadAtom);
   const pinned = useRoomFavourites();
   const roomToSection = useRoomToSection();
+  const listRevision = useRoomListRevision(mx, rooms);
   const paths = roomsNavPaths[base];
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -209,7 +211,9 @@ export function RoomsNavList({ base, scrollRef }: RoomsNavListProps) {
       );
     }
     return items;
-  }, [mx, rooms, roomToSection, pinned, roomToUnread, selectedRoomId, unreadOnly]);
+    // `listRevision` is the signal that a name the A-Z order reads has changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mx, rooms, roomToSection, pinned, roomToUnread, selectedRoomId, unreadOnly, listRevision]);
 
   // See DirectsNavList: keyboard navigation steps through what is rendered
   // here, sort order, pins, unread filter and all.

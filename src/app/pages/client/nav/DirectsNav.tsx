@@ -19,6 +19,8 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { VirtualTile } from '../../../components/virtualizer';
 import { RoomNavCategoryLabel, RoomNavItem } from '../../../features/room-nav';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { useRoomToUnreadWhen } from '../../../state/hooks/unread';
+import { useRoomListRevision } from '../../../hooks/useRoomListRevision';
 import { archivedDirectsAtom } from '../../../state/archivedDirects';
 import { ArchivedNavItem } from '../../../features/direct-archive';
 import { useRoomFavourites } from '../../../hooks/useRoomFavourites';
@@ -77,12 +79,14 @@ export function DirectsNavList({ scrollRef }: DirectsNavListProps) {
   const mx = useMatrixClient();
   const directs = useDirectRooms();
   const notificationPreferences = useRoomsNotificationPreferencesContext();
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
   const archivedDirects = useAtomValue(archivedDirectsAtom);
   const selectedRoomId = useSelectedRoom();
   const [unreadOnly] = useSetting(settingsAtom, 'unreadDirectsOnly');
+  const roomToUnread = useRoomToUnreadWhen(unreadOnly, roomToUnreadAtom);
   const pinned = useRoomFavourites();
   const roomToSection = useRoomToSection();
+  // Re-renders the rows' links; the order here does not depend on names.
+  useRoomListRevision(mx, directs);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollElement = useScrollElement(scrollRef);

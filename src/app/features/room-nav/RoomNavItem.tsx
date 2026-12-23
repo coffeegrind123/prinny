@@ -1,4 +1,4 @@
-import { MouseEventHandler, forwardRef, useState } from 'react';
+import { MouseEventHandler, forwardRef, memo, useState } from 'react';
 import { Room } from 'matrix-js-sdk';
 import {
   Avatar,
@@ -79,6 +79,8 @@ import { getRoomCreatorsForRoomId, useRoomCreators } from '../../hooks/useRoomCr
 import { getRoomPermissionsAPI, useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { InviteUserPrompt } from '../../components/invite-user-prompt';
 import { useRoomName } from '../../hooks/useRoomMeta';
+import { useStateEvent } from '../../hooks/useStateEvent';
+import { useRoomMembersRevision } from '../../hooks/useRoomMembersRevision';
 import { useCallMembers, useCallSession } from '../../hooks/useCall';
 import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useCallParticipantActivity } from '../../hooks/useCallSpeakers';
@@ -461,7 +463,7 @@ type RoomNavItemProps = {
    */
   pinnable?: boolean;
 };
-export function RoomNavItem({
+function RoomNavItemRow({
   room,
   selected,
   showAvatar,
@@ -483,6 +485,9 @@ export function RoomNavItem({
   );
 
   const roomName = useRoomName(room);
+  // The avatar, and for a DM whose it is, are read from the room below.
+  useStateEvent(room, StateEvent.RoomAvatar);
+  useRoomMembersRevision(room, !!direct);
   const unencrypted = useUnencryptedWarning(room);
 
   const dmUserId = direct ? guessDmRoomUserId(room, mx.getSafeUserId()) : undefined;
@@ -783,3 +788,9 @@ export function RoomNavItem({
     </NavItem>
   );
 }
+
+/**
+ * Memoized: a list re-renders for reasons that concern one row or none (an unread count, a
+ * scroll). So the row must subscribe to whatever it reads from the room.
+ */
+export const RoomNavItem = memo(RoomNavItemRow);

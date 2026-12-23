@@ -52,6 +52,7 @@ import {
 } from '../../../features/room-nav';
 import { makeNavCategoryId } from '../../../state/closedNavCategories';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { useRoomListRevision } from '../../../hooks/useRoomListRevision';
 import { useCategoryHandler } from '../../../hooks/useCategoryHandler';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { useRoomName } from '../../../hooks/useRoomMeta';
@@ -78,7 +79,7 @@ import {
 } from '../../../features/room-sections';
 import { useScrollMargin } from '../../../hooks/useScrollMargin';
 import { markAsRead } from '../../../utils/notifications';
-import { useRoomsUnread } from '../../../state/hooks/unread';
+import { useRoomsUnread, useRoomToUnreadWhen } from '../../../state/hooks/unread';
 import { UseStateProvider } from '../../../components/UseStateProvider';
 import { LeaveSpacePrompt } from '../../../components/leave-space-prompt';
 import { copyToClipboard } from '../../../utils/dom';
@@ -521,7 +522,6 @@ export function Space() {
   const spaceIdOrAlias = getCanonicalAliasOrRoomId(mx, space.roomId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const mDirects = useAtomValue(mDirectAtom);
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
   const allRooms = useAtomValue(allRoomsAtom);
   const allJoinedRooms = useMemo(() => new Set(allRooms), [allRooms]);
   const notificationPreferences = useRoomsNotificationPreferencesContext();
@@ -560,6 +560,13 @@ export function Space() {
   const roomOrderContent = useRoomOrderContent();
   const sortMode = getRoomSortMode(roomOrderContent, space.roomId);
   const { orders } = roomOrderContent;
+  // Collapsed categories keep their unread rooms in view, and the custom mode falls back to
+  // activity order, which only follows new messages through this map.
+  const roomToUnread = useRoomToUnreadWhen(
+    closedCategories.size > 0 || sortMode === 'custom',
+    roomToUnreadAtom,
+  );
+  useRoomListRevision(mx, spaceRooms);
   const customOrders = useMemo(() => orders ?? {}, [orders]);
   const reorderRoom = useReorderRoom(space.roomId);
 

@@ -31,7 +31,8 @@ import { NavCategory, NavCategoryHeader } from '../../components/nav';
 import { VirtualTile } from '../../components/virtualizer';
 import { RoomNavCategoryButton, RoomNavItem } from '../room-nav';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
-import { useRoomsUnread } from '../../state/hooks/unread';
+import { useRoomListRevision } from '../../hooks/useRoomListRevision';
+import { useRoomsUnread, useRoomToUnreadWhen } from '../../state/hooks/unread';
 import { UnreadBadge, UnreadBadgeCenter } from '../../components/unread-badge';
 import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { useScrollElement } from '../../hooks/useScrollElement';
@@ -277,12 +278,13 @@ function SectionCategory({
   const mx = useMatrixClient();
   const actions = useSectionActions();
   const selectedRoomId = useSelectedRoom();
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
   const mDirects = useAtomValue(mDirectAtom);
   const notificationPreferences = useRoomsNotificationPreferencesContext();
   const [closedCategories, setClosedCategories] = useAtom(useClosedNavCategoriesAtom());
   const categoryId = sectionCategoryId(spaceKey, tag);
   const closed = closedCategories.has(categoryId);
+  const roomToUnread = useRoomToUnreadWhen(!closed && !!hideRead, roomToUnreadAtom);
+  useRoomListRevision(mx, roomIds);
   const unread = useRoomsUnread(roomIds, roomToUnreadAtom);
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
@@ -518,7 +520,7 @@ export function RoomSectionsNav({
   const spaces = useSpaces(mx, allRoomsAtom);
   const knownSpaceIds = useMemo(() => new Set(spaces), [spaces]);
   const pool = useMemo(() => new Set(roomIds), [roomIds]);
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
+  const roomToUnread = useRoomToUnreadWhen(!!filterActive && !!hideRead, roomToUnreadAtom);
   const selectedRoomId = useSelectedRoom();
 
   const tags = useMemo(() => splitAroundChats(sections)[placement], [sections, placement]);
