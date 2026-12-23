@@ -208,10 +208,16 @@ function EmojiSupportWarmup() {
   return null;
 }
 
+const FAVICON_REDRAW_INTERVAL_MS = 1000;
+
 function FaviconUpdater() {
   const roomToUnread = useAtomValue(roomToUnreadAtom);
+  const lastDrawRef = useRef(0);
 
   useEffect(() => {
+    // The desktop and Android apps have no tab to show it in.
+    if (isTauri()) return undefined;
+
     let total = 0;
     let highlight = false;
     roomToUnread.forEach((unread) => {
@@ -221,27 +227,38 @@ function FaviconUpdater() {
       }
     });
 
-    if (total === 0) {
-      setFavicon(LogoSVG);
-      return undefined;
-    }
-
-    // The dotted images stay as the immediate answer and as the fallback: the
-    // badge has to decode an image and rasterise a canvas, and until that lands
-    // the tab should already show that something is unread. Same reason the
-    // count is summed the way `TaskbarBadgeUpdater` sums it — one unread meaning
-    // for the taskbar and the tab, not two.
-    setFavicon(highlight ? LogoHighlightSVG : LogoUnreadSVG);
-
     // Guards against an out-of-order finish: unread state can change several
     // times while one render is in flight, and the last one to resolve is not
     // necessarily the current one.
     let current = true;
-    renderFaviconWithBadge(LogoSVG, total, highlight).then((badged) => {
-      if (current && badged) setFavicon(badged);
-    });
+    const draw = () => {
+      lastDrawRef.current = Date.now();
+      if (total === 0) {
+        setFavicon(LogoSVG);
+        return;
+      }
+
+      // The dotted images stay as the immediate answer and as the fallback: the
+      // badge has to decode an image and rasterise a canvas, and until that lands
+      // the tab should already show that something is unread. Same reason the
+      // count is summed the way `TaskbarBadgeUpdater` sums it — one unread meaning
+      // for the taskbar and the tab, not two.
+      setFavicon(highlight ? LogoHighlightSVG : LogoUnreadSVG);
+
+      renderFaviconWithBadge(LogoSVG, total, highlight).then((badged) => {
+        if (current && badged) setFavicon(badged);
+      });
+    };
+
+    // Each badge is a canvas encoded to PNG, and a burst of messages changes the count with
+    // every one. The first change draws at once, the last one after the interval.
+    const wait = lastDrawRef.current + FAVICON_REDRAW_INTERVAL_MS - Date.now();
+    const timer = wait > 0 ? window.setTimeout(draw, wait) : undefined;
+    if (timer === undefined) draw();
+
     return () => {
       current = false;
+      window.clearTimeout(timer);
     };
   }, [roomToUnread]);
 
