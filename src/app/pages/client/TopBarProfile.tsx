@@ -1,7 +1,7 @@
 import { Avatar, Box, Icon, IconButton, Icons, Text, Tooltip, TooltipProvider } from 'folds';
 import { UserAvatar } from '../../components/user-avatar';
 import { PresenceStatus } from '../../components/presence';
-import { OwnProfile } from '../../features/own-profile';
+import { OwnAvatarPresence, OwnProfile } from '../../features/own-profile';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useUserProfile } from '../../hooks/useUserProfile';
@@ -46,14 +46,16 @@ export function TopBarProfile() {
             onClick={toggleCard}
           >
             <Box shrink="No">
-              <Avatar className={css.ProfileAvatar} size="300" radii="300">
-                <UserAvatar
-                  userId={userId}
-                  src={avatarUrl}
-                  alt=""
-                  renderFallback={() => <Text size="H5">{nameInitials(displayName)}</Text>}
-                />
-              </Avatar>
+              <OwnAvatarPresence userId={userId} variant="Background">
+                <Avatar className={css.ProfileAvatar} size="300" radii="300">
+                  <UserAvatar
+                    userId={userId}
+                    src={avatarUrl}
+                    alt=""
+                    renderFallback={() => <Text size="H5">{nameInitials(displayName)}</Text>}
+                  />
+                </Avatar>
+              </OwnAvatarPresence>
             </Box>
             <Box className={css.ProfileText} direction="Column" gap="0">
               <Text size="L400" truncate>

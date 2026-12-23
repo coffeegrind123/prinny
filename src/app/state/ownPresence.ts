@@ -3,7 +3,7 @@ import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData } from '../utils/room';
 import { accountStorage } from './accounts';
 import { useAccountData } from '../hooks/useAccountData';
-import { Presence, useUserPresence } from '../hooks/useUserPresence';
+import { Presence, UserPresence, useUserPresence } from '../hooks/useUserPresence';
 import {
   MSC4426_STATUS,
   MSC4532_FEATURE,
@@ -294,6 +294,23 @@ export const useShareStatus = (): boolean => {
 export const useChosenPresence = (): Presence => {
   const event = useAccountData(AccountDataEvent.PrinnyPresence);
   return parseContent(event?.getContent()).presence ?? Presence.Online;
+};
+
+/**
+ * Your own presence, to show to you. A choice other than online is shown as picked: the server
+ * does not always report it back (the sync that carries the change can swallow it), and it reports
+ * online for as long as any other device of yours is.
+ */
+export const useOwnPresence = (userId: string): UserPresence => {
+  const reported = useUserPresence(userId);
+  const chosen = useChosenPresence();
+  if (chosen !== Presence.Online) {
+    return { active: false, ...reported, presence: chosen };
+  }
+  // Online without a report: the server keeps presence to itself, or has yet to say.
+  return reported && reported.lastActiveTs !== 0
+    ? reported
+    : { active: true, presence: Presence.Online };
 };
 
 /** The user's own status: what the server reports, else the remembered message. */

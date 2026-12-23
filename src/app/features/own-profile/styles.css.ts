@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { config, toRem } from 'folds';
 import { MOBILE_MEDIA } from '../../design/scope';
 
@@ -17,3 +17,7 @@ export const AccountRow = style({
   minHeight: toRem(44),
   '@media': { [MOBILE_MEDIA]: { minHeight: toRem(48) } },
 });
+
+// A press on the badge is a press on the avatar under it.
+export const OwnAvatarPresence = style({});
+globalStyle(`${OwnAvatarPresence} > div:first-child:not(:last-child)`, { pointerEvents: 'none' });

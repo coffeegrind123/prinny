@@ -8,12 +8,17 @@ import { SettingsPages } from '../settings';
 import { SegmentedPicker } from '../settings/menu/SegmentedPicker';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { Presence, useUserPresence } from '../../hooks/useUserPresence';
+import { Presence } from '../../hooks/useUserPresence';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useUserRichPresence } from '../../hooks/useUserRichPresence';
 import { copyToClipboard } from '../../utils/dom';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
-import { saveChosenPresence, useChosenPresence, useOwnStatusLine } from '../../state/ownPresence';
+import {
+  saveChosenPresence,
+  useChosenPresence,
+  useOwnPresence,
+  useOwnStatusLine,
+} from '../../state/ownPresence';
 import {
   getProfileBanner,
   getProfileBiography,
@@ -64,7 +69,7 @@ export const OwnProfileCard = forwardRef<HTMLDivElement, OwnProfileCardProps>(
     const useAuthentication = useMediaAuthentication();
     const userId = mx.getSafeUserId();
     const profile = useUserProfile(userId);
-    const presence = useUserPresence(userId);
+    const presence = useOwnPresence(userId);
     const richPresence = useUserRichPresence(userId);
     const chosen = useChosenPresence();
     const status = useOwnStatusLine(userId);
@@ -96,7 +101,7 @@ export const OwnProfileCard = forwardRef<HTMLDivElement, OwnProfileCardProps>(
           avatarUrl={avatarUrl}
           bannerUrl={bannerUrl}
           profileLoaded={profile.loaded}
-          presence={presence && presence.lastActiveTs !== 0 ? presence : undefined}
+          presence={presence}
           status={status || undefined}
         />
         <Box direction="Column" gap="300" style={{ padding: config.space.S400 }}>

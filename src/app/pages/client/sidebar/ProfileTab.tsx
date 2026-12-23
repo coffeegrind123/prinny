@@ -5,7 +5,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { nameInitials } from '../../../utils/common';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
-import { OwnProfile } from '../../../features/own-profile';
+import { OwnAvatarPresence, OwnProfile } from '../../../features/own-profile';
 import { useUserProfile } from '../../../hooks/useUserProfile';
 
 export function ProfileTab() {
@@ -25,22 +25,24 @@ export function ProfileTab() {
         <SidebarItem active={cardOpen || settingsOpen}>
           <SidebarItemTooltip tooltip="Your Profile">
             {(tooltipRef) => (
-              <SidebarAvatar
-                as="button"
-                ref={(node: HTMLButtonElement | null) => {
-                  tooltipRef(node);
-                  triggerRef.current = node;
-                }}
-                aria-haspopup="dialog"
-                aria-expanded={cardOpen}
-                onClick={toggleCard}
-              >
-                <UserAvatar
-                  userId={userId}
-                  src={avatarUrl}
-                  renderFallback={() => <Text size="H4">{nameInitials(displayName)}</Text>}
-                />
-              </SidebarAvatar>
+              <OwnAvatarPresence userId={userId} variant="Background">
+                <SidebarAvatar
+                  as="button"
+                  ref={(node: HTMLButtonElement | null) => {
+                    tooltipRef(node);
+                    triggerRef.current = node;
+                  }}
+                  aria-haspopup="dialog"
+                  aria-expanded={cardOpen}
+                  onClick={toggleCard}
+                >
+                  <UserAvatar
+                    userId={userId}
+                    src={avatarUrl}
+                    renderFallback={() => <Text size="H4">{nameInitials(displayName)}</Text>}
+                  />
+                </SidebarAvatar>
+              </OwnAvatarPresence>
             )}
           </SidebarItemTooltip>
         </SidebarItem>
