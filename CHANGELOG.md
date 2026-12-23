@@ -4,6 +4,13 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `375b182` Added **a new design, Prinny** — one flat background with the current page raised on it, drawn in the theme you already use. Everyone gets it once. The old look is Prinny Classic, under Settings → Appearance → Design. It replaces Liquid, which is gone.
+- `375b182` Improved **Settings** — regrouped into 18 pages, in both designs, with a search that takes you straight to the setting. An option that depends on another now stays visible and says what it needs. Themes are picked from small pictures.
+- `375b182` Added **Slate and Slate Light themes**, and a preview of each message layout in Settings.
+- `375b182` Improved **phones** — in Prinny the room header has space for the room's name, with video calls, members, pins and bookmarks under More; menus come up from the bottom; and the composer stays on one line, with Formatting under +.
+- `375b182` Fixed **pages on phones showing the room list through them** — the lobby, Create Room, Create Chat and Message Search.
+- `365c38e` Fixed **the lobby's room list** — each room's picture, name and menu were stacked in the middle of the row.
+- `0d7851a` Improved **screen reader and keyboard support** — icon-only buttons now have names, the room you are in is announced as current, and Tab no longer enters the list hidden behind a page on phones.
 - `eea3ae5` Fixed **the unread number on the taskbar and browser tab icon being too high** — unread messages in a room inside a space were counted again for every space above it.
 - `102f260` Improved **busy conversations** — a new message, reaction or edit used to redraw every loaded message in the room. Now only the ones that changed are redrawn, about 5% of the work with 100 messages loaded.
 - `8a34c28` Improved **the room list** — a message in one room used to redraw every visible room in the list; now only that room's row is. A renamed room also moves to its place in the A-Z order at once, instead of after the next unread message.
