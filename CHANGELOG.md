@@ -4,6 +4,11 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `102f260` Improved **busy conversations** — a new message, reaction or edit used to redraw every loaded message in the room. Now only the ones that changed are redrawn, about 5% of the work with 100 messages loaded.
+- `8a34c28` Improved **the room list** — a message in one room used to redraw every visible room in the list; now only that room's row is. A renamed room also moves to its place in the A-Z order at once, instead of after the next unread message.
+- `abf8aeb` Improved **download size** (`ad6ec24`) — the app's main file is 5.2 MB instead of 9.9 MB (1.4 MB instead of 1.8 MB over the network). This changelog now loads when you open it.
+- `4254dd3` Improved **startup** — checking which emoji your system can draw no longer runs while the login page or the app is loading.
+- `be7c0b9` Improved **the unread count on the browser tab icon** — it is redrawn at most once a second during a burst of messages, and not at all in the desktop and Android apps, which have no tab.
 - `ca4e0e0` Fixed **Prinny closing right after it opened on Android** (`ca9ade2`) — sharing to it from some apps, or opening or sharing to it just after swiping it away, opened Prinny and closed it again at once. It now stays open and the share arrives.
 - `e31bd33` Fixed **sharing large files to Prinny on Android** (`ca9ade2`) — files of about 30 MB and up failed with "Nothing from that share could be read". They now work up to the 100 MB limit.
 
