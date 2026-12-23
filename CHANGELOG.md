@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `84eafb9` Fixed **Escape not closing someone's profile card** while the cursor was in its message field.
 - `26378a6` Improved **the Prinny design** — every screen now looks the way it was drawn: people without a picture show their initial, replies and the "New" line are quieter, compact messages take one line, search results and the lobby are plain rows, and the emoji board, the gallery, Create Room, invites, sign-in and Settings follow the same style. On phones the margins are even. Prinny Classic looks as it did.
 - `26378a6` Improved **the bubble layout** in Prinny — your messages are bubbles on the right, everyone else's on the left. Settings → Messages → Your Messages on the Right turns it off.
 - `26378a6` Changed **the colour of names** in Prinny — each person has their own. Settings → Appearance → Role Colours on Names colours them by role instead, as before; it replaces Legacy Username Color.
