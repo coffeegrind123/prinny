@@ -16,6 +16,7 @@ import * as emoji from '../../components/emoji-board/components/styles.css';
 import { SequenceCard } from '../../components/sequence-card/style.css';
 import * as roomCard from '../../components/room-card/style.css';
 import * as reaction from '../../components/message/Reaction.css';
+import * as preview from '../../components/url-preview/UrlPreview.css';
 import * as reply from '../../components/message/Reply.css';
 import * as editor from '../../components/editor/Editor.css';
 import * as poll from '../../components/message/content/PollContent.css';
@@ -180,6 +181,12 @@ globalStyle(scoped(sel(html.CodeBlockHeader)), {
   borderBottomWidth: 0,
   // The message around it is at 90% already, which dim ink alone has no room for.
   color: `color-mix(in srgb, ${design.Ink.Dim} 80%, ${design.Ink.Main})`,
+});
+// No coloured strip down the side: an embed is an inset box, like code.
+globalStyle(scoped(sel(preview.UrlPreview)), {
+  border: `1px solid ${design.Tint.Line}`,
+  borderRadius: design.Radius.Medium,
+  backgroundColor: design.Surface.Inset,
 });
 globalStyle(scoped(sel(html.Code)), { borderWidth: 0, borderRadius: toRem(6) });
 
