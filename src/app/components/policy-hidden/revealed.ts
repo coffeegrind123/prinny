@@ -1,3 +1,5 @@
+import { accountStorage } from '../../state/accounts';
+
 /**
  * Messages hidden by a policy list that the user chose to show, remembered across reloads (as
  * Element does with one localStorage key per event). Kept in one key, newest last, capped, so
@@ -10,7 +12,7 @@ const entryKey = (roomId: string, eventId: string) => `${roomId}|${eventId}`;
 
 const readAll = (): string[] => {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(POLICY_REVEALED_KEY) ?? '[]');
+    const parsed: unknown = JSON.parse(accountStorage.getItem(POLICY_REVEALED_KEY) ?? '[]');
     return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : [];
   } catch {
     return [];
@@ -24,7 +26,7 @@ export const revealPolicyHidden = (roomId: string, eventId: string): void => {
   const key = entryKey(roomId, eventId);
   const next = [...readAll().filter((item) => item !== key), key].slice(-POLICY_REVEALED_LIMIT);
   try {
-    localStorage.setItem(POLICY_REVEALED_KEY, JSON.stringify(next));
+    accountStorage.setItem(POLICY_REVEALED_KEY, JSON.stringify(next));
   } catch {
     // Storage full or blocked: the message stays shown for this session only.
   }

@@ -1,5 +1,6 @@
 import { MatrixClient } from 'matrix-js-sdk';
 import type { IPusher } from 'matrix-js-sdk';
+import { notePusher } from '../../client/pushers';
 
 /**
  * Web Push subscription + Matrix pusher registration.
@@ -141,6 +142,7 @@ export async function registerWebPushPusher(
       } as IPusher['data'],
       append: false,
     });
+    notePusher(APP_ID, endpoint);
     return true;
   } catch (err) {
     console.warn('[web-push] Matrix setPusher failed:', err);

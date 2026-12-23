@@ -7,7 +7,7 @@ import { useSpecVersions } from '../../../hooks/useSpecVersions';
 import { useAutoDiscoveryInfo } from '../../../hooks/useAutoDiscoveryInfo';
 import { QrLoginPrompt } from '../../../components/qr-login';
 import { MSC4108_FEATURE, QrIntent, QrSignInResult } from '../../../utils/qrLogin';
-import { setFallbackSession } from '../../../state/sessions';
+import { completeSignIn } from '../../../../client/accountSwitch';
 import { setPendingQrSecrets } from '../../../../client/qrLoginSecrets';
 import {
   deleteAfterLoginRedirectPath,
@@ -17,22 +17,24 @@ import { getHomePath } from '../../pathUtils';
 
 /**
  * Store the session a sign in with QR made. The token response names no user, so ask the server
- * whose token it is; the device ID is the one this device chose for the grant.
+ * whose token it is; the device ID is the one this device chose for the grant. True when the app
+ * reloads into an account that was already here.
  */
-const storeQrSession = async (result: QrSignInResult): Promise<void> => {
+const storeQrSession = async (result: QrSignInResult): Promise<boolean> => {
   const { homeserverUrl, accessToken, refreshToken, clientId, deviceId, secrets } = result;
   const whoami = await createClient({ baseUrl: homeserverUrl, accessToken }).whoami();
   if (whoami.device_id && whoami.device_id !== deviceId) {
     throw new Error(`The server signed in device ${whoami.device_id}, not ${deviceId}`);
   }
-  setFallbackSession(
+  const reloading = await completeSignIn(
     accessToken,
     deviceId,
     whoami.user_id,
     homeserverUrl,
     refreshToken ? { clientId, refreshToken } : undefined,
   );
-  if (secrets) setPendingQrSecrets(whoami.user_id, deviceId, secrets);
+  if (secrets && !reloading) setPendingQrSecrets(whoami.user_id, deviceId, secrets);
+  return reloading;
 };
 
 /**
@@ -48,7 +50,7 @@ export function QrSignIn() {
 
   const handleSignedIn = useCallback(
     async (result: QrSignInResult) => {
-      await storeQrSession(result);
+      if (await storeQrSession(result)) return;
       const redirect = getAfterLoginRedirectPath();
       deleteAfterLoginRedirectPath();
       navigate(redirect ?? getHomePath(), { replace: true });

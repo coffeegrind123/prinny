@@ -26,7 +26,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { ActionUIA, ActionUIAFlowsLoader } from '../../../components/ActionUIA';
 import { stopPropagation } from '../../../utils/keyboard';
-import { clearClientStores } from '../../../../client/initMatrix';
+import { clearClientStores, endSession } from '../../../../client/initMatrix';
 import { errorMessage } from '../../../utils/errorMessage';
 
 /**
@@ -55,8 +55,7 @@ function DeactivateDialog({ requestClose }: { requestClose: () => void }) {
           // leaving a client running against a dead account.
           mx.stopClient();
           await clearClientStores(mx);
-          window.localStorage.clear();
-          window.location.reload();
+          await endSession(userId);
         } catch (e) {
           const error = e as MatrixError;
           if (error.httpStatus === 401 && error.data?.flows) {
@@ -66,7 +65,7 @@ function DeactivateDialog({ requestClose }: { requestClose: () => void }) {
           throw error;
         }
       },
-      [mx, eraseMessages],
+      [mx, userId, eraseMessages],
     ),
   );
 

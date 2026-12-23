@@ -18,6 +18,7 @@ import {
   getProfileBiography,
   getProfilePronouns,
 } from '../../../types/matrix/profile';
+import { SwitchAccount } from './SwitchAccount';
 import * as css from './styles.css';
 
 const presenceDot = (presence: Presence, variant: MainColor) => (
@@ -138,6 +139,7 @@ export const OwnProfileCard = forwardRef<HTMLDivElement, OwnProfileCardProps>(
           >
             <Text size="B400">Copy User ID</Text>
           </MenuItem>
+          <SwitchAccount />
         </Box>
       </Menu>
     );

@@ -1,7 +1,10 @@
 import { atom } from 'jotai';
+import { accountStorage, accountStorageKey } from '../accounts';
+
+// Everything stored through these belongs to the signed-in account, not to the device.
 
 export const getLocalStorageItem = <T>(key: string, defaultValue: T): T => {
-  const item = localStorage.getItem(key);
+  const item = accountStorage.getItem(key);
   if (item === null) return defaultValue;
   if (item === 'undefined') return undefined as T;
   try {
@@ -12,7 +15,7 @@ export const getLocalStorageItem = <T>(key: string, defaultValue: T): T => {
 };
 
 export const setLocalStorageItem = <T>(key: string, value: T) => {
-  localStorage.setItem(key, JSON.stringify(value));
+  accountStorage.setItem(key, JSON.stringify(value));
 };
 
 export type GetLocalStorageItem<T> = (key: string) => T;
@@ -29,7 +32,7 @@ export const atomWithLocalStorage = <T>(
 
   baseAtom.onMount = (setAtom) => {
     const handleChange = (evt: StorageEvent) => {
-      if (evt.key !== key) return;
+      if (evt.key !== accountStorageKey(key)) return;
       setAtom(getItem(key));
     };
 

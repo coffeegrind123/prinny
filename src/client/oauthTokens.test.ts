@@ -4,6 +4,8 @@ import type { MatrixClient } from 'matrix-js-sdk';
 vi.mock('../sw-session', () => ({ pushSessionToSW: vi.fn() }));
 
 import { pushSessionToSW } from '../sw-session';
+import { sessionStorageKey, writeSession } from '../app/state/accounts';
+import { getStoredTokens } from '../app/state/sessions';
 import {
   createOAuthFetch,
   createTokenRefreshHandler,
@@ -11,6 +13,20 @@ import {
   TokenHandoff,
   TokenRecord,
 } from './oauthTokens';
+
+const USER = '@alice:hs';
+
+const store = (accessToken: string, refreshToken: string, userId = USER) =>
+  writeSession({
+    userId,
+    baseUrl: 'https://hs',
+    deviceId: 'D',
+    accessToken,
+    refreshToken,
+    oauthClientId: 'C',
+    stores: 'own',
+  });
+const stored = () => getStoredTokens(USER);
 
 const TOKEN_URL = 'https://auth.example.org/oauth2/token';
 
@@ -71,8 +87,7 @@ beforeEach(() => {
   storage = memoryStorage();
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('navigator', { locks: fakeLocks() });
-  storage.setItem('cinny_access_token', 'A1');
-  storage.setItem('cinny_refresh_token', 'R1');
+  store('A1', 'R1');
 });
 
 afterEach(() => {
@@ -84,18 +99,18 @@ describe('OAuth fetch', () => {
   it('passes every other request through untouched', async () => {
     const base = vi.fn(async () => new Response('{}'));
     const init = { method: 'GET' };
-    await createOAuthFetch(base)('https://hs/_matrix/client/v3/sync', init);
+    await createOAuthFetch(USER, base)('https://hs/_matrix/client/v3/sync', init);
     expect(base).toHaveBeenCalledWith('https://hs/_matrix/client/v3/sync', init);
   });
 
   it('refreshes and stores the new pair before releasing the lock', async () => {
     const base = vi.fn(async () => tokenAnswer('A2', 'R2'));
-    const res = await createOAuthFetch(base)(TOKEN_URL, refreshInit('R1'));
+    const res = await createOAuthFetch(USER, base)(TOKEN_URL, refreshInit('R1'));
 
     expect(base).toHaveBeenCalledTimes(1);
     expect(await res.json()).toMatchObject({ access_token: 'A2', refresh_token: 'R2' });
-    expect(storage.getItem('cinny_access_token')).toBe('A2');
-    expect(storage.getItem('cinny_refresh_token')).toBe('R2');
+    expect(stored().accessToken).toBe('A2');
+    expect(stored().refreshToken).toBe('R2');
   });
 
   it('answers with the shared pair when another tab already spent the refresh token', async () => {
@@ -103,7 +118,7 @@ describe('OAuth fetch', () => {
     await handoff.write({ accessToken: 'A2', refreshToken: 'R2', spent: ['R1'] });
     const base = vi.fn(async () => tokenAnswer('never', 'never'));
 
-    const res = await createOAuthFetch(base, handoff)(TOKEN_URL, refreshInit('R1'));
+    const res = await createOAuthFetch(USER, base, handoff)(TOKEN_URL, refreshInit('R1'));
 
     expect(base).not.toHaveBeenCalled();
     expect(await res.json()).toMatchObject({ access_token: 'A2', refresh_token: 'R2' });
@@ -120,8 +135,8 @@ describe('OAuth fetch', () => {
       return tokenAnswer(`A${n}`, `R${n}`);
     });
     const handoff = memoryHandoff();
-    const tabA = createOAuthFetch(server, handoff);
-    const tabB = createOAuthFetch(server, handoff);
+    const tabA = createOAuthFetch(USER, server, handoff);
+    const tabB = createOAuthFetch(USER, server, handoff);
 
     const [a, b] = await Promise.all([
       tabA(TOKEN_URL, refreshInit('R1')),
@@ -156,8 +171,8 @@ describe('OAuth fetch', () => {
       return tokenAnswer(`A${n}`, `R${n}`);
     });
     const handoff = memoryHandoff();
-    const tabA = createOAuthFetch(server, handoff);
-    const tabB = createOAuthFetch(server, handoff);
+    const tabA = createOAuthFetch(USER, server, handoff);
+    const tabB = createOAuthFetch(USER, server, handoff);
 
     const [a, b] = await Promise.all([
       tabA(TOKEN_URL, refreshInit('R1')),
@@ -176,11 +191,11 @@ describe('OAuth fetch', () => {
       n += 1;
       return tokenAnswer(`A${n}`, `R${n}`);
     });
-    const tabA = createOAuthFetch(server, handoff);
+    const tabA = createOAuthFetch(USER, server, handoff);
     await tabA(TOKEN_URL, refreshInit('R1'));
     await tabA(TOKEN_URL, refreshInit('R2'));
 
-    const res = await createOAuthFetch(server, handoff)(TOKEN_URL, refreshInit('R1'));
+    const res = await createOAuthFetch(USER, server, handoff)(TOKEN_URL, refreshInit('R1'));
 
     expect(server).toHaveBeenCalledTimes(2);
     expect(await res.json()).toMatchObject({ access_token: 'A3', refresh_token: 'R3' });
@@ -189,12 +204,13 @@ describe('OAuth fetch', () => {
   it('spends a refresh token the record does not know, as from another session', async () => {
     const handoff = memoryHandoff();
     await createOAuthFetch(
+      USER,
       vi.fn(async () => tokenAnswer('A2', 'R2')),
       handoff,
     )(TOKEN_URL, refreshInit('R1'));
     const base = vi.fn(async () => tokenAnswer('B2', 'S2'));
 
-    const res = await createOAuthFetch(base, handoff)(TOKEN_URL, refreshInit('S1'));
+    const res = await createOAuthFetch(USER, base, handoff)(TOKEN_URL, refreshInit('S1'));
 
     expect(base).toHaveBeenCalledTimes(1);
     expect(await res.json()).toMatchObject({ access_token: 'B2', refresh_token: 'S2' });
@@ -210,34 +226,34 @@ describe('OAuth fetch', () => {
       },
     };
     const base = vi.fn(async () => tokenAnswer('A2', 'R2'));
-    const res = await createOAuthFetch(base, broken)(TOKEN_URL, refreshInit('R1'));
+    const res = await createOAuthFetch(USER, base, broken)(TOKEN_URL, refreshInit('R1'));
     expect(res.status).toBe(200);
-    expect(storage.getItem('cinny_refresh_token')).toBe('R2');
+    expect(stored().refreshToken).toBe('R2');
   });
 
   it('stores nothing from a failed refresh', async () => {
     const base = vi.fn(
       async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 }),
     );
-    const res = await createOAuthFetch(base)(TOKEN_URL, refreshInit('R1'));
+    const res = await createOAuthFetch(USER, base)(TOKEN_URL, refreshInit('R1'));
     expect(res.status).toBe(400);
-    expect(storage.getItem('cinny_access_token')).toBe('A1');
-    expect(storage.getItem('cinny_refresh_token')).toBe('R1');
+    expect(stored().accessToken).toBe('A1');
+    expect(stored().refreshToken).toBe('R1');
   });
 
   it('works without Web Locks', async () => {
     vi.stubGlobal('navigator', {});
     const base = vi.fn(async () => tokenAnswer('A2', 'R2'));
-    await createOAuthFetch(base)(TOKEN_URL, refreshInit('R1'));
-    expect(storage.getItem('cinny_refresh_token')).toBe('R2');
+    await createOAuthFetch(USER, base)(TOKEN_URL, refreshInit('R1'));
+    expect(stored().refreshToken).toBe('R2');
   });
 });
 
 describe('token refresh handler', () => {
   it('stores the pair and hands the access token to the service worker', () => {
-    createTokenRefreshHandler('https://hs')({ accessToken: 'A9', refreshToken: 'R9' });
-    expect(storage.getItem('cinny_access_token')).toBe('A9');
-    expect(storage.getItem('cinny_refresh_token')).toBe('R9');
+    createTokenRefreshHandler(USER, 'https://hs')({ accessToken: 'A9', refreshToken: 'R9' });
+    expect(stored().accessToken).toBe('A9');
+    expect(stored().refreshToken).toBe('R9');
     expect(pushSessionToSW).toHaveBeenCalledWith('https://hs', 'A9');
   });
 });
@@ -248,28 +264,40 @@ describe('following other tabs', () => {
     vi.stubGlobal('window', target);
     const opts = { accessToken: 'A1', refreshToken: 'R1' };
     const mx = { http: { opts } } as unknown as MatrixClient;
-    const stop = followStoredTokens(mx, 'https://hs');
+    const stop = followStoredTokens(mx, USER, 'https://hs');
 
-    storage.setItem('cinny_access_token', 'A2');
-    storage.setItem('cinny_refresh_token', 'R2');
-    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'cinny_refresh_token' }));
+    store('A2', 'R2');
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: sessionStorageKey(USER) }));
 
     expect(opts).toEqual({ accessToken: 'A2', refreshToken: 'R2' });
     expect(pushSessionToSW).toHaveBeenCalledWith('https://hs', 'A2');
 
     stop();
-    storage.setItem('cinny_access_token', 'A3');
-    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'cinny_access_token' }));
+    store('A3', 'R1');
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: sessionStorageKey(USER) }));
     expect(opts.accessToken).toBe('A2');
+  });
+
+  it('never adopts the tokens of another account', () => {
+    const target = new EventTarget();
+    vi.stubGlobal('window', target);
+    const opts = { accessToken: 'A1', refreshToken: 'R1' };
+    followStoredTokens({ http: { opts } } as unknown as MatrixClient, USER, 'https://hs');
+
+    store('B1', 'S1', '@bob:hs');
+    target.dispatchEvent(
+      Object.assign(new Event('storage'), { key: sessionStorageKey('@bob:hs') }),
+    );
+    expect(opts).toEqual({ accessToken: 'A1', refreshToken: 'R1' });
   });
 
   it('ignores unrelated keys', () => {
     const target = new EventTarget();
     vi.stubGlobal('window', target);
     const opts = { accessToken: 'A1', refreshToken: 'R1' };
-    followStoredTokens({ http: { opts } } as unknown as MatrixClient, 'https://hs');
+    followStoredTokens({ http: { opts } } as unknown as MatrixClient, USER, 'https://hs');
 
-    storage.setItem('cinny_access_token', 'A2');
+    store('A2', 'R1');
     target.dispatchEvent(Object.assign(new Event('storage'), { key: 'settings' }));
     expect(opts.accessToken).toBe('A1');
   });

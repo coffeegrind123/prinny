@@ -17,11 +17,17 @@ import { initBlobLinkHandler } from './app/utils/blob-links';
 // import i18n (needs to be bundled ;))
 import './app/i18n';
 import { ensureSWControl, pushSessionToSW } from './sw-session';
-import { getFallbackSession } from './app/state/sessions';
+import { getActiveSession } from './app/state/sessions';
+import { followActiveAccount } from './client/accountSwitch';
+import { finishDatabaseDeletes } from './client/databaseDeletes';
 import { initCustomCss } from './app/features/custom-css/customCssStore';
 import { listenForDesktopEdits } from './app/features/custom-css/externalEditor';
 
 document.body.classList.add(configClass, varsClass);
+
+followActiveAccount();
+// With nobody signed in no client starts, and nothing else would finish them.
+finishDatabaseDeletes();
 
 // Before the first render, so custom CSS never flashes the default styling.
 initCustomCss();
@@ -74,7 +80,7 @@ if ('serviceWorker' in navigator) {
       : `/dev-sw.js?dev-sw`;
 
   const sendSessionToSW = () => {
-    const session = getFallbackSession();
+    const session = getActiveSession();
     pushSessionToSW(session?.baseUrl, session?.accessToken);
   };
 

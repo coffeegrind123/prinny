@@ -13,6 +13,16 @@ import {
 } from 'matrix-js-sdk/lib/crypto-api';
 
 import { cryptoCallbacks } from './secretStorageKeys';
+import {
+  accountDatabases,
+  accountStorage,
+  forgetAccount,
+  getAccounts,
+  LEGACY_CRYPTO_DB,
+  moveToDeviceCryptoStore,
+  wipeDevice,
+} from '../app/state/accounts';
+import { getActiveSession, Session } from '../app/state/sessions';
 import { clearNavToActivePathStore } from '../app/state/navToActivePath';
 import { getSettings } from '../app/state/settings';
 import { pushSessionToSW } from '../sw-session';
@@ -41,16 +51,9 @@ import {
   followStoredTokens,
 } from './oauthTokens';
 import { importPendingQrSecrets } from './qrLoginSecrets';
-
-type Session = {
-  baseUrl: string;
-  accessToken: string;
-  userId: string;
-  deviceId: string;
-  /** With `oauthClientId`: an OAuth-native session, whose tokens the SDK refreshes. */
-  refreshToken?: string;
-  oauthClientId?: string;
-};
+import { removeInactivePushers } from './pushers';
+import { deleteDatabases, finishDatabaseDeletes } from './databaseDeletes';
+import { restartApp, signInAgain } from './accountSwitch';
 
 /**
  * Whether a libolm crypto store is present, without touching it.
@@ -63,14 +66,8 @@ type Session = {
 const legacyCryptoStoreExists = async (): Promise<boolean> => {
   const databases = await global.indexedDB?.databases?.();
   if (!databases) return true;
-  return databases.some((db) => db.name === 'crypto-store');
+  return databases.some((db) => db.name === LEGACY_CRYPTO_DB);
 };
-
-const DEFAULT_CRYPTO_DB_PREFIX = 'matrix-js-sdk';
-const RUST_CRYPTO_DB_SUFFIXES = ['::matrix-sdk-crypto', '::matrix-sdk-crypto-meta'];
-const CRYPTO_PREFIX_STORAGE_KEY = 'app.prinny.cryptoDatabasePrefix';
-
-const deviceCryptoPrefix = (deviceId: string) => `${DEFAULT_CRYPTO_DB_PREFIX}:${deviceId}`;
 
 // The wasm OlmMachine refuses to open a store created for another device with this message.
 const isStoreAccountMismatch = (err: unknown): boolean =>
@@ -78,17 +75,24 @@ const isStoreAccountMismatch = (err: unknown): boolean =>
     "the account in the store doesn't match the account in the constructor",
   );
 
-const cryptoPrefixByClient = new WeakMap<MatrixClient, string>();
+// Which session a client was made for, and so which databases are its to delete.
+const sessionByClient = new WeakMap<MatrixClient, Session>();
 
-const SYNC_STORE_NAME = 'web-sync-store';
+const databasesOf = (mx: MatrixClient) => {
+  const session = sessionByClient.get(mx);
+  if (!session) throw new Error('Not a client made by initClient');
+  return accountDatabases(session);
+};
+
 // IndexedDBStore prefixes the name it is given; this is the database it actually opens.
-const SYNC_STORE_DB_NAME = `matrix-js-sdk:${SYNC_STORE_NAME}`;
+const syncStoreDbName = (mx: MatrixClient): string => `matrix-js-sdk:${databasesOf(mx).syncStore}`;
 
-const createSyncStore = (): IndexedDBStore =>
+const createSyncStore = (dbName: string): IndexedDBStore =>
   new IndexedDBStore({
     indexedDB: global.indexedDB,
-    localStorage: global.localStorage,
-    dbName: SYNC_STORE_NAME,
+    // The SDK keeps unsent messages there by room alone, and two accounts can share a room.
+    localStorage: accountStorage as Storage,
+    dbName,
   });
 
 /**
@@ -97,14 +101,15 @@ const createSyncStore = (): IndexedDBStore =>
  * When another tab keeps the database open, this rejects, or with `onBlocked` reports it and
  * keeps waiting for that tab to close.
  */
-const deleteSyncStoreDatabase = (onBlocked?: () => void): Promise<void> =>
+const deleteSyncStoreDatabase = (mx: MatrixClient, onBlocked?: () => void): Promise<void> =>
   new Promise((resolve, reject) => {
-    const req = global.indexedDB.deleteDatabase(SYNC_STORE_DB_NAME);
+    const dbName = syncStoreDbName(mx);
+    const req = global.indexedDB.deleteDatabase(dbName);
     req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error ?? new Error(`Could not delete ${SYNC_STORE_DB_NAME}`));
+    req.onerror = () => reject(req.error ?? new Error(`Could not delete ${dbName}`));
     req.onblocked = () => {
       if (onBlocked) onBlocked();
-      else reject(new Error(`${SYNC_STORE_DB_NAME} is open in another tab`));
+      else reject(new Error(`${dbName} is open in another tab`));
     };
   });
 
@@ -126,53 +131,44 @@ const startSyncStore = async (mx: MatrixClient, store: IndexedDBStore): Promise<
   try {
     // Our own connection would block the delete.
     await current.destroy();
-    await deleteSyncStoreDatabase();
-    current = createSyncStore();
+    await deleteSyncStoreDatabase(mx);
+    current = createSyncStore(databasesOf(mx).syncStore);
     current.on('degraded', reportClientStorageError);
     mx.store = current;
     await current.startup();
   } catch (err) {
     console.error('[storage] sync cache still unusable; running without it', err);
     await current.destroy().catch(() => undefined);
-    mx.store = new MemoryStore({ localStorage: global.localStorage });
+    mx.store = new MemoryStore({ localStorage: accountStorage as Storage });
     reportSyncCacheUnavailable(err instanceof Error ? err : new Error(String(err)));
   }
 };
 
 /**
- * Which rust crypto database a session uses.
- *
- * Normally the SDK default. A store left behind by an earlier login (a logout or the splash
- * "Logout" whose database delete was blocked by another open tab, or never awaited before the
- * reload) holds a different device's account, and the OlmMachine refuses it. Then this session
+ * An account added next to another one has databases of its own. The first one uses the SDK's
+ * default crypto database, and there a store left behind by an earlier login (a logout or the
+ * splash "Logout" whose database delete was blocked by another open tab, or never awaited before
+ * the reload) holds a different device's account, which the OlmMachine refuses. Then this session
  * moves to a device-scoped database and remembers that, so later loads open it directly.
  */
-const sessionCryptoPrefix = (session: Session): string | undefined => {
-  const stored = localStorage.getItem(CRYPTO_PREFIX_STORAGE_KEY);
-  return stored === deviceCryptoPrefix(session.deviceId) ? stored : undefined;
-};
-
 export const initClient = async (session: Session): Promise<MatrixClient> => {
-  const cryptoDatabasePrefix = sessionCryptoPrefix(session);
+  await finishDatabaseDeletes();
   try {
-    return await createClientWithCrypto(session, cryptoDatabasePrefix);
+    return await createClientWithCrypto(session);
   } catch (err) {
-    if (cryptoDatabasePrefix || !isStoreAccountMismatch(err)) throw err;
+    if (accountDatabases(session).cryptoPrefix || !isStoreAccountMismatch(err)) throw err;
 
     // Nothing is deleted from the stale crypto store: its keys belong to the other device and
     // stay recoverable. Its sync cache does go, since it may be another account's rooms.
     console.warn('[crypto] crypto store belongs to another device; using a device-scoped one', err);
-    const prefix = deviceCryptoPrefix(session.deviceId);
-    localStorage.setItem(CRYPTO_PREFIX_STORAGE_KEY, prefix);
-    return createClientWithCrypto(session, prefix);
+    moveToDeviceCryptoStore(session);
+    return createClientWithCrypto(session);
   }
 };
 
-const createClientWithCrypto = async (
-  session: Session,
-  cryptoDatabasePrefix: string | undefined,
-): Promise<MatrixClient> => {
-  const indexedDBStore = createSyncStore();
+const createClientWithCrypto = async (session: Session): Promise<MatrixClient> => {
+  const { syncStore, cryptoPrefix: cryptoDatabasePrefix } = accountDatabases(session);
+  const indexedDBStore = createSyncStore(syncStore);
 
   /**
    * The libolm crypto store, handed to the SDK ONLY when one actually exists.
@@ -206,12 +202,11 @@ const createClientWithCrypto = async (
    * as "just migrated" and runs a retry-until-success key query. Every launch,
    * for everyone, to paper over a store with nothing in it.
    */
-  const LEGACY_CRYPTO_DB_NAME = 'crypto-store';
   // A device-scoped store means the default one held another device's account; the legacy
   // libolm store predates both and is migrated only into the default one.
   const legacyCryptoStore =
     !cryptoDatabasePrefix && (await legacyCryptoStoreExists())
-      ? new IndexedDBCryptoStore(global.indexedDB, LEGACY_CRYPTO_DB_NAME)
+      ? new IndexedDBCryptoStore(global.indexedDB, LEGACY_CRYPTO_DB)
       : undefined;
 
   const mx = createClient({
@@ -228,12 +223,15 @@ const createClientWithCrypto = async (
       ? {
           refreshToken: session.refreshToken,
           oauthClientId: session.oauthClientId,
-          onTokenRefresh: createTokenRefreshHandler(session.baseUrl),
-          fetchFn: createOAuthFetch(),
+          onTokenRefresh: createTokenRefreshHandler(session.userId, session.baseUrl),
+          fetchFn: createOAuthFetch(session.userId),
         }
       : {}),
   });
-  if (session.refreshToken && session.oauthClientId) followStoredTokens(mx, session.baseUrl);
+  sessionByClient.set(mx, session);
+  if (session.refreshToken && session.oauthClientId) {
+    followStoredTokens(mx, session.userId, session.baseUrl);
+  }
 
   // Hand the token to the service worker as soon as we have a client for it.
   // Boot-time pushes happen before login, so on a fresh sign-in the worker would
@@ -258,7 +256,6 @@ const createClientWithCrypto = async (
     }
     throw err;
   }
-  if (cryptoDatabasePrefix) cryptoPrefixByClient.set(mx, cryptoDatabasePrefix);
   await importPendingQrSecrets(mx);
 
   // Apply the user's device-isolation preference. The crypto store holds this
@@ -359,6 +356,7 @@ export const startClient = async (mx: MatrixClient) => {
   watchOwnDeviceKeys(mx);
   compactServerAcls(mx);
   retrySyncStartupVersionsCheck(mx);
+  removeInactivePushers();
   await mx.startClient({
     lazyLoadMembers: true,
     // MSC4133 extended profile fields, delivered through /sync per MSC4429.
@@ -376,7 +374,7 @@ export const startClient = async (mx: MatrixClient) => {
 // deleted directly; otherwise the next load would open the same cache again.
 const deleteSyncStoreOnMemoryFallback = async (mx: MatrixClient): Promise<void> => {
   if (mx.store instanceof IndexedDBStore) return;
-  await deleteSyncStoreDatabase().catch((err) => {
+  await deleteSyncStoreDatabase(mx).catch((err) => {
     console.warn('[storage] could not delete the sync cache database', err);
   });
 };
@@ -408,7 +406,7 @@ export const clearCacheAndReload = async (mx: MatrixClient, onBlocked?: () => vo
   try {
     await mx.store.deleteAllData();
     if (!(mx.store instanceof IndexedDBStore)) {
-      await deleteSyncStoreDatabase(reportBlocked).catch((err) => {
+      await deleteSyncStoreDatabase(mx, reportBlocked).catch((err) => {
         console.warn('[storage] could not delete the sync cache database', err);
       });
     }
@@ -418,33 +416,19 @@ export const clearCacheAndReload = async (mx: MatrixClient, onBlocked?: () => vo
   window.location.reload();
 };
 
-const deleteDatabase = (name: string): Promise<void> =>
-  new Promise((resolve) => {
-    const req = window.indexedDB.deleteDatabase(name);
-    req.onsuccess = () => resolve();
-    req.onerror = () => resolve();
-    // A connection still open in this page (the store handle of the attempt that hit the
-    // mismatch) blocks the delete until the reload that follows closes it; don't wait for that.
-    req.onblocked = () => resolve();
-  });
-
 const deleteClientStores = async (mx: MatrixClient): Promise<void> => {
   disposeSyncStorePersistence(mx);
-  const cryptoDatabasePrefix = cryptoPrefixByClient.get(mx);
-  await mx.clearStores({ cryptoDatabasePrefix });
+  const { cryptoPrefix, all } = databasesOf(mx);
+  await mx.clearStores({ cryptoDatabasePrefix: cryptoPrefix });
   await deleteSyncStoreOnMemoryFallback(mx);
-  if (cryptoDatabasePrefix) {
-    await Promise.all(
-      RUST_CRYPTO_DB_SUFFIXES.map((suffix) => deleteDatabase(DEFAULT_CRYPTO_DB_PREFIX + suffix)),
-    );
-  }
+  // For a session moved off the default crypto database, that is the stale one it left.
+  await deleteDatabases(all);
 };
 
 const CLEAR_STORES_TIMEOUT_MS = 5000;
 
 /**
- * Delete this client's sync and crypto stores, including a device-scoped crypto store and the
- * stale default one it was moved away from.
+ * Delete this client's sync and crypto stores, and no other account's.
  *
  * Waits at most 5 s and never rejects. js-sdk's store delete never settles while another tab holds
  * the database open, and every caller goes on to clear the session and reload: a logout used to
@@ -454,6 +438,7 @@ export const clearClientStores = async (mx: MatrixClient): Promise<void> => {
   const outcome = await settleWithin(deleteClientStores(mx), CLEAR_STORES_TIMEOUT_MS);
   if (outcome === 'timeout' || outcome === 'failed') {
     console.warn(`[storage] clearing the stores did not finish (${outcome}); going on`);
+    await deleteDatabases(databasesOf(mx).all);
   }
 };
 
@@ -475,6 +460,30 @@ const deleteSearchIndex = async (mx: MatrixClient) => {
   }
 };
 
+/**
+ * Drop an ended session from this device and reload into the next account, or into the sign-in
+ * pages when it was the last. Its databases must be deleted before.
+ *
+ * `endedByServer`: the user did not ask for this, so with other accounts here the sign-in page
+ * for this one opens (it shows the reason) and the account stays listed.
+ */
+export const endSession = async (
+  userId: string,
+  { endedByServer = false }: { endedByServer?: boolean } = {},
+): Promise<void> => {
+  await clearTokenHandoff(userId);
+  const next = forgetAccount(userId, { keepListed: endedByServer });
+  if (!next) {
+    window.location.reload();
+    return;
+  }
+  if (endedByServer) {
+    await signInAgain(userId);
+    return;
+  }
+  restartApp();
+};
+
 export const logoutClient = async (mx: MatrixClient) => {
   pushSessionToSW();
   mx.stopClient();
@@ -485,13 +494,26 @@ export const logoutClient = async (mx: MatrixClient) => {
     // ignore if failed to logout
   }
   await clearClientStores(mx);
-  await clearTokenHandoff();
-  window.localStorage.clear();
-  window.location.reload();
+  await endSession(mx.getSafeUserId());
 };
 
+/** Log out with no client to do it: the app failed before it had one. */
 export const clearLoginData = async () => {
-  // No client here to name the account: every search index on this machine goes.
+  const session = getActiveSession();
+  const others = getAccounts().some(({ userId }) => userId !== session?.userId);
+
+  if (session && others) {
+    try {
+      if (await eventIndexSupported()) await deleteIndex(session.userId, session.deviceId);
+    } catch (e) {
+      console.warn('[event-index] could not delete the search index', e);
+    }
+    await deleteDatabases(accountDatabases(session).all);
+    await endSession(session.userId);
+    return;
+  }
+
+  // Nobody else's data is here: every search index and database on this device goes.
   try {
     if (await eventIndexSupported()) await deleteAllIndexes();
   } catch (e) {
@@ -499,14 +521,8 @@ export const clearLoginData = async () => {
   }
 
   const dbs = await window.indexedDB.databases();
+  await deleteDatabases(dbs.flatMap(({ name }) => name ?? []));
 
-  dbs.forEach((idbInfo) => {
-    const { name } = idbInfo;
-    if (name) {
-      window.indexedDB.deleteDatabase(name);
-    }
-  });
-
-  window.localStorage.clear();
+  wipeDevice();
   window.location.reload();
 };

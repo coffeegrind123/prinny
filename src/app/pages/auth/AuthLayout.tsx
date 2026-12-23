@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from 'react';
-import { Box, Header, Scroll, Spinner, Text, color } from 'folds';
+import { useCallback, useEffect, useState } from 'react';
+import { Box, Button, Header, Icon, Icons, Scroll, Spinner, Text, color } from 'folds';
 import {
   Outlet,
   generatePath,
@@ -29,6 +29,8 @@ import { AutoDiscoveryInfoProvider } from '../../hooks/useAutoDiscoveryInfo';
 import { AuthFlowsLoader } from '../../components/AuthFlowsLoader';
 import { AuthFlowsProvider } from '../../hooks/useAuthFlows';
 import { AuthServerProvider } from '../../hooks/useAuthServer';
+import { accountToReturnTo } from '../../state/accounts';
+import { cancelAddAccount } from '../../../client/accountSwitch';
 
 const currentAuthPath = (pathname: string): string => {
   if (matchPath(LOGIN_PATH, pathname)) {
@@ -79,6 +81,8 @@ export function AuthLayout() {
   const { server: urlServer } = useParams();
 
   const clientConfig = useClientConfig();
+  // Set while another account is being added next to the ones here.
+  const [returnTo] = useState(accountToReturnTo);
 
   const defaultServer = clientDefaultServer(clientConfig);
   let server: string = urlServer || defaultServer;
@@ -154,6 +158,19 @@ export function AuthLayout() {
             </Box>
           </Header>
           <Box className={css.AuthCardContent} direction="Column">
+            {returnTo && (
+              <Button
+                variant="Secondary"
+                fill="Soft"
+                size="300"
+                before={<Icon size="100" src={Icons.ArrowLeft} />}
+                onClick={cancelAddAccount}
+              >
+                <Text size="B300" truncate>
+                  Back to {returnTo}
+                </Text>
+              </Button>
+            )}
             <Box direction="Column" gap="100">
               <Text as="label" size="L400" priority="300">
                 Homeserver

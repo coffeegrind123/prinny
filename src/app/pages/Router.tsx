@@ -32,12 +32,14 @@ import {
   _SEARCH_PATH,
   _SERVER_PATH,
   CREATE_PATH,
+  LoginPathSearchParams,
 } from './paths';
 import {
   getAppPathFromHref,
   getExploreFeaturedPath,
   getHomePath,
   getLoginPath,
+  withSearchParam,
   getOriginBaseUrl,
   getSpaceLobbyPath,
 } from './pathUtils';
@@ -77,7 +79,9 @@ import { Create } from './client/create';
 import { CreateSpaceModalRenderer } from '../features/create-space';
 import { SearchModalRenderer } from '../features/search';
 import { KeyboardShortcutsRenderer } from '../features/keyboard-shortcuts/KeyboardShortcuts';
-import { getFallbackSession } from '../state/sessions';
+import { getActiveSession } from '../state/sessions';
+import { signingInAgainAs } from '../state/accounts';
+import { getMxIdLocalPart, getMxIdServer } from '../utils/matrix';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { SplashScreen } from '../components/splash-screen';
@@ -123,7 +127,15 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         index
         element={<RouteLoading />}
         loader={() => {
-          if (getFallbackSession()) return redirect(getHomePath());
+          if (getActiveSession()) return redirect(getHomePath());
+          const userId = signingInAgainAs();
+          if (userId) {
+            return redirect(
+              withSearchParam<LoginPathSearchParams>(getLoginPath(getMxIdServer(userId)), {
+                username: getMxIdLocalPart(userId),
+              }),
+            );
+          }
           const afterLoginPath = getAppPathFromHref(getOriginBaseUrl(), window.location.href);
           if (afterLoginPath) setAfterLoginRedirectPath(afterLoginPath);
           return redirect(getLoginPath());
@@ -131,7 +143,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
       />
       <Route
         loader={() => {
-          if (getFallbackSession()) {
+          if (getActiveSession()) {
             return redirect(getHomePath());
           }
 
@@ -151,7 +163,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
 
       <Route
         loader={() => {
-          const session = getFallbackSession();
+          const session = getActiveSession();
           if (!session) {
             const afterLoginPath = getAppPathFromHref(
               getOriginBaseUrl(hashRouter),

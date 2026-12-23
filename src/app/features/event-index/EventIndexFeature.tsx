@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
+import { accountStorage } from '../../state/accounts';
 import { eventIndexSupported, tauriIndexBackend } from '../../utils/eventIndex/api';
 import { EventIndexer } from '../../utils/eventIndex/EventIndexer';
 import { getActiveIndexer, setActiveIndexer } from '../../utils/eventIndex/activeIndexer';
@@ -47,7 +48,7 @@ export function EventIndexFeature() {
       backend: tauriIndexBackend,
       tokenizer: tokenizerRef.current,
       crawlDelay: () => crawlDelayRef.current,
-      storage: window.localStorage,
+      storage: accountStorage,
     });
     setActiveIndexer(indexer);
     indexer.open().catch((e) => {

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ClientEvent, MatrixClient, Method, SyncState } from 'matrix-js-sdk';
+import { accountStorage } from '../app/state/accounts';
 
 /**
  * Does the homeserver hold this session's encryption keys?
@@ -102,7 +103,7 @@ const historyStorageKey = (userId: string, deviceId: string) =>
 
 const readHistory = (key: string): DeviceKeysHistory | undefined => {
   try {
-    return parseDeviceKeysHistory(localStorage.getItem(key));
+    return parseDeviceKeysHistory(accountStorage.getItem(key));
   } catch {
     return undefined;
   }
@@ -110,7 +111,7 @@ const readHistory = (key: string): DeviceKeysHistory | undefined => {
 
 const writeHistory = (key: string, history: DeviceKeysHistory) => {
   try {
-    localStorage.setItem(key, JSON.stringify(history));
+    accountStorage.setItem(key, JSON.stringify(history));
   } catch (err) {
     console.warn('[crypto] could not store the device key history', err);
   }

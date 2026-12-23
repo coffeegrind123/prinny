@@ -1,6 +1,7 @@
 import { MatrixClient, MatrixError, SetPresence } from 'matrix-js-sdk';
 import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData } from '../utils/room';
+import { accountStorage } from './accounts';
 import { useAccountData } from '../hooks/useAccountData';
 import { Presence, useUserPresence } from '../hooks/useUserPresence';
 import {
@@ -111,10 +112,10 @@ const CHOSEN_PRESENCE_CACHE_KEY = 'prinny.chosenPresence';
 export const cacheChosenPresence = (presence: Presence | undefined): void => {
   try {
     if (!presence || presence === Presence.Online) {
-      localStorage.removeItem(CHOSEN_PRESENCE_CACHE_KEY);
+      accountStorage.removeItem(CHOSEN_PRESENCE_CACHE_KEY);
       return;
     }
-    localStorage.setItem(CHOSEN_PRESENCE_CACHE_KEY, presence);
+    accountStorage.setItem(CHOSEN_PRESENCE_CACHE_KEY, presence);
   } catch {
     // storage unavailable: the account data restore still applies it a moment later
   }
@@ -123,7 +124,7 @@ export const cacheChosenPresence = (presence: Presence | undefined): void => {
 /** The choice remembered on this device; online when there is none. */
 export const getCachedChosenPresence = (): Presence => {
   try {
-    const cached = localStorage.getItem(CHOSEN_PRESENCE_CACHE_KEY);
+    const cached = accountStorage.getItem(CHOSEN_PRESENCE_CACHE_KEY);
     if (cached && PRESENCE_VALUES.includes(cached)) {
       return cached as Presence;
     }

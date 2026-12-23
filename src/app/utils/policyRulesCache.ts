@@ -1,3 +1,4 @@
+import { accountStorage } from '../state/accounts';
 import { parseRule, PolicyRule } from './policyLists';
 
 /**
@@ -9,7 +10,7 @@ export const RULES_CACHE_LIMIT = 20000;
 
 export const readCachedRules = (userId: string): Map<string, PolicyRule[]> => {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(RULES_CACHE_PREFIX + userId) ?? '{}');
+    const parsed: unknown = JSON.parse(accountStorage.getItem(RULES_CACHE_PREFIX + userId) ?? '{}');
     if (typeof parsed !== 'object' || parsed === null) {
       return new Map();
     }
@@ -59,7 +60,7 @@ export const writeCachedRules = (
     next[roomId] = kept;
   });
   try {
-    localStorage.setItem(RULES_CACHE_PREFIX + userId, JSON.stringify(next));
+    accountStorage.setItem(RULES_CACHE_PREFIX + userId, JSON.stringify(next));
   } catch {
     // Storage full: startup simply waits for the rooms, as without the cache.
   }

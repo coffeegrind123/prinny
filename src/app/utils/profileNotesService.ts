@@ -1,6 +1,7 @@
 import { AccountDataEvents, ClientEvent, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 import type { SecretStorageKey } from 'matrix-js-sdk/lib/secret-storage';
 import { cryptoCallbacks, storePrivateKey } from '../../client/secretStorageKeys';
+import { accountStorage } from '../state/accounts';
 import {
   ADK_SECRET_NAMES,
   ANNOTATIONS_MAX_BYTES,
@@ -200,7 +201,7 @@ export class ProfileNotesService {
 
   private readCache(): CachedAdk | undefined {
     try {
-      const raw = localStorage.getItem(this.cacheKey());
+      const raw = accountStorage.getItem(this.cacheKey());
       if (!raw) {
         return undefined;
       }
@@ -216,9 +217,9 @@ export class ProfileNotesService {
   private writeCache(cached: CachedAdk | undefined) {
     try {
       if (cached) {
-        localStorage.setItem(this.cacheKey(), JSON.stringify(cached));
+        accountStorage.setItem(this.cacheKey(), JSON.stringify(cached));
       } else {
-        localStorage.removeItem(this.cacheKey());
+        accountStorage.removeItem(this.cacheKey());
       }
     } catch (e) {
       console.warn(LOG, 'could not persist the account data key; it will be asked for again', e);

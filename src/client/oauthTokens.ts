@@ -1,6 +1,8 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 import type { AccessTokens } from 'matrix-js-sdk/lib/http-api';
-import { getStoredTokens, setStoredTokens, STORED_TOKEN_KEYS } from '../app/state/sessions';
+import { sessionStorageKey } from '../app/state/accounts';
+import { getStoredTokens, setStoredTokens } from '../app/state/sessions';
+import { settleWithin } from '../app/utils/settleWithin';
 import { pushSessionToSW } from '../sw-session';
 
 /**
@@ -27,7 +29,8 @@ import { pushSessionToSW } from '../sw-session';
  * for the next start and for `followStoredTokens`.
  */
 
-const REFRESH_LOCK = 'app.prinny.oauth-refresh';
+// One lock and one record per account: each has tokens of its own.
+const refreshLock = (userId: string) => `app.prinny.oauth-refresh:${userId}`;
 
 type FetchFn = typeof globalThis.fetch;
 
@@ -38,11 +41,11 @@ const refreshTokenOf = (init?: RequestInit): string | undefined => {
   return body.get('refresh_token') ?? undefined;
 };
 
-const withLock = <T>(fn: () => Promise<T>): Promise<T> => {
+const withLock = <T>(userId: string, fn: () => Promise<T>): Promise<T> => {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   // Without Web Locks a second tab can still race; the refresh itself works the same.
   if (!locks) return fn();
-  return locks.request(REFRESH_LOCK, fn);
+  return locks.request(refreshLock(userId), fn);
 };
 
 /** What every tab of the origin knows about this session's latest refresh. */
@@ -64,7 +67,8 @@ const SPENT_KEPT = 8;
 
 const HANDOFF_DB = 'app.prinny.oauth';
 const HANDOFF_STORE = 'handoff';
-const HANDOFF_KEY = 'current';
+// The one record from before there could be a second account.
+const LEGACY_HANDOFF_KEY = 'current';
 
 const openHandoffDb = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
@@ -96,19 +100,19 @@ const inHandoffStore = async <T>(
   }
 };
 
-export const indexedDbHandoff: TokenHandoff = {
+export const indexedDbHandoff = (userId: string): TokenHandoff => ({
   read: async () =>
-    (await inHandoffStore('readonly', (store) => store.get(HANDOFF_KEY))) as
-      TokenRecord | undefined,
+    (await inHandoffStore('readonly', (store) => store.get(userId))) as TokenRecord | undefined,
   write: async (record) => {
-    await inHandoffStore('readwrite', (store) => store.put(record, HANDOFF_KEY));
+    await inHandoffStore('readwrite', (store) => store.put(record, userId));
   },
-};
+});
 
 /** Forget the record, at logout. The tokens in it are revoked by then, but they are secrets. */
-export const clearTokenHandoff = async (): Promise<void> => {
+export const clearTokenHandoff = async (userId: string): Promise<void> => {
   try {
-    await inHandoffStore('readwrite', (store) => store.delete(HANDOFF_KEY));
+    await inHandoffStore('readwrite', (store) => store.delete(userId));
+    await inHandoffStore('readwrite', (store) => store.delete(LEGACY_HANDOFF_KEY));
   } catch {
     // No IndexedDB, or never opened: nothing to clear.
   }
@@ -145,19 +149,21 @@ const readAnswer = async (
 
 /**
  * A `fetch` for the client. Everything but a refresh grant goes straight through.
+ * @param userId - the account whose tokens these are
  * @param baseFetch - the underlying fetch, global `fetch` by default (a parameter for tests)
  * @param handoff - where tabs share the record, IndexedDB by default (a parameter for tests)
  */
 export const createOAuthFetch =
   (
+    userId: string,
     baseFetch: FetchFn = (...args) => globalThis.fetch(...args),
-    handoff: TokenHandoff = indexedDbHandoff,
+    handoff: TokenHandoff = indexedDbHandoff(userId),
   ): FetchFn =>
   (input, init) => {
     const spending = refreshTokenOf(init);
     if (!spending) return baseFetch(input, init);
 
-    return withLock(async () => {
+    return withLock(userId, async () => {
       // Without a readable record this tab can still refresh; it only loses the dedupe.
       const record = await handoff.read().catch(() => undefined);
       if (record && record.spent.includes(spending)) {
@@ -168,7 +174,7 @@ export const createOAuthFetch =
       const pair = await readAnswer(res, spending);
       if (!pair) return res;
 
-      setStoredTokens(pair.accessToken, pair.refreshToken);
+      setStoredTokens(userId, pair.accessToken, pair.refreshToken);
       // Same session if the record's newest token is the one just spent; otherwise start over.
       const earlier = record && record.refreshToken === spending ? record.spent : [];
       await handoff
@@ -180,9 +186,9 @@ export const createOAuthFetch =
 
 /** The SDK's `onTokenRefresh`: keep storage and the service worker on the new access token. */
 export const createTokenRefreshHandler =
-  (baseUrl: string) =>
+  (userId: string, baseUrl: string) =>
   ({ accessToken, refreshToken }: AccessTokens): void => {
-    setStoredTokens(accessToken, refreshToken);
+    setStoredTokens(userId, accessToken, refreshToken);
     pushSessionToSW(baseUrl, accessToken);
   };
 
@@ -192,10 +198,14 @@ export const createTokenRefreshHandler =
  * spending the old refresh token.
  * @returns a function that stops following
  */
-export const followStoredTokens = (mx: MatrixClient, baseUrl: string): (() => void) => {
+export const followStoredTokens = (
+  mx: MatrixClient,
+  userId: string,
+  baseUrl: string,
+): (() => void) => {
   const onStorage = (evt: StorageEvent) => {
-    if (evt.key !== null && !STORED_TOKEN_KEYS.includes(evt.key)) return;
-    const { accessToken, refreshToken } = getStoredTokens();
+    if (evt.key !== sessionStorageKey(userId)) return;
+    const { accessToken, refreshToken } = getStoredTokens(userId);
     if (!accessToken || !refreshToken) return;
     const { opts } = mx.http;
     if (opts.accessToken === accessToken && opts.refreshToken === refreshToken) return;
@@ -205,4 +215,17 @@ export const followStoredTokens = (mx: MatrixClient, baseUrl: string): (() => vo
   };
   window.addEventListener('storage', onStorage);
   return () => window.removeEventListener('storage', onStorage);
+};
+
+const REFRESH_SETTLE_MS = 5000;
+
+/**
+ * Wait for a refresh this account has under way, before a reload. The reload would drop the
+ * answer, and with it the only refresh token that still works.
+ */
+export const settleTokenRefresh = async (userId: string): Promise<void> => {
+  await settleWithin(
+    withLock(userId, async () => undefined),
+    REFRESH_SETTLE_MS,
+  );
 };

@@ -14,6 +14,7 @@ import {
   startForegroundService,
   stopForegroundService,
 } from '../utils/mobile-push';
+import { notePusher } from '../../client/pushers';
 import { errorMessage } from '../utils/errorMessage';
 
 const UP_APP_ID = 'in.prinny.app.unifiedpush';
@@ -181,6 +182,7 @@ export async function registerMatrixPusher(
       },
       append: false,
     });
+    notePusher(UP_APP_ID, endpoint);
     await pruneStalePushers(mx, endpoint);
     return { ok: true, gateway };
   } catch (err) {

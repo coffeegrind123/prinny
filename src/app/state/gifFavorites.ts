@@ -5,6 +5,7 @@ import { KlipyGif } from '../utils/klipy';
 import { IImageInfo, isGifVideoContent } from '../../types/matrix/common';
 import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData } from '../utils/room';
+import { accountStorage } from './accounts';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useAccountData } from '../hooks/useAccountData';
 
@@ -155,7 +156,7 @@ export const useToggleGifFavorite = (): ((fav: FavoriteGif) => void) => {
 export const migrateGifFavorites = async (mx: MatrixClient): Promise<void> => {
   let raw: string | null;
   try {
-    raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    raw = accountStorage.getItem(LEGACY_STORAGE_KEY);
   } catch {
     return;
   }
@@ -180,7 +181,7 @@ export const migrateGifFavorites = async (mx: MatrixClient): Promise<void> => {
   }
 
   try {
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    accountStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // ignore
   }

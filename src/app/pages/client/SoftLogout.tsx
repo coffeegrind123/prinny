@@ -2,6 +2,7 @@ import { FormEventHandler, useCallback, useEffect, useMemo, useState } from 'rea
 import { Box, Button, color, config, Dialog, Spinner, Text } from 'folds';
 import { createClient, LoginRequest, MatrixClient, MatrixError } from 'matrix-js-sdk';
 import { LoginFlow } from 'matrix-js-sdk/lib/@types/auth';
+import { OtherAccounts } from '../../components/OtherAccounts';
 import { SplashScreen } from '../../components/splash-screen';
 import { PasswordInput } from '../../components/password-input';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
@@ -12,7 +13,7 @@ import {
   login,
   LoginError,
 } from '../auth/login/loginUtil';
-import { setFallbackSession } from '../../state/sessions';
+import { storeSession } from '../../state/sessions';
 import { clearClientStores, logoutClient } from '../../../client/initMatrix';
 
 const LOGIN_TOKEN_PARAM = 'loginToken';
@@ -82,7 +83,7 @@ export function SoftLogout({ mx }: SoftLogoutProps) {
           await clearClientStores(mx);
         }
 
-        setFallbackSession(response.access_token, response.device_id, response.user_id, baseUrl);
+        storeSession(response.access_token, response.device_id, response.user_id, baseUrl);
         window.location.replace(appRootUrl());
         return res;
       },
@@ -197,6 +198,7 @@ export function SoftLogout({ mx }: SoftLogoutProps) {
               </Text>
             )}
 
+            <OtherAccounts mx={mx} />
             <Button
               type="button"
               variant="Critical"

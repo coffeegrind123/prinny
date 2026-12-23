@@ -22,11 +22,13 @@ import {
   clearCacheAndReload,
   clearClientStores,
   clearLoginData,
+  endSession,
   initClient,
   logoutClient,
   startClient,
 } from '../../../client/initMatrix';
 import { logoutReason, rememberLogoutReason } from '../../../client/sessionEnd';
+import { OtherAccounts } from '../../components/OtherAccounts';
 import { SplashScreen } from '../../components/splash-screen';
 import { ServerConfigsLoader } from '../../components/ServerConfigsLoader';
 import { CapabilitiesProvider } from '../../hooks/useCapabilities';
@@ -42,7 +44,9 @@ import { DeviceKeysStatus } from './DeviceKeysStatus';
 import { SyncStatus } from './SyncStatus';
 import { AuthMetadataProvider } from '../../hooks/useAuthMetadata';
 import { ServerSoftwareProvider } from '../../hooks/useServerSoftware';
-import { getFallbackSession } from '../../state/sessions';
+import { getActiveSession } from '../../state/sessions';
+import { getOtherAccounts } from '../../state/accounts';
+import { switchAccount } from '../../../client/accountSwitch';
 import { AutoDiscovery } from './AutoDiscovery';
 import { useUnifiedPush } from '../../hooks/useUnifiedPush';
 import { useWebPush } from '../../hooks/useWebPush';
@@ -63,6 +67,7 @@ function ClientRootLoading() {
 function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const [clearCacheBlocked, setClearCacheBlocked] = useState(false);
+  const [accounts] = useState(getOtherAccounts);
 
   const handleToggle: MouseEventHandler<HTMLButtonElement> = (evt) => {
     const cords = evt.currentTarget.getBoundingClientRect();
@@ -123,6 +128,18 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
                     {CLEAR_CACHE_BLOCKED_MESSAGE}
                   </Text>
                 )}
+                {accounts.map(({ userId }) => (
+                  <MenuItem
+                    key={userId}
+                    onClick={() => switchAccount(userId, mx)}
+                    size="300"
+                    radii="300"
+                  >
+                    <Text as="span" size="T300" truncate>
+                      Switch to {userId}
+                    </Text>
+                  </MenuItem>
+                ))}
                 <MenuItem
                   onClick={() => {
                     if (mx) {
@@ -173,9 +190,9 @@ const useLogoutListener = (mx?: MatrixClient): boolean => {
 
       // Shown on the login page after the reload, so a hard logout is not a silent one.
       rememberLogoutReason(logoutReason(error));
-      if (mx) await clearClientStores(mx);
-      window.localStorage.clear();
-      window.location.reload();
+      if (!mx) return;
+      await clearClientStores(mx);
+      await endSession(mx.getSafeUserId(), { endedByServer: true });
     };
 
     mx?.on(HttpApiEvent.SessionLoggedOut, handleLogout);
@@ -192,11 +209,11 @@ type ClientRootProps = {
 };
 export function ClientRoot({ children }: ClientRootProps) {
   const [loading, setLoading] = useState(true);
-  const { baseUrl, userId } = getFallbackSession() ?? {};
+  const { baseUrl, userId } = getActiveSession() ?? {};
 
   const [loadState, loadMatrix] = useAsyncCallback<MatrixClient, Error, []>(
     useCallback(() => {
-      const session = getFallbackSession();
+      const session = getActiveSession();
       if (!session) {
         throw new Error('No session Found!');
       }
@@ -268,6 +285,7 @@ export function ClientRoot({ children }: ClientRootProps) {
                       Retry
                     </Text>
                   </Button>
+                  <OtherAccounts mx={mx} />
                 </Box>
               </Dialog>
             </Box>

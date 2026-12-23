@@ -64,6 +64,7 @@ import { isVoiceMessageContent } from '../../utils/voice-message';
 import { isGifVideoContent } from '../../../types/matrix/common';
 import { IdleDetector } from '../../hooks/useIdleDetector';
 import { ChosenPresenceRestore } from '../../hooks/useChosenPresenceRestore';
+import { SaveAccountProfile } from '../../hooks/useSaveAccountProfile';
 import { ProfileCallPublisher } from '../../hooks/useProfileCallPublisher';
 import { contentForDisplay, getPerMessageProfile } from '../../utils/perMessageProfile';
 import { DebugHandle } from '../../hooks/useDebugHandle';
@@ -824,6 +825,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <RichPresencePublisher />
       <IdleDetector />
       <ChosenPresenceRestore />
+      <SaveAccountProfile />
       <ProfileCallPublisher />
       <DebugHandle />
       {children}

@@ -1,3 +1,5 @@
+import { accountStorage } from '../state/accounts';
+
 export type PersistentFlags = {
   has: (key: string) => boolean;
   set: (key: string) => void;
@@ -7,7 +9,7 @@ export type PersistentFlags = {
 };
 
 /**
- * Boolean flags kept in localStorage that React can subscribe to. The in-memory copy keeps a
+ * Boolean flags kept in the account's storage that React can subscribe to. The in-memory copy keeps a
  * flag for the session when storage is blocked, so a choice is never silently lost mid-session.
  */
 export const createPersistentFlags = (): PersistentFlags => {
@@ -19,7 +21,7 @@ export const createPersistentFlags = (): PersistentFlags => {
     has: (key) => {
       if (memory.has(key)) return true;
       try {
-        return localStorage.getItem(key) === '1';
+        return accountStorage.getItem(key) === '1';
       } catch {
         return false;
       }
@@ -27,7 +29,7 @@ export const createPersistentFlags = (): PersistentFlags => {
     set: (key) => {
       memory.add(key);
       try {
-        localStorage.setItem(key, '1');
+        accountStorage.setItem(key, '1');
       } catch {
         // Kept for this session only.
       }
@@ -36,7 +38,7 @@ export const createPersistentFlags = (): PersistentFlags => {
     clear: (key) => {
       memory.delete(key);
       try {
-        localStorage.removeItem(key);
+        accountStorage.removeItem(key);
       } catch {
         // Nothing stored to clear.
       }

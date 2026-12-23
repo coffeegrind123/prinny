@@ -1,10 +1,11 @@
 import { Descendant } from 'slate';
+import { accountStorage } from '../accounts';
 import { getLocalStorageItem, setLocalStorageItem } from '../utils/atomWithLocalStorage';
 
 /**
  * Unsent composer text, by draft scope (a room ID, or `roomId|thread:$root`
- * for a thread's composer), kept in localStorage so it survives a reload or a
- * restart. Signing out clears localStorage, these with it.
+ * for a thread's composer), kept in the account's storage so it survives a reload or a
+ * restart. Signing out clears that, these with it.
  *
  * Drafts of encrypted rooms are stored as plaintext on this device, as
  * Element does.
@@ -47,7 +48,7 @@ export const storeMsgDraft = (scope: string, draft: Descendant[]): void => {
 
   try {
     if (Object.keys(drafts).length === 0) {
-      localStorage.removeItem(MSG_DRAFTS_KEY);
+      accountStorage.removeItem(MSG_DRAFTS_KEY);
     } else {
       setLocalStorageItem(MSG_DRAFTS_KEY, drafts);
     }

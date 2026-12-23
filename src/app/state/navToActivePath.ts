@@ -1,6 +1,7 @@
 import { WritableAtom, atom } from 'jotai';
 import { produce } from 'immer';
 import { Path } from 'react-router-dom';
+import { accountStorage } from './accounts';
 import {
   atomWithLocalStorage,
   getLocalStorageItem,
@@ -68,5 +69,5 @@ export const makeNavToActivePathAtom = (userId: string): NavToActivePathAtom => 
 };
 
 export const clearNavToActivePathStore = (userId: string) => {
-  localStorage.removeItem(getStoreKey(userId));
+  accountStorage.removeItem(getStoreKey(userId));
 };
