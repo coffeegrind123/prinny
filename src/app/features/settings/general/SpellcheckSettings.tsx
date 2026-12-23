@@ -1,29 +1,14 @@
-import { FormEventHandler, MouseEventHandler, useState } from 'react';
-import {
-  Box,
-  Button,
-  Chip,
-  Icon,
-  Icons,
-  Input,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Switch,
-  Text,
-  config,
-} from 'folds';
-import { FocusTrap } from 'focus-trap-react';
+import { FormEventHandler, useState } from 'react';
+import { Box, Button, Chip, Icon, Icons, Input, Switch, Text, config } from 'folds';
+import { SequenceCard } from '../../../components/sequence-card';
+import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
+import { Option, OptionPicker } from '../menu/OptionPicker';
 import { useSetting } from '../../../state/hooks/settings';
 import { SpellcheckDialect, Spellchecker, settingsAtom } from '../../../state/settings';
 import { supportsHighlights } from '../../../spellcheck/highlights';
 import { normalizeWord } from '../../../spellcheck/text';
 import { EnglishDialect } from '../../../spellcheck/types';
-import { stopPropagation } from '../../../utils/keyboard';
-
-type Option<T extends string> = { value: T; name: string };
 
 const CHECKERS: Option<Spellchecker>[] = [
   { value: Spellchecker.Harper, name: 'Harper' },
@@ -39,75 +24,6 @@ const DIALECTS: Option<SpellcheckDialect>[] = [
   { value: EnglishDialect.Canadian, name: 'Canadian' },
   { value: EnglishDialect.Indian, name: 'Indian' },
 ];
-
-type OptionPickerProps<T extends string> = {
-  label: string;
-  options: Option<T>[];
-  value: T;
-  onChange: (value: T) => void;
-};
-
-function OptionPicker<T extends string>({ label, options, value, onChange }: OptionPickerProps<T>) {
-  const [anchor, setAnchor] = useState<RectCords>();
-  const name = options.find((option) => option.value === value)?.name ?? value;
-
-  const handleOpen: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    setAnchor(evt.currentTarget.getBoundingClientRect());
-  };
-
-  return (
-    <PopOut
-      anchor={anchor}
-      offset={5}
-      position="Bottom"
-      align="End"
-      content={
-        <FocusTrap
-          focusTrapOptions={{
-            initialFocus: false,
-            onDeactivate: () => setAnchor(undefined),
-            clickOutsideDeactivates: true,
-            isKeyForward: (evt: KeyboardEvent) => evt.key === 'ArrowDown',
-            isKeyBackward: (evt: KeyboardEvent) => evt.key === 'ArrowUp',
-            escapeDeactivates: stopPropagation,
-          }}
-        >
-          <Menu>
-            <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-              {options.map((option) => (
-                <MenuItem
-                  key={option.value}
-                  size="300"
-                  variant={option.value === value ? 'Primary' : 'Surface'}
-                  radii="300"
-                  onClick={() => {
-                    onChange(option.value);
-                    setAnchor(undefined);
-                  }}
-                >
-                  <Text size="T300">{option.name}</Text>
-                </MenuItem>
-              ))}
-            </Box>
-          </Menu>
-        </FocusTrap>
-      }
-    >
-      <Button
-        size="300"
-        variant="Secondary"
-        outlined
-        fill="Soft"
-        radii="300"
-        aria-label={`${label}: ${name}`}
-        after={<Icon size="300" src={Icons.ChevronBottom} />}
-        onClick={handleOpen}
-      >
-        <Text size="T300">{name}</Text>
-      </Button>
-    </PopOut>
-  );
-}
 
 function DictionaryEditor() {
   const [dictionary, setDictionary] = useSetting(settingsAtom, 'spellcheckDictionary');
@@ -182,7 +98,7 @@ function DictionaryEditor() {
   );
 }
 
-export function SpellcheckSettings() {
+function SpellcheckSettings() {
   const [spellchecker, setSpellchecker] = useSetting(settingsAtom, 'spellchecker');
   const [dialect, setDialect] = useSetting(settingsAtom, 'spellcheckDialect');
   const [grammar, setGrammar] = useSetting(settingsAtom, 'spellcheckGrammar');
@@ -227,5 +143,13 @@ export function SpellcheckSettings() {
         </>
       )}
     </Box>
+  );
+}
+
+export function SpellcheckTiles() {
+  return (
+    <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+      <SpellcheckSettings />
+    </SequenceCard>
   );
 }

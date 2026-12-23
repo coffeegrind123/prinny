@@ -75,9 +75,9 @@ html {
 
 /* Scale the whole UI up 15% on mobile. folds sizes everything with `toRem`
    (rem units) which track the root font-size, so a single bump here grows
-   fonts, spacing, icons and controls together. The 640px breakpoint matches
-   ScreenSize.Mobile used across the app. */
-@media (max-width: 640px) {
+   fonts, spacing, icons and controls together. 750px is
+   MOBILE_BREAKPOINT (app/styles/breakpoints.ts), which ScreenSize.Mobile uses. */
+@media (max-width: 750px) {
   html {
     font-size: 115%;
   }

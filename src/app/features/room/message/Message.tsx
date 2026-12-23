@@ -661,7 +661,7 @@ export function MessageDeletePrompt({
               <Box grow="Yes">
                 <Text size="H4">Delete Message</Text>
               </Box>
-              <IconButton size="300" onClick={requestClose} radii="300">
+              <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
@@ -812,7 +812,7 @@ export const MessageReportItem = as<
                 <Box grow="Yes">
                   <Text size="H4">Report Message</Text>
                 </Box>
-                <IconButton size="300" onClick={handleClose} radii="300">
+                <IconButton size="300" onClick={handleClose} radii="300" aria-label="Close">
                   <Icon src={Icons.Cross} />
                 </IconButton>
               </Header>
@@ -1585,6 +1585,7 @@ export const Message = as<'div', MessageProps>(
             as="button"
             size="300"
             data-user-id={senderId}
+            aria-label={senderDisplayName}
             onClick={onUserClick}
           >
             <UserAvatar

@@ -72,6 +72,7 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
                 size="300"
                 radii="300"
                 variant="Secondary"
+                aria-label="Close"
               >
                 <Icon src={Icons.Cross} size="100" />
               </IconButton>
@@ -143,7 +144,7 @@ export function IgnoredUserList() {
         gap="400"
       >
         <SettingTile
-          title="Select User"
+          title="Block a User"
           description="Prevent receiving messages or invites from user by adding their userId."
         >
           <Box direction="Column" gap="300">

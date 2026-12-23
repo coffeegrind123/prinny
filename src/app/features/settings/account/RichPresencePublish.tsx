@@ -38,7 +38,7 @@ function AppPresenceApps() {
   return (
     <>
       <SettingTile
-        title="Apps can add to your activity"
+        title="Apps That Can Add to Your Activity"
         description={
           <Box direction="Column" gap="100">
             <Text size="T200" priority="300">
@@ -59,7 +59,7 @@ function AppPresenceApps() {
         }
       />
       <SettingTile
-        title="Allow new apps"
+        title="Allow New Apps"
         description="Publish activity from apps you have not decided on yet. Off means each app waits until you allow it below."
         after={
           <Switch
@@ -136,7 +136,7 @@ export function RichPresencePublish() {
   return (
     <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
       <SettingTile
-        title="Publish rich presence"
+        title="Publish Rich Presence"
         description={
           <Box direction="Column" gap="100">
             <Text size="T200" priority="300">

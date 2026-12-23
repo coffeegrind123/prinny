@@ -1,24 +1,48 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Design, LIQUID_CLASS, LIQUID_DARK_CLASS, designClassNames, isDesign } from './scope';
+import { Design, PRINNY_CLASS, designClassNames, isDesign, resolveDesign } from './scope';
+import { MOBILE_BREAKPOINT } from '../styles/breakpoints';
 
 describe('designClassNames', () => {
-  it('adds nothing for Prinny, so the default stylesheet applies untouched', () => {
-    expect(designClassNames(Design.Prinny, false)).toEqual([]);
-    expect(designClassNames(Design.Prinny, true)).toEqual([]);
+  it('adds nothing for Classic, so its stylesheet applies untouched', () => {
+    expect(designClassNames(Design.Classic, 'dark-theme')).toEqual([]);
   });
 
-  it('scopes Liquid, with the dark class only in dark appearance', () => {
-    expect(designClassNames(Design.Liquid, false)).toEqual([LIQUID_CLASS]);
-    expect(designClassNames(Design.Liquid, true)).toEqual([LIQUID_CLASS, LIQUID_DARK_CLASS]);
+  it('scopes Prinny and names the theme its colours come from', () => {
+    expect(designClassNames(Design.Prinny, 'nord-theme')).toEqual([
+      PRINNY_CLASS,
+      `${PRINNY_CLASS}-nord-theme`,
+    ]);
   });
 });
 
 describe('isDesign', () => {
   it('accepts only known designs', () => {
     expect(isDesign('prinny')).toBe(true);
-    expect(isDesign('liquid')).toBe(true);
-    expect(isDesign('glass')).toBe(false);
+    expect(isDesign('classic')).toBe(true);
+    expect(isDesign('liquid')).toBe(false);
     expect(isDesign(undefined)).toBe(false);
     expect(isDesign(1)).toBe(false);
+  });
+});
+
+describe('resolveDesign', () => {
+  it('moves everyone who saved a design before Classic had a name to Prinny', () => {
+    // Every blob written then holds one of these two, chosen or not.
+    expect(resolveDesign('prinny')).toBe(Design.Prinny);
+    expect(resolveDesign('liquid')).toBe(Design.Prinny);
+  });
+
+  it('keeps a choice of Classic made since', () => {
+    expect(resolveDesign(Design.Classic)).toBe(Design.Classic);
+  });
+});
+
+describe('the phone breakpoint', () => {
+  it('is the same in index.css as in the code', () => {
+    const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
+    const widths = [...css.matchAll(/max-width:\s*(\d+)px/g)].map((m) => Number(m[1]));
+    expect(widths).not.toHaveLength(0);
+    widths.forEach((width) => expect(width).toBe(MOBILE_BREAKPOINT));
   });
 });

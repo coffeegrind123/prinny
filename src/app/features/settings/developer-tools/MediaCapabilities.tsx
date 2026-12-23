@@ -109,7 +109,7 @@ export function MediaCapabilities() {
         gap="400"
       >
         <SettingTile
-          title="Probe capture support"
+          title="Probe Capture Support"
           description="Asks for the microphone, then reports what this WebView actually granted. Release is immediate — nothing is recorded or sent."
           after={
             <Button
@@ -127,7 +127,7 @@ export function MediaCapabilities() {
           }
         />
         <SettingTile
-          title="Probe screen capture"
+          title="Probe Screen Capture"
           description="Prompts for a screen or window. Meaningless on Android; run it on desktop builds."
           after={
             <Button
@@ -144,7 +144,7 @@ export function MediaCapabilities() {
           }
         />
         <SettingTile
-          title="Probe file download"
+          title="Probe File Download"
           description="Saves a one-line text file through the same path chat export will use."
           after={
             <Button

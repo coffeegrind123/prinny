@@ -7,8 +7,9 @@ import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
 type Modal500Props = {
   requestClose: () => void;
   children: ReactNode;
+  label?: string;
 };
-export function Modal500({ requestClose, children }: Modal500Props) {
+export function Modal500({ requestClose, children, label = 'Settings' }: Modal500Props) {
   const isMobile = useScreenSizeContext() === ScreenSize.Mobile;
 
   // On mobile: fill the entire visual viewport, square corners, honour
@@ -48,7 +49,14 @@ export function Modal500({ requestClose, children }: Modal500Props) {
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Modal size="500" variant="Background" style={isMobile ? mobileStyle : undefined}>
+          <Modal
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            size="500"
+            variant="Background"
+            style={isMobile ? mobileStyle : undefined}
+          >
             {children}
           </Modal>
         </FocusTrap>

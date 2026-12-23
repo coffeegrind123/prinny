@@ -1,14 +1,31 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { MOBILE_BREAKPOINT } from '../../styles/breakpoints';
 
 /**
- * Hooks for the design layer (app/design/liquid), which floats the columns as
- * separate panels. No rules of their own: the Prinny design draws the root and
- * the page exactly as before.
+ * Hooks for the design layer (app/design/prinny), which raises the page as a
+ * sheet.
  */
 export const PageRoot = style({});
-export const Page = style({});
+
+export const Page = style({
+  '@media': {
+    [`screen and (max-width: ${MOBILE_BREAKPOINT}px)`]: {
+      // On a phone the list stays mounted behind every page below it, for the
+      // swipe-back transition (MobileFriendlyPageNav, an absolute layer at
+      // z-index 0). A page without a layer of its own is painted under it.
+      position: 'relative',
+      zIndex: 1,
+    },
+  },
+});
+
+/**
+ * A page's name, repeated in its phone header for the pages that show it in a
+ * hero below. Only the Prinny design shows it there.
+ */
+export const PageHeaderTitle = style({ display: 'none' });
 
 export const PageNav = recipe({
   variants: {

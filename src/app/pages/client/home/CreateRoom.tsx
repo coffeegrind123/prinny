@@ -4,6 +4,7 @@ import {
   PageContent,
   PageContentCenter,
   PageHeader,
+  PageHeaderTitle,
   PageHero,
   PageHeroSection,
 } from '../../../components/page';
@@ -24,11 +25,12 @@ export function HomeCreateRoom() {
           <Box grow="Yes" alignItems="Center" gap="200">
             <BackRouteHandler>
               {(onBack) => (
-                <IconButton onClick={onBack}>
+                <IconButton fill="None" onClick={onBack} aria-label="Back">
                   <Icon src={Icons.ArrowLeft} />
                 </IconButton>
               )}
             </BackRouteHandler>
+            <PageHeaderTitle>Create Room</PageHeaderTitle>
           </Box>
         </PageHeader>
       )}

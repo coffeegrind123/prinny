@@ -4,9 +4,6 @@ import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { useSetting } from '../../../state/hooks/settings';
-import { settingsAtom } from '../../../state/settings';
-import { isTauri } from '../../../utils/desktop-notifications';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useAccountDataCallback } from '../../../hooks/useAccountDataCallback';
 import {
@@ -34,9 +31,9 @@ const INVITE_CONFIG_TYPES = [INVITE_CONFIG_STABLE, INVITE_CONFIG_UNSTABLE, INVIT
 // io.element.msc4278 copy, read stable first (utils/mediaPreview.ts). Enforced
 // by hooks/useMediaPreview.ts in every renderer that loads room media.
 
-export function PrivacySettings() {
+/** Invites and media previews are account data, shared with your other apps. */
+const useAccountPrivacy = () => {
   const mx = useMatrixClient();
-  const [contentProtection, setContentProtection] = useSetting(settingsAtom, 'contentProtection');
 
   const [blockInvites, setBlockInvites] = useState(false);
   const mediaLevel = useGlobalMediaPreviewLevel();
@@ -92,61 +89,74 @@ export function PrivacySettings() {
     next: Partial<{ media_previews: MediaPreviewValue; invite_avatars: InviteAvatarsValue }>,
   ) => save(mediaPreviewWrites({ ...mediaLevel, ...next }));
 
-  return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">Privacy</Text>
+  const setBlockAll = (value: boolean) =>
+    save(
+      inviteBlockingWrites(value, mx.getAccountData(INVITE_CONFIG_MSC4155 as never)?.getContent()),
+    );
 
-      {isTauri() && (
-        <SequenceCard
-          className={SequenceCardStyle}
-          variant="SurfaceVariant"
-          direction="Column"
-          gap="400"
-        >
-          <SettingTile
-            title="Hide window from screen capture"
-            description="Asks the system to leave this window out of screenshots and screen recordings. Works on Windows and macOS; most Linux desktops ignore it."
-            after={
-              <Switch variant="Primary" value={contentProtection} onChange={setContentProtection} />
-            }
-          />
-        </SequenceCard>
+  return { blockInvites, setBlockAll, mediaPreviews, inviteAvatars, setMedia, saveState, saving };
+};
+
+function SaveState({ failed, saving }: { failed: boolean; saving: boolean }) {
+  return (
+    <>
+      {failed && (
+        <Text size="T200" style={{ color: color.Critical.Main }}>
+          Could not save. Your server may not support this setting yet.
+        </Text>
       )}
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      {saving && <Spinner size="100" variant="Secondary" />}
+    </>
+  );
+}
+
+export function InvitePrivacy() {
+  const { blockInvites, setBlockAll, inviteAvatars, setMedia, saveState, saving } =
+    useAccountPrivacy();
+
+  return (
+    <>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile
-          title="Block all incoming invites"
+          title="Block All Incoming Invites"
           description="Your server rejects every room invite before it reaches you, including from people you already share a room with. Requires server support (MSC4380, or the older MSC4155)."
           after={
             <Switch
               variant="Primary"
               value={blockInvites}
               disabled={saving}
-              onChange={(value) =>
-                save(
-                  inviteBlockingWrites(
-                    value,
-                    mx.getAccountData(INVITE_CONFIG_MSC4155 as never)?.getContent(),
-                  ),
-                )
-              }
+              onChange={setBlockAll}
             />
           }
         />
       </SequenceCard>
-
-      <SequenceCard
-        className={SequenceCardStyle}
-        variant="SurfaceVariant"
-        direction="Column"
-        gap="400"
-      >
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile
-          title="Show media previews"
+          title="Show Avatars in Invites"
+          description="Turn off so a room you have been invited to by a stranger cannot make your client fetch its picture."
+          after={
+            <Switch
+              variant="Primary"
+              value={inviteAvatars === 'on'}
+              disabled={saving}
+              onChange={(value) => setMedia({ invite_avatars: value ? 'on' : 'off' })}
+            />
+          }
+        />
+      </SequenceCard>
+      <SaveState failed={saveState.status === AsyncStatus.Error} saving={saving} />
+    </>
+  );
+}
+
+export function MediaPreviewPrivacy() {
+  const { mediaPreviews, setMedia, saveState, saving } = useAccountPrivacy();
+
+  return (
+    <>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Show Media Previews"
           description="Loading a preview fetches it from the sender's server, which tells that server you have opened the message."
         >
           <Box gap="100" style={{ marginTop: '8px' }}>
@@ -169,27 +179,8 @@ export function PrivacySettings() {
             ))}
           </Box>
         </SettingTile>
-
-        <SettingTile
-          title="Show avatars in invites"
-          description="Turn off so a room you have been invited to by a stranger cannot make your client fetch its picture."
-          after={
-            <Switch
-              variant="Primary"
-              value={inviteAvatars === 'on'}
-              disabled={saving}
-              onChange={(value) => setMedia({ invite_avatars: value ? 'on' : 'off' })}
-            />
-          }
-        />
-
-        {saveState.status === AsyncStatus.Error && (
-          <Text size="T200" style={{ color: color.Critical.Main }}>
-            Could not save. Your server may not support this setting yet.
-          </Text>
-        )}
-        {saving && <Spinner size="100" variant="Secondary" />}
       </SequenceCard>
-    </Box>
+      <SaveState failed={saveState.status === AsyncStatus.Error} saving={saving} />
+    </>
   );
 }

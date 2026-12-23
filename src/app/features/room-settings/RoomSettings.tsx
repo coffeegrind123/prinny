@@ -10,7 +10,7 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomAvatar, useRoomJoinRule, useRoomName } from '../../hooks/useRoomMeta';
 import { mDirectAtom } from '../../state/mDirectList';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
-import { General } from './general';
+import { Access, Overview } from './general';
 import { Members } from '../common-settings/members';
 import { EmojisStickers } from '../common-settings/emojis-stickers';
 import { Permissions } from './permissions';
@@ -29,9 +29,10 @@ const useRoomSettingsMenuItems = (): RoomSettingsMenuItem[] =>
     () => [
       {
         page: RoomSettingsPage.GeneralPage,
-        name: 'General',
-        icon: Icons.Setting,
+        name: 'Overview',
+        icon: Icons.Info,
       },
+      { page: RoomSettingsPage.AccessPage, name: 'Access', icon: Icons.Lock },
       {
         page: RoomSettingsPage.MembersPage,
         name: 'Members',
@@ -40,7 +41,7 @@ const useRoomSettingsMenuItems = (): RoomSettingsMenuItem[] =>
       {
         page: RoomSettingsPage.PermissionsPage,
         name: 'Permissions',
-        icon: Icons.Lock,
+        icon: Icons.ShieldUser,
       },
       {
         page: RoomSettingsPage.EmojisStickersPage,
@@ -49,7 +50,7 @@ const useRoomSettingsMenuItems = (): RoomSettingsMenuItem[] =>
       },
       {
         page: RoomSettingsPage.DeveloperToolsPage,
-        name: 'Developer Tools',
+        name: 'Advanced',
         icon: Icons.Terminal,
       },
     ],
@@ -117,7 +118,7 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
               </Box>
               <Box shrink="No">
                 {screenSize === ScreenSize.Mobile && (
-                  <IconButton onClick={requestClose} variant="Background">
+                  <IconButton onClick={requestClose} variant="Background" aria-label="Close">
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 )}
@@ -154,7 +155,10 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
       }
     >
       {activePage === RoomSettingsPage.GeneralPage && (
-        <General requestClose={handlePageRequestClose} />
+        <Overview requestClose={handlePageRequestClose} />
+      )}
+      {activePage === RoomSettingsPage.AccessPage && (
+        <Access requestClose={handlePageRequestClose} />
       )}
       {activePage === RoomSettingsPage.MembersPage && (
         <Members requestClose={handlePageRequestClose} />

@@ -133,7 +133,7 @@ import type { IconName, IconSrc } from '../../vendor/folds/src/components/icon/I
 // rule, since these are folds render functions, not React components.
 const SOLID = new Set<string>(['Star', 'Bookmark']);
 
-const outline =
+export const outline =
   (Comp: LucideIcon): IconSrc =>
   () =>
     React.createElement(Comp, {

@@ -1,8 +1,8 @@
 import { lightTheme } from 'folds';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { onDarkFontWeight, onLightFontWeight } from '../../config.css';
-import { butterTheme, darkTheme, silverTheme } from '../../colors.css';
-import { extraThemes } from '../themes/extra';
+import { butterTheme, darkTheme, silverTheme, slateLightTheme, slateTheme } from '../../colors.css';
+import { darkVariablesClass, extraThemes } from '../themes/extra';
 import { settingsAtom } from '../state/settings';
 import { useSetting } from '../state/hooks/settings';
 
@@ -39,7 +39,25 @@ export const ButterTheme: Theme = {
   classNames: ['butter-theme', butterTheme, onDarkFontWeight, 'prism-dark'],
 };
 
-const BUILTIN_THEMES: Theme[] = [LightTheme, SilverTheme, DarkTheme, ButterTheme];
+export const SlateTheme: Theme = {
+  id: 'slate-theme',
+  kind: ThemeKind.Dark,
+  classNames: ['slate-theme', slateTheme, onDarkFontWeight, 'prism-dark', darkVariablesClass],
+};
+export const SlateLightTheme: Theme = {
+  id: 'slate-light-theme',
+  kind: ThemeKind.Light,
+  classNames: ['slate-light-theme', slateLightTheme, onLightFontWeight, 'prism-light'],
+};
+
+const BUILTIN_THEMES: Theme[] = [
+  DarkTheme,
+  LightTheme,
+  SilverTheme,
+  ButterTheme,
+  SlateTheme,
+  SlateLightTheme,
+];
 
 const EXTRA_THEMES: Theme[] = extraThemes.map(({ id, classNames }) => ({
   id,
@@ -60,6 +78,8 @@ export const useThemeNames = (): Record<string, string> =>
       [SilverTheme.id]: 'Silver',
       [DarkTheme.id]: 'Dark',
       [ButterTheme.id]: 'Butter',
+      [SlateTheme.id]: 'Slate',
+      [SlateLightTheme.id]: 'Slate Light',
       ...Object.fromEntries(extraThemes.map((theme) => [theme.id, theme.name])),
     }),
     [],

@@ -375,6 +375,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   variant="Critical"
                   onClick={() => handleUndoRemove(address)}
                   disabled={applyingChanges}
+                  aria-label="Add"
                 >
                   <Icon src={Icons.Plus} size="100" />
                 </IconButton>
@@ -385,6 +386,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   variant="Secondary"
                   onClick={() => handleRemove(address)}
                   disabled={applyingChanges}
+                  aria-label="Close"
                 >
                   <Icon src={Icons.Cross} size="100" />
                 </IconButton>
@@ -430,7 +432,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           gap="400"
         >
           <SettingTile
-            title="Select Set"
+            title="Favorite Packs"
             description="Pick emojis and stickers set from rooms to use in all rooms."
             after={
               <>

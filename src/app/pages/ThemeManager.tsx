@@ -12,7 +12,7 @@ import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 import { useDesign } from '../design/useDesign';
 import { designClassNames } from '../design/scope';
-import '../design/liquid';
+import '../design/prinny';
 
 export function UnAuthRouteThemeManager() {
   const systemThemeKind = useSystemThemeKind();
@@ -27,7 +27,8 @@ export function UnAuthRouteThemeManager() {
     if (systemThemeKind === ThemeKind.Light) {
       document.body.classList.add(...LightTheme.classNames);
     }
-    document.body.classList.add(...designClassNames(design, systemThemeKind === ThemeKind.Dark));
+    const theme = systemThemeKind === ThemeKind.Dark ? DarkTheme : LightTheme;
+    document.body.classList.add(...designClassNames(design, theme.id));
   }, [systemThemeKind, design]);
 
   return null;
@@ -45,7 +46,7 @@ export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
     document.body.classList.add(configClass, varsClass);
 
     document.body.classList.add(...activeTheme.classNames);
-    document.body.classList.add(...designClassNames(design, activeTheme.kind === ThemeKind.Dark));
+    document.body.classList.add(...designClassNames(design, activeTheme.id));
 
     // Class rather than a style, because the rules it enables are descendant
     // selectors over the whole tree (see index.css).

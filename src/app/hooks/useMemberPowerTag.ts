@@ -1,10 +1,14 @@
 import { useCallback, useMemo } from 'react';
+import { useDesign } from '../design/useDesign';
+import { Design } from '../design/scope';
+import { prinnyPalettes } from '../design/prinny/themes';
+import { readableNameColor } from '../design/prinny/palette';
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 import { getPowerLevelTag, PowerLevelTags, usePowerLevelTags } from './usePowerLevelTags';
 import { IPowerLevels, readPowerLevel } from './usePowerLevels';
 import { MemberPowerTag, MemberPowerTagIcon } from '../../types/matrix/room';
 import { useRoomCreatorsTag } from './useRoomCreatorsTag';
-import { ThemeKind } from './useTheme';
+import { ThemeKind, useTheme } from './useTheme';
 import { accessibleColor } from '../plugins/color';
 
 export type GetMemberPowerTag = (userId: string) => MemberPowerTag;
@@ -60,21 +64,27 @@ export const useAccessiblePowerTagColors = (
   creatorsTag: MemberPowerTag,
   powerLevelTags: PowerLevelTags,
 ): Map<string, string> => {
+  const design = useDesign();
+  const { id: themeId } = useTheme();
+  const palette = design === Design.Prinny ? prinnyPalettes[themeId] : undefined;
+
   const accessibleColors: Map<string, string> = useMemo(() => {
+    const readable = (hue: string) =>
+      palette ? readableNameColor(hue, palette) : accessibleColor(themeKind, hue);
     const colors: Map<string, string> = new Map();
     if (creatorsTag.color) {
-      colors.set(creatorsTag.color, accessibleColor(themeKind, creatorsTag.color));
+      colors.set(creatorsTag.color, readable(creatorsTag.color));
     }
 
     Object.values(powerLevelTags).forEach((tag) => {
       const { color } = tag;
       if (!color) return;
 
-      colors.set(color, accessibleColor(themeKind, color));
+      colors.set(color, readable(color));
     });
 
     return colors;
-  }, [powerLevelTags, creatorsTag, themeKind]);
+  }, [powerLevelTags, creatorsTag, themeKind, palette]);
 
   return accessibleColors;
 };

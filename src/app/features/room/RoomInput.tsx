@@ -123,6 +123,10 @@ import { VoiceRecordStatus, useVoiceRecorder } from './voice/useVoiceRecorder';
 import { isVoiceRecordingSupported } from '../../plugins/voice-recorder';
 import { rainbowHtml } from '../../utils/rainbow';
 import { EFFECT_MSG_TYPES, EffectName, isEffectName } from '../../plugins/effects';
+import { AttachAction, AttachMenu } from './AttachMenu';
+import { useDesign } from '../../design/useDesign';
+import { Design } from '../../design/scope';
+import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { PollCreatePrompt } from './poll/PollCreatePrompt';
 import { LocationPicker } from './location/LocationPicker';
 import { useMapStyleUrl } from '../../hooks/useMapStyleUrl';
@@ -523,6 +527,35 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       [handleFiles],
     );
     const dropZoneVisible = useFileDropZone(fileDropContainerRef, handleFiles);
+    // The Prinny design gathers what + can add in one menu. On a phone that
+    // also takes Formatting, which is what lets the composer stay on one line.
+    const screenSize = useScreenSizeContext();
+    const inPrinny = useDesign() === Design.Prinny;
+    const formattingInMenu = inPrinny && screenSize === ScreenSize.Mobile;
+    const attachActions: AttachAction[] | undefined = inPrinny
+      ? [
+          { label: 'Upload Files', icon: Icons.File, onClick: () => pickFile('*/*') },
+          { label: 'Create Poll', icon: Icons.Bulb, onClick: () => setPollPrompt(true) },
+          ...(mapStyleUrl
+            ? [
+                {
+                  label: 'Share Location',
+                  icon: Icons.Pin,
+                  onClick: () => setLocationPrompt(true),
+                },
+              ]
+            : []),
+          ...(formattingInMenu
+            ? [
+                {
+                  label: toolbar ? 'Hide Formatting' : 'Formatting',
+                  icon: Icons.Alphabet,
+                  onClick: () => setToolbar(!toolbar),
+                },
+              ]
+            : []),
+        ]
+      : undefined;
     const [hideStickerBtn, setHideStickerBtn] = useState(document.body.clientWidth < 500);
 
     const isComposing = useComposingCheck();
@@ -1364,7 +1397,13 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                       The close button now lives on the right, nearer the send
                       controls — less mouse travel from the compose area. */}
                     <Box shrink="No" aria-hidden style={{ visibility: 'hidden' }}>
-                      <IconButton variant="SurfaceVariant" size="300" radii="300" tabIndex={-1}>
+                      <IconButton
+                        variant="SurfaceVariant"
+                        size="300"
+                        radii="300"
+                        tabIndex={-1}
+                        aria-label="Close"
+                      >
                         <Icon src={Icons.Cross} size="50" />
                       </IconButton>
                     </Box>
@@ -1401,6 +1440,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                         variant="SurfaceVariant"
                         size="300"
                         radii="300"
+                        aria-label="Close"
                       >
                         <Icon src={Icons.Cross} size="50" />
                       </IconButton>
@@ -1412,15 +1452,19 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           }
           before={
             <>
-              <IconButton
-                onClick={() => pickFile('*/*')}
-                variant="SurfaceVariant"
-                size="300"
-                radii="300"
-                aria-label="Attach file"
-              >
-                <Icon src={Icons.PlusCircle} />
-              </IconButton>
+              {attachActions ? (
+                <AttachMenu actions={attachActions} />
+              ) : (
+                <IconButton
+                  onClick={() => pickFile('*/*')}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                  aria-label="Attach file"
+                >
+                  <Icon src={Icons.PlusCircle} />
+                </IconButton>
+              )}
               {/* Only appears when a bot in this room published commands or
                   asked for a menu button. */}
               <BotMenuButton room={room} editor={editor} />
@@ -1464,14 +1508,18 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   />
                 </IconButton>
               )}
-              <IconButton
-                variant="SurfaceVariant"
-                size="300"
-                radii="300"
-                onClick={() => setToolbar(!toolbar)}
-              >
-                <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
-              </IconButton>
+              {!formattingInMenu && (
+                <IconButton
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                  aria-label="Formatting"
+                  aria-pressed={toolbar}
+                  onClick={() => setToolbar(!toolbar)}
+                >
+                  <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
+                </IconButton>
+              )}
               <UseStateProvider initial={undefined}>
                 {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
                   <>
@@ -1531,6 +1579,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                           variant="SurfaceVariant"
                           size="300"
                           radii="300"
+                          aria-label="Stickers"
                         >
                           <Icon
                             src={Icons.Sticker}
@@ -1547,6 +1596,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                         variant="SurfaceVariant"
                         size="300"
                         radii="300"
+                        aria-label="Emoji"
                       >
                         <Icon
                           src={Icons.Smile}
@@ -1590,6 +1640,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 variant="Primary"
                 size="300"
                 radii="300"
+                aria-label="Send"
               >
                 <Icon src={Icons.Send} />
               </IconButton>

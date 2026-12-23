@@ -22,6 +22,7 @@ type DeveloperToolsProps = {
 export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
   const mx = useMatrixClient();
   const [developerTools, setDeveloperTools] = useSetting(settingsAtom, 'developerTools');
+  const [showHiddenEvents, setShowHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
   const [expand, setExpend] = useState(false);
   const [accountDataType, setAccountDataType] = useState<string | null>();
 
@@ -57,7 +58,7 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
             </Text>
           </Box>
           <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
+            <IconButton onClick={requestClose} variant="Surface" aria-label="Close">
               <Icon src={Icons.Cross} />
             </IconButton>
           </Box>
@@ -83,6 +84,24 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
                           variant="Primary"
                           value={developerTools}
                           onChange={setDeveloperTools}
+                        />
+                      }
+                    />
+                  </SequenceCard>
+                  <SequenceCard
+                    className={SequenceCardStyle}
+                    variant="SurfaceVariant"
+                    direction="Column"
+                    gap="400"
+                  >
+                    <SettingTile
+                      title="Show Hidden Events"
+                      description="Show events the timeline normally leaves out, such as reactions and edits, as raw entries."
+                      after={
+                        <Switch
+                          variant="Primary"
+                          value={showHiddenEvents}
+                          onChange={setShowHiddenEvents}
                         />
                       }
                     />

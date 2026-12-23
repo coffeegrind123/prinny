@@ -46,7 +46,7 @@ export enum Spellchecker {
 export type SpellcheckDialect = 'auto' | EnglishDialect;
 
 export interface Settings {
-  /** Design language: Prinny (default) or Liquid. See app/design/scope.ts. */
+  /** Prinny (default) or Prinny Classic. See app/design/scope.ts. */
   uiDesign: Design;
   themeId?: string;
   useSystemTheme: boolean;

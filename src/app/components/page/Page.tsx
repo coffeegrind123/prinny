@@ -174,6 +174,14 @@ export const PageHeader = as<'div', css.PageHeaderVariants>(
   ),
 );
 
+export function PageHeaderTitle({ children }: { children: ReactNode }) {
+  return (
+    <Text className={css.PageHeaderTitle} size="H3" truncate>
+      {children}
+    </Text>
+  );
+}
+
 export const PageContent = as<'div'>(({ className, ...props }, ref) => (
   <div className={classNames(css.PageContent, className)} {...props} ref={ref} />
 ));

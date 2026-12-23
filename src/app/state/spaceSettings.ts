@@ -6,6 +6,7 @@ export enum SpaceSettingsPage {
   PermissionsPage,
   EmojisStickersPage,
   DeveloperToolsPage,
+  AccessPage,
 }
 
 export type SpaceSettingsState = {

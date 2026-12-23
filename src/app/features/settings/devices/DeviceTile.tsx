@@ -249,6 +249,7 @@ export function DeviceDeleteBtn({
     </Chip>
   ) : (
     <Chip
+      aria-label="Sign Out Device"
       variant="Secondary"
       fill="None"
       radii="Pill"
@@ -292,6 +293,8 @@ export function DeviceTile({
             variant={deleted ? 'Critical' : 'Secondary'}
             outlined={deleted}
             radii="300"
+            aria-label={details ? 'Hide Details' : 'Show Details'}
+            aria-expanded={details}
             onClick={() => setDetails(!details)}
           >
             <Icon size="50" src={details ? Icons.ChevronBottom : Icons.ChevronRight} />

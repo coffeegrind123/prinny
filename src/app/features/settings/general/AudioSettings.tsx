@@ -163,7 +163,7 @@ export function AudioSettings() {
         gap="400"
       >
         <SettingTile
-          title="Microphone access"
+          title="Microphone Access"
           description={
             micPermission.state === 'denied' ? (
               <Text as="span" style={{ color: color.Critical.Main }} size="T200">
@@ -211,7 +211,7 @@ export function AudioSettings() {
         gap="400"
       >
         <SettingTile
-          title="Input device"
+          title="Input Device"
           description="Used for voice messages and calls. The system default follows whatever you plug in."
         >
           <Box direction="Column" gap="100" style={{ marginTop: config.space.S200 }}>
@@ -255,20 +255,20 @@ export function AudioSettings() {
         gap="400"
       >
         <SettingTile
-          title="Echo cancellation"
+          title="Echo Cancellation"
           after={
             <Switch variant="Primary" value={echoCancellation} onChange={setEchoCancellation} />
           }
         />
         <SettingTile
-          title="Noise suppression"
+          title="Noise Suppression"
           description="Turn off when recording anything other than speech — it treats music as noise."
           after={
             <Switch variant="Primary" value={noiseSuppression} onChange={setNoiseSuppression} />
           }
         />
         <SettingTile
-          title="Automatic gain control"
+          title="Automatic Gain Control"
           after={<Switch variant="Primary" value={autoGainControl} onChange={setAutoGainControl} />}
         />
         <Text size="T200" priority="300">
@@ -285,7 +285,7 @@ export function AudioSettings() {
         gap="400"
       >
         <SettingTile
-          title="Output device"
+          title="Output Device"
           description={
             canPickOutput
               ? 'Used for calls, notification sounds, voice messages and media.'

@@ -10,6 +10,7 @@ import {
   PageContent,
   PageContentCenter,
   PageHeader,
+  PageHeaderTitle,
   PageHero,
   PageHeroSection,
 } from '../../../components/page';
@@ -80,12 +81,13 @@ export function FeaturedRooms() {
           <Box shrink="No">
             <BackRouteHandler>
               {(onBack) => (
-                <IconButton onClick={onBack}>
+                <IconButton onClick={onBack} aria-label="Back">
                   <Icon src={Icons.ArrowLeft} />
                 </IconButton>
               )}
             </BackRouteHandler>
           </Box>
+          <PageHeaderTitle>Featured Communities</PageHeaderTitle>
         </PageHeader>
       )}
       <Box grow="Yes">

@@ -1,5 +1,7 @@
 import { createTheme } from '@vanilla-extract/css';
 import { color } from 'folds';
+import { derivePrinnyTokens, prinnyColorData } from './app/design/prinny/palette';
+import { prinnyPalettes } from './app/design/prinny/themes';
 
 export const silverTheme = createTheme(color, {
   Background: {
@@ -236,3 +238,13 @@ export const butterTheme = createTheme(color, {
     OnContainer: '#F2EED3',
   },
 });
+
+/* Slate came with the Prinny design, so its colours are made the way that design makes them. */
+export const slateTheme = createTheme(
+  color,
+  prinnyColorData(derivePrinnyTokens(prinnyPalettes['slate-theme'])),
+);
+export const slateLightTheme = createTheme(
+  color,
+  prinnyColorData(derivePrinnyTokens(prinnyPalettes['slate-light-theme'])),
+);

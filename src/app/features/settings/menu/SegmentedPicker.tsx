@@ -1,0 +1,60 @@
+import { KeyboardEvent, useRef } from 'react';
+import { Box, Chip, Text } from 'folds';
+import type { Option } from './OptionPicker';
+
+type SegmentedPickerProps<T extends string> = {
+  label: string;
+  options: Option<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+};
+
+/** A short choice shown whole; a radio group for assistive tech. */
+export function SegmentedPicker<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: SegmentedPickerProps<T>) {
+  const groupRef = useRef<HTMLDivElement>(null);
+
+  // Arrow keys move the choice, as in any radio group.
+  const handleKeyDown = (evt: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evt.key];
+    if (step === undefined) {
+      return;
+    }
+    evt.preventDefault();
+
+    const index = options.findIndex((option) => option.value === value);
+    const nextIndex = (index + step + options.length) % options.length;
+    onChange(options[nextIndex].value);
+    groupRef.current?.querySelectorAll<HTMLButtonElement>('[role=radio]')[nextIndex]?.focus();
+  };
+
+  return (
+    <Box ref={groupRef} gap="100" role="radiogroup" aria-label={label} onKeyDown={handleKeyDown}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Chip
+            key={option.value}
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            variant={selected ? 'Primary' : 'Secondary'}
+            fill={selected ? 'Soft' : 'None'}
+            outlined={selected}
+            radii="Pill"
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+          >
+            <Text size="B300">{option.name}</Text>
+          </Chip>
+        );
+      })}
+    </Box>
+  );
+}

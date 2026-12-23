@@ -273,7 +273,7 @@ export function SystemNotification() {
         gap="400"
       >
         <SettingTile
-          title="Hide message content"
+          title="Hide Message Content"
           description="Show only the sender's name in system notifications. Message text — including decrypted text from encrypted rooms — is otherwise handed to the operating system, which stores it in its notification history where other apps may be able to read it."
           after={
             <Switch

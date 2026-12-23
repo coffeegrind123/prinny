@@ -31,7 +31,7 @@ export function TelegramImportSetting() {
       <Text size="L400">Telegram</Text>
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile
-          title="Sticker pack import"
+          title="Import From Telegram"
           description="Paste a bot token to import packs from t.me/addstickers links, using the Import button inside any pack you can edit. Create a bot with @BotFather on Telegram — Telegram publishes sticker sets nowhere else, so there is no way to import without one. Stored on this device only, never sent to your homeserver, and used solely for requests to api.telegram.org."
         />
         <Box as="form" onSubmit={handleSubmit} gap="200">

@@ -3,7 +3,7 @@ import { config, toRem } from 'folds';
 
 /**
  * A class rather than an inline style, so a design layer can restyle the
- * quick switcher like any other modal (Liquid rounds it as a sheet).
+ * quick switcher like any other modal (Prinny rounds it further).
  */
 export const SearchModal = style({
   maxHeight: toRem(400),

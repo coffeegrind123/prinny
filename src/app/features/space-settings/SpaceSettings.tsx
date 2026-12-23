@@ -15,7 +15,7 @@ import { useRoom } from '../../hooks/useRoom';
 import { EmojisStickers } from '../common-settings/emojis-stickers';
 import { Members } from '../common-settings/members';
 import { DeveloperTools } from '../common-settings/developer-tools';
-import { General } from './general';
+import { Access, Overview } from './general';
 import { Permissions } from './permissions';
 
 type SpaceSettingsMenuItem = {
@@ -29,9 +29,10 @@ const useSpaceSettingsMenuItems = (): SpaceSettingsMenuItem[] =>
     () => [
       {
         page: SpaceSettingsPage.GeneralPage,
-        name: 'General',
-        icon: Icons.Setting,
+        name: 'Overview',
+        icon: Icons.Info,
       },
+      { page: SpaceSettingsPage.AccessPage, name: 'Access', icon: Icons.Lock },
       {
         page: SpaceSettingsPage.MembersPage,
         name: 'Members',
@@ -40,7 +41,7 @@ const useSpaceSettingsMenuItems = (): SpaceSettingsMenuItem[] =>
       {
         page: SpaceSettingsPage.PermissionsPage,
         name: 'Permissions',
-        icon: Icons.Lock,
+        icon: Icons.ShieldUser,
       },
       {
         page: SpaceSettingsPage.EmojisStickersPage,
@@ -49,7 +50,7 @@ const useSpaceSettingsMenuItems = (): SpaceSettingsMenuItem[] =>
       },
       {
         page: SpaceSettingsPage.DeveloperToolsPage,
-        name: 'Developer Tools',
+        name: 'Advanced',
         icon: Icons.Terminal,
       },
     ],
@@ -117,7 +118,7 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
               </Box>
               <Box shrink="No">
                 {screenSize === ScreenSize.Mobile && (
-                  <IconButton onClick={requestClose} variant="Background">
+                  <IconButton onClick={requestClose} variant="Background" aria-label="Close">
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 )}
@@ -154,7 +155,10 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
       }
     >
       {activePage === SpaceSettingsPage.GeneralPage && (
-        <General requestClose={handlePageRequestClose} />
+        <Overview requestClose={handlePageRequestClose} />
+      )}
+      {activePage === SpaceSettingsPage.AccessPage && (
+        <Access requestClose={handlePageRequestClose} />
       )}
       {activePage === SpaceSettingsPage.MembersPage && (
         <Members requestClose={handlePageRequestClose} />

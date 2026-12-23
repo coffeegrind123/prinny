@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { MOBILE_MEDIA } from '../../design/scope';
 
 export const UrlPreview = style([
   DefaultReset,
@@ -21,7 +22,7 @@ export const UrlPreview = style([
     },
 
     '@media': {
-      '(max-width: 640px)': {
+      [MOBILE_MEDIA]: {
         maxWidth: '100%',
         width: '100%',
         minWidth: 0,

@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { MouseEventHandler, forwardRef, useEffect, useState } from 'react';
+import { MouseEventHandler, forwardRef, useEffect, useState, useRef } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { FocusTrap } from 'focus-trap-react';
 import {
@@ -23,6 +23,7 @@ import {
   RectCords,
   Badge,
   Spinner,
+  IconSrc,
 } from 'folds';
 import { useNavigate } from 'react-router-dom';
 import { Room } from 'matrix-js-sdk';
@@ -52,6 +53,8 @@ import { roomSearchFocusRequestAtom, roomSearchOpenAtom } from '../../state/room
 import { roomGalleryOpenAtom } from '../../state/roomGallery';
 import { _SearchPathSearchParams } from '../../pages/paths';
 import * as css from './RoomViewHeader.css';
+import { useDesign } from '../../design/useDesign';
+import { Design } from '../../design/scope';
 import { useRoomUnread } from '../../state/hooks/unread';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { markAsRead } from '../../utils/notifications';
@@ -114,346 +117,374 @@ import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 type RoomMenuProps = {
   room: Room;
   requestClose: () => void;
+  /** Rows for header buttons that a phone's header has no width for. */
+  headerActions?: { label: string; icon: IconSrc; onClick: () => void; disabled?: boolean }[];
 };
-const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose }, ref) => {
-  const mx = useMatrixClient();
-  const isPrivateReceipt = usePrivateReceipt();
-  const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
-  const powerLevels = usePowerLevelsContext();
-  const creators = useRoomCreators(room);
+const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(
+  ({ room, requestClose, headerActions }, ref) => {
+    const mx = useMatrixClient();
+    const isPrivateReceipt = usePrivateReceipt();
+    const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
+    const powerLevels = usePowerLevelsContext();
+    const creators = useRoomCreators(room);
 
-  const permissions = useRoomPermissions(creators, powerLevels);
-  const canInvite = permissions.action('invite', mx.getSafeUserId());
-  const notificationPreferences = useRoomsNotificationPreferencesContext();
-  const notificationMode = getRoomNotificationMode(notificationPreferences, room.roomId);
-  const mediaPreviewChoice = useRoomMediaPreviewChoice(room);
-  const { navigateRoom } = useRoomNavigate();
+    const permissions = useRoomPermissions(creators, powerLevels);
+    const canInvite = permissions.action('invite', mx.getSafeUserId());
+    const notificationPreferences = useRoomsNotificationPreferencesContext();
+    const notificationMode = getRoomNotificationMode(notificationPreferences, room.roomId);
+    const mediaPreviewChoice = useRoomMediaPreviewChoice(room);
+    const { navigateRoom } = useRoomNavigate();
 
-  const [invitePrompt, setInvitePrompt] = useState(false);
-  const setGalleryOpen = useSetAtom(roomGalleryOpenAtom);
+    const [invitePrompt, setInvitePrompt] = useState(false);
+    const setGalleryOpen = useSetAtom(roomGalleryOpenAtom);
 
-  const handleOpenGallery = () => {
-    setGalleryOpen(true);
-    requestClose();
-  };
+    const handleOpenGallery = () => {
+      setGalleryOpen(true);
+      requestClose();
+    };
 
-  const setThreadView = useSetAtom(threadViewAtom);
-  const handleOpenThreads = () => {
-    setThreadView({ roomId: room.roomId });
-    requestClose();
-  };
+    const setThreadView = useSetAtom(threadViewAtom);
+    const handleOpenThreads = () => {
+      setThreadView({ roomId: room.roomId });
+      requestClose();
+    };
 
-  const handleMarkAsRead = () => {
-    markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
-    requestClose();
-  };
+    const handleMarkAsRead = () => {
+      markAsRead(mx, room.roomId, isPrivateReceipt(room.roomId));
+      requestClose();
+    };
 
-  const handleInvite = () => {
-    setInvitePrompt(true);
-  };
+    const handleInvite = () => {
+      setInvitePrompt(true);
+    };
 
-  const handleCopyLink = () => {
-    const roomIdOrAlias = getCanonicalAliasOrRoomId(mx, room.roomId);
-    const viaServers = isRoomAlias(roomIdOrAlias) ? undefined : getViaServers(room);
-    copyToClipboard(getMatrixToRoom(roomIdOrAlias, viaServers));
-    requestClose();
-  };
+    const handleCopyLink = () => {
+      const roomIdOrAlias = getCanonicalAliasOrRoomId(mx, room.roomId);
+      const viaServers = isRoomAlias(roomIdOrAlias) ? undefined : getViaServers(room);
+      copyToClipboard(getMatrixToRoom(roomIdOrAlias, viaServers));
+      requestClose();
+    };
 
-  const openSettings = useOpenRoomSettings();
-  const parentSpace = useSpaceOptionally();
-  const handleOpenSettings = () => {
-    openSettings(room.roomId, parentSpace?.roomId);
-    requestClose();
-  };
+    const openSettings = useOpenRoomSettings();
+    const parentSpace = useSpaceOptionally();
+    const handleOpenSettings = () => {
+      openSettings(room.roomId, parentSpace?.roomId);
+      requestClose();
+    };
 
-  return (
-    <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
-      {invitePrompt && (
-        <InviteUserPrompt
-          room={room}
-          requestClose={() => {
-            setInvitePrompt(false);
-            requestClose();
-          }}
-        />
-      )}
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          onClick={handleMarkAsRead}
-          size="300"
-          after={<Icon size="100" src={Icons.CheckTwice} />}
-          radii="300"
-          disabled={!unread}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Mark as Read
-          </Text>
-        </MenuItem>
-        <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
-          {(handleOpen, opened, changing) => (
-            <MenuItem
-              size="300"
-              after={
-                changing ? (
-                  <Spinner size="100" variant="Secondary" />
-                ) : (
-                  <Icon size="100" src={getRoomNotificationModeIcon(notificationMode)} />
-                )
-              }
-              radii="300"
-              aria-pressed={opened}
-              onClick={handleOpen}
-            >
-              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                Notifications
-              </Text>
-            </MenuItem>
-          )}
-        </RoomNotificationModeSwitcher>
-        <ArchiveDirectMenuItem roomId={room.roomId} requestClose={requestClose} />
-        <RoomMediaPreviewSwitcher room={room}>
-          {(handleOpen, opened, changing) => (
-            <MenuItem
-              size="300"
-              after={
-                changing ? (
-                  <Spinner size="100" variant="Secondary" />
-                ) : (
-                  <Icon size="100" src={getRoomMediaPreviewIcon(mediaPreviewChoice)} />
-                )
-              }
-              radii="300"
-              aria-pressed={opened}
-              onClick={handleOpen}
-            >
-              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                Media Previews
-              </Text>
-            </MenuItem>
-          )}
-        </RoomMediaPreviewSwitcher>
-      </Box>
-      <Line variant="Surface" size="300" />
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          onClick={handleInvite}
-          variant="Primary"
-          fill="None"
-          size="300"
-          after={<Icon size="100" src={Icons.UserPlus} />}
-          radii="300"
-          aria-pressed={invitePrompt}
-          disabled={!canInvite}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Invite
-          </Text>
-        </MenuItem>
-        <MenuItem
-          onClick={handleCopyLink}
-          size="300"
-          after={<Icon size="100" src={Icons.Link} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Copy Link
-          </Text>
-        </MenuItem>
-        <MenuItem
-          onClick={handleOpenSettings}
-          size="300"
-          after={<Icon size="100" src={Icons.Setting} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Room Settings
-          </Text>
-        </MenuItem>
-        <UseStateProvider initial={false}>
-          {(promptWidgets, setPromptWidgets) => (
-            <>
+    return (
+      <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+        {invitePrompt && (
+          <InviteUserPrompt
+            room={room}
+            requestClose={() => {
+              setInvitePrompt(false);
+              requestClose();
+            }}
+          />
+        )}
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <MenuItem
+            onClick={handleMarkAsRead}
+            size="300"
+            after={<Icon size="100" src={Icons.CheckTwice} />}
+            radii="300"
+            disabled={!unread}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Mark as Read
+            </Text>
+          </MenuItem>
+          <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
+            {(handleOpen, opened, changing) => (
               <MenuItem
-                onClick={() => setPromptWidgets(true)}
                 size="300"
-                after={<Icon size="100" src={Icons.Category} />}
+                after={
+                  changing ? (
+                    <Spinner size="100" variant="Secondary" />
+                  ) : (
+                    <Icon size="100" src={getRoomNotificationModeIcon(notificationMode)} />
+                  )
+                }
                 radii="300"
-                aria-pressed={promptWidgets}
+                aria-pressed={opened}
+                onClick={handleOpen}
               >
                 <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Widgets
+                  Notifications
                 </Text>
               </MenuItem>
-              {promptWidgets && (
-                <RoomWidgetsPrompt
-                  room={room}
-                  requestClose={() => {
-                    setPromptWidgets(false);
+            )}
+          </RoomNotificationModeSwitcher>
+          <ArchiveDirectMenuItem roomId={room.roomId} requestClose={requestClose} />
+          <RoomMediaPreviewSwitcher room={room}>
+            {(handleOpen, opened, changing) => (
+              <MenuItem
+                size="300"
+                after={
+                  changing ? (
+                    <Spinner size="100" variant="Secondary" />
+                  ) : (
+                    <Icon size="100" src={getRoomMediaPreviewIcon(mediaPreviewChoice)} />
+                  )
+                }
+                radii="300"
+                aria-pressed={opened}
+                onClick={handleOpen}
+              >
+                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                  Media Previews
+                </Text>
+              </MenuItem>
+            )}
+          </RoomMediaPreviewSwitcher>
+        </Box>
+        <Line variant="Surface" size="300" />
+        {!!headerActions?.length && (
+          <>
+            <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+              {headerActions.map(({ label, icon, onClick, disabled }) => (
+                <MenuItem
+                  key={label}
+                  size="300"
+                  after={<Icon size="100" src={icon} />}
+                  radii="300"
+                  disabled={disabled}
+                  onClick={() => {
                     requestClose();
+                    onClick();
                   }}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-        <MenuItem
-          onClick={handleOpenThreads}
-          size="300"
-          after={<Icon size="100" src={Icons.Thread} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Threads
-          </Text>
-        </MenuItem>
-        <MenuItem
-          onClick={handleOpenGallery}
-          size="300"
-          after={<Icon size="100" src={Icons.Photo} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Media Gallery
-          </Text>
-        </MenuItem>
-        <UseStateProvider initial={false}>
-          {(promptFiles, setPromptFiles) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptFiles(true)}
-                size="300"
-                after={<Icon size="100" src={Icons.File} />}
-                radii="300"
-                aria-pressed={promptFiles}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Files
-                </Text>
-              </MenuItem>
-              {promptFiles && (
-                <RoomFilesPrompt
-                  room={room}
-                  requestClose={() => {
-                    setPromptFiles(false);
-                    requestClose();
-                  }}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-        <UseStateProvider initial={false}>
-          {(promptExport, setPromptExport) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptExport(true)}
-                size="300"
-                after={<Icon size="100" src={Icons.Download} />}
-                radii="300"
-                aria-pressed={promptExport}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Export Chat
-                </Text>
-              </MenuItem>
-              {promptExport && (
-                <ExportPrompt
-                  room={room}
-                  requestClose={() => {
-                    setPromptExport(false);
-                    requestClose();
-                  }}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-        <UseStateProvider initial={false}>
-          {(promptPolls, setPromptPolls) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptPolls(true)}
-                size="300"
-                after={<Icon size="100" src={Icons.Bulb} />}
-                radii="300"
-                aria-pressed={promptPolls}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Polls
-                </Text>
-              </MenuItem>
-              {promptPolls && (
-                <PollHistoryPrompt
-                  room={room}
-                  requestClose={() => {
-                    setPromptPolls(false);
-                    requestClose();
-                  }}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-        <UseStateProvider initial={false}>
-          {(promptJump, setPromptJump) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptJump(true)}
-                size="300"
-                after={<Icon size="100" src={Icons.RecentClock} />}
-                radii="300"
-                aria-pressed={promptJump}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Jump to Time
-                </Text>
-              </MenuItem>
-              {promptJump && (
-                <JumpToTime
-                  onSubmit={(eventId) => {
-                    setPromptJump(false);
-                    navigateRoom(room.roomId, eventId);
-                    requestClose();
-                  }}
-                  onCancel={() => setPromptJump(false)}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-      </Box>
-      <Line variant="Surface" size="300" />
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <ReportRoomMenuItem roomId={room.roomId} requestClose={requestClose} />
-        <UseStateProvider initial={false}>
-          {(promptLeave, setPromptLeave) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptLeave(true)}
-                variant="Critical"
-                fill="None"
-                size="300"
-                after={<Icon size="100" src={Icons.ArrowGoLeft} />}
-                radii="300"
-                aria-pressed={promptLeave}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Leave Room
-                </Text>
-              </MenuItem>
-              {promptLeave && (
-                <LeaveRoomPrompt
-                  roomId={room.roomId}
-                  onDone={requestClose}
-                  onCancel={() => setPromptLeave(false)}
-                />
-              )}
-            </>
-          )}
-        </UseStateProvider>
-      </Box>
-    </Menu>
-  );
-});
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    {label}
+                  </Text>
+                </MenuItem>
+              ))}
+            </Box>
+            <Line variant="Surface" size="300" />
+          </>
+        )}
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <MenuItem
+            onClick={handleInvite}
+            variant="Primary"
+            fill="None"
+            size="300"
+            after={<Icon size="100" src={Icons.UserPlus} />}
+            radii="300"
+            aria-pressed={invitePrompt}
+            disabled={!canInvite}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Invite
+            </Text>
+          </MenuItem>
+          <MenuItem
+            onClick={handleCopyLink}
+            size="300"
+            after={<Icon size="100" src={Icons.Link} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Copy Link
+            </Text>
+          </MenuItem>
+          <MenuItem
+            onClick={handleOpenSettings}
+            size="300"
+            after={<Icon size="100" src={Icons.Setting} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Room Settings
+            </Text>
+          </MenuItem>
+          <UseStateProvider initial={false}>
+            {(promptWidgets, setPromptWidgets) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptWidgets(true)}
+                  size="300"
+                  after={<Icon size="100" src={Icons.Category} />}
+                  radii="300"
+                  aria-pressed={promptWidgets}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Widgets
+                  </Text>
+                </MenuItem>
+                {promptWidgets && (
+                  <RoomWidgetsPrompt
+                    room={room}
+                    requestClose={() => {
+                      setPromptWidgets(false);
+                      requestClose();
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+          <MenuItem
+            onClick={handleOpenThreads}
+            size="300"
+            after={<Icon size="100" src={Icons.Thread} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Threads
+            </Text>
+          </MenuItem>
+          <MenuItem
+            onClick={handleOpenGallery}
+            size="300"
+            after={<Icon size="100" src={Icons.Photo} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              Media Gallery
+            </Text>
+          </MenuItem>
+          <UseStateProvider initial={false}>
+            {(promptFiles, setPromptFiles) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptFiles(true)}
+                  size="300"
+                  after={<Icon size="100" src={Icons.File} />}
+                  radii="300"
+                  aria-pressed={promptFiles}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Files
+                  </Text>
+                </MenuItem>
+                {promptFiles && (
+                  <RoomFilesPrompt
+                    room={room}
+                    requestClose={() => {
+                      setPromptFiles(false);
+                      requestClose();
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+          <UseStateProvider initial={false}>
+            {(promptExport, setPromptExport) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptExport(true)}
+                  size="300"
+                  after={<Icon size="100" src={Icons.Download} />}
+                  radii="300"
+                  aria-pressed={promptExport}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Export Chat
+                  </Text>
+                </MenuItem>
+                {promptExport && (
+                  <ExportPrompt
+                    room={room}
+                    requestClose={() => {
+                      setPromptExport(false);
+                      requestClose();
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+          <UseStateProvider initial={false}>
+            {(promptPolls, setPromptPolls) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptPolls(true)}
+                  size="300"
+                  after={<Icon size="100" src={Icons.Bulb} />}
+                  radii="300"
+                  aria-pressed={promptPolls}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Polls
+                  </Text>
+                </MenuItem>
+                {promptPolls && (
+                  <PollHistoryPrompt
+                    room={room}
+                    requestClose={() => {
+                      setPromptPolls(false);
+                      requestClose();
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+          <UseStateProvider initial={false}>
+            {(promptJump, setPromptJump) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptJump(true)}
+                  size="300"
+                  after={<Icon size="100" src={Icons.RecentClock} />}
+                  radii="300"
+                  aria-pressed={promptJump}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Jump to Time
+                  </Text>
+                </MenuItem>
+                {promptJump && (
+                  <JumpToTime
+                    onSubmit={(eventId) => {
+                      setPromptJump(false);
+                      navigateRoom(room.roomId, eventId);
+                      requestClose();
+                    }}
+                    onCancel={() => setPromptJump(false)}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+        </Box>
+        <Line variant="Surface" size="300" />
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <ReportRoomMenuItem roomId={room.roomId} requestClose={requestClose} />
+          <UseStateProvider initial={false}>
+            {(promptLeave, setPromptLeave) => (
+              <>
+                <MenuItem
+                  onClick={() => setPromptLeave(true)}
+                  variant="Critical"
+                  fill="None"
+                  size="300"
+                  after={<Icon size="100" src={Icons.ArrowGoLeft} />}
+                  radii="300"
+                  aria-pressed={promptLeave}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    Leave Room
+                  </Text>
+                </MenuItem>
+                {promptLeave && (
+                  <LeaveRoomPrompt
+                    roomId={room.roomId}
+                    onDone={requestClose}
+                    onCancel={() => setPromptLeave(false)}
+                  />
+                )}
+              </>
+            )}
+          </UseStateProvider>
+        </Box>
+      </Menu>
+    );
+  },
+);
 
 /**
  * Opens the room's thread list, or closes the thread panel if it is open.
@@ -503,9 +534,12 @@ function RoomThreadsButton({ room }: { room: Room }) {
 function CallButton({
   livekitSupported,
   hasCallPermission,
+  voiceOnly,
 }: {
   livekitSupported: boolean;
   hasCallPermission: boolean;
+  /** The video button is in the menu instead. */
+  voiceOnly?: boolean;
 }) {
   const room = useRoom();
   const direct = useIsDirectRoom();
@@ -561,28 +595,30 @@ function CallButton({
           </IconButton>
         )}
       </TooltipProvider>
-      <TooltipProvider
-        position="Bottom"
-        offset={4}
-        tooltip={
-          <Tooltip>
-            <Text size="L400">{blocker ?? 'Start video call'}</Text>
-          </Tooltip>
-        }
-      >
-        {(triggerRef) => (
-          <IconButton
-            variant="Surface"
-            fill="None"
-            ref={triggerRef}
-            onClick={startVideo}
-            disabled={disabled}
-            aria-label="Start video call"
-          >
-            <Icon size="400" src={Icons.VideoCamera} />
-          </IconButton>
-        )}
-      </TooltipProvider>
+      {!voiceOnly && (
+        <TooltipProvider
+          position="Bottom"
+          offset={4}
+          tooltip={
+            <Tooltip>
+              <Text size="L400">{blocker ?? 'Start video call'}</Text>
+            </Tooltip>
+          }
+        >
+          {(triggerRef) => (
+            <IconButton
+              variant="Surface"
+              fill="None"
+              ref={triggerRef}
+              onClick={startVideo}
+              disabled={disabled}
+              aria-label="Start video call"
+            >
+              <Icon size="400" src={Icons.VideoCamera} />
+            </IconButton>
+          )}
+        </TooltipProvider>
+      )}
     </>
   );
 }
@@ -747,6 +783,42 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     setBookmarkMenuAnchor(evt.currentTarget.getBoundingClientRect());
   };
 
+  // Eight buttons leave a phone's room name about 30px. The Prinny design keeps
+  // Search, the voice call and More there; the menu holds the rest.
+  const design = useDesign();
+  const shortHeader = design === Design.Prinny && screenSize === ScreenSize.Mobile && !callView;
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const startCall = useCallStart(direct);
+  const startPreferences = useCallStartPreferences();
+  const canStartVideo =
+    !room.isCallRoom() && rtcSupported && livekitSupported && hasCallPermission && !embed;
+  const underMore = () => moreRef.current?.getBoundingClientRect();
+  const headerActions = shortHeader
+    ? [
+        ...(!room.isCallRoom() && rtcSupported
+          ? [
+              {
+                label: 'Start Video Call',
+                icon: Icons.VideoCamera,
+                onClick: () => startCall(room, startPreferences(true)),
+                disabled: !canStartVideo,
+              },
+            ]
+          : []),
+        { label: 'Members', icon: Icons.User, onClick: () => setSearchOpen(true) },
+        {
+          label: 'Pinned Messages',
+          icon: Icons.Pin,
+          onClick: () => setPinMenuAnchor(underMore()),
+        },
+        {
+          label: 'Bookmarks',
+          icon: Icons.Bookmark,
+          onClick: () => setBookmarkMenuAnchor(underMore()),
+        },
+      ]
+    : undefined;
+
   const openSettings = useOpenRoomSettings();
   const parentSpace = useSpaceOptionally();
   const handleMemberToggle = () => {
@@ -791,8 +863,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
         )}
         <Box grow="Yes" alignItems="Center" gap="300" style={{ minWidth: 0 }}>
           {redesignedCall && <Icon size="300" src={Icons.VolumeHigh} />}
-          {!redesignedCall && screenSize !== ScreenSize.Mobile && (
-            <Avatar size="300">
+          {!redesignedCall && (screenSize !== ScreenSize.Mobile || shortHeader) && (
+            <Avatar size="300" className={css.HeaderAvatar}>
               <RoomAvatar
                 roomId={room.roomId}
                 colorId={dmUserId}
@@ -948,45 +1020,47 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             <>
               {/* Phones reach it from More Options, like the gallery. */}
               {!callView && screenSize !== ScreenSize.Mobile && <RoomThreadsButton room={room} />}
-              <TooltipProvider
-                position="Bottom"
-                offset={4}
-                tooltip={
-                  <Tooltip>
-                    <Text>Pinned Messages</Text>
-                  </Tooltip>
-                }
-              >
-                {(triggerRef) => (
-                  <IconButton
-                    fill="None"
-                    style={{ position: 'relative' }}
-                    onClick={handleOpenPinMenu}
-                    ref={triggerRef}
-                    aria-pressed={!!pinMenuAnchor}
-                    aria-label="Pinned messages"
-                  >
-                    {pinnedEvents.length > 0 && (
-                      <Badge
-                        style={{
-                          position: 'absolute',
-                          left: toRem(3),
-                          top: toRem(3),
-                        }}
-                        variant="Secondary"
-                        size="400"
-                        fill="Solid"
-                        radii="Pill"
-                      >
-                        <Text as="span" size="L400">
-                          {pinnedEvents.length}
-                        </Text>
-                      </Badge>
-                    )}
-                    <Icon size="400" src={Icons.Pin} filled={!!pinMenuAnchor} />
-                  </IconButton>
-                )}
-              </TooltipProvider>
+              {!shortHeader && (
+                <TooltipProvider
+                  position="Bottom"
+                  offset={4}
+                  tooltip={
+                    <Tooltip>
+                      <Text>Pinned Messages</Text>
+                    </Tooltip>
+                  }
+                >
+                  {(triggerRef) => (
+                    <IconButton
+                      fill="None"
+                      style={{ position: 'relative' }}
+                      onClick={handleOpenPinMenu}
+                      ref={triggerRef}
+                      aria-pressed={!!pinMenuAnchor}
+                      aria-label="Pinned messages"
+                    >
+                      {pinnedEvents.length > 0 && (
+                        <Badge
+                          style={{
+                            position: 'absolute',
+                            left: toRem(3),
+                            top: toRem(3),
+                          }}
+                          variant="Secondary"
+                          size="400"
+                          fill="Solid"
+                          radii="Pill"
+                        >
+                          <Text as="span" size="L400">
+                            {pinnedEvents.length}
+                          </Text>
+                        </Badge>
+                      )}
+                      <Icon size="400" src={Icons.Pin} filled={!!pinMenuAnchor} />
+                    </IconButton>
+                  )}
+                </TooltipProvider>
+              )}
               <PopOut
                 anchor={pinMenuAnchor}
                 position="Bottom"
@@ -1006,27 +1080,29 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   </FocusTrap>
                 }
               />
-              <TooltipProvider
-                position="Bottom"
-                offset={4}
-                tooltip={
-                  <Tooltip>
-                    <Text>Bookmarks</Text>
-                  </Tooltip>
-                }
-              >
-                {(triggerRef) => (
-                  <IconButton
-                    fill="None"
-                    onClick={handleOpenBookmarkMenu}
-                    ref={triggerRef}
-                    aria-pressed={!!bookmarkMenuAnchor}
-                    aria-label="Bookmarks"
-                  >
-                    <Icon size="400" src={Icons.Bookmark} filled={!!bookmarkMenuAnchor} />
-                  </IconButton>
-                )}
-              </TooltipProvider>
+              {!shortHeader && (
+                <TooltipProvider
+                  position="Bottom"
+                  offset={4}
+                  tooltip={
+                    <Tooltip>
+                      <Text>Bookmarks</Text>
+                    </Tooltip>
+                  }
+                >
+                  {(triggerRef) => (
+                    <IconButton
+                      fill="None"
+                      onClick={handleOpenBookmarkMenu}
+                      ref={triggerRef}
+                      aria-pressed={!!bookmarkMenuAnchor}
+                      aria-label="Bookmarks"
+                    >
+                      <Icon size="400" src={Icons.Bookmark} filled={!!bookmarkMenuAnchor} />
+                    </IconButton>
+                  )}
+                </TooltipProvider>
+              )}
               <PopOut
                 anchor={bookmarkMenuAnchor}
                 position="Bottom"
@@ -1052,7 +1128,11 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             </>
           )}
           {!redesignedCall && !room.isCallRoom() && rtcSupported && (
-            <CallButton livekitSupported={livekitSupported} hasCallPermission={hasCallPermission} />
+            <CallButton
+              livekitSupported={livekitSupported}
+              hasCallPermission={hasCallPermission}
+              voiceOnly={shortHeader}
+            />
           )}
           {redesignedCall && sharerName && (
             <Box alignItems="Center">
@@ -1112,7 +1192,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               <IconButton
                 fill="None"
                 onClick={handleOpenMenu}
-                ref={triggerRef}
+                ref={(node: HTMLButtonElement | null) => {
+                  moreRef.current = node;
+                  triggerRef(node);
+                }}
                 aria-pressed={!!menuAnchor}
                 aria-label="More options"
               >
@@ -1136,7 +1219,11 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   escapeDeactivates: stopPropagation,
                 }}
               >
-                <RoomMenu room={room} requestClose={() => setMenuAnchor(undefined)} />
+                <RoomMenu
+                  room={room}
+                  requestClose={() => setMenuAnchor(undefined)}
+                  headerActions={headerActions}
+                />
               </FocusTrap>
             }
           />

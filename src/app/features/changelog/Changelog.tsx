@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
-import { Box, Scroll, Text, color, config, toRem } from 'folds';
+import { Box, Scroll, Text, color, config } from 'folds';
 import { Page } from '../../components/page';
 import { version } from '../../../../package.json';
 import { ChangelogBullet, ChangelogInline, formatDate, parseChangelog } from './parser';
+import * as css from './Changelog.css';
 // `?raw` ships the file contents as a string at build time — Vite handles
 // this natively. The changelog is part of the binary; no network fetch.
 import changelogMd from '../../../../CHANGELOG.md?raw';
@@ -105,16 +106,7 @@ export function Changelog() {
   return (
     <Page>
       <Scroll size="300" hideTrack>
-        <Box
-          direction="Column"
-          gap="600"
-          style={{
-            padding: `${config.space.S700} ${config.space.S400}`,
-            maxWidth: toRem(720),
-            margin: '0 auto',
-            width: '100%',
-          }}
-        >
+        <Box direction="Column" gap="600" className={css.ChangelogContent}>
           {/* Header */}
           <Box direction="Column" gap="200">
             <Text size="H2" priority="500">

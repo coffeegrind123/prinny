@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useCallback, useMemo, useRef, useState } from 'react';
 import {
   Avatar,
   Box,
@@ -8,6 +8,7 @@ import {
   IconButton,
   Icons,
   IconSrc,
+  Input,
   MenuItem,
   Overlay,
   OverlayBackdrop,
@@ -16,21 +17,17 @@ import {
   Text,
 } from 'folds';
 import { FocusTrap } from 'focus-trap-react';
-import { General } from './general';
 import { PageNav, PageNavHeader, PageRoot } from '../../components/page';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useSwipeGesture } from '../../hooks/useSwipeGesture';
 import { BackDismissResult, useBackDismiss } from '../../hooks/useBackDismiss';
-import { Account } from './account';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { UserAvatar } from '../../components/user-avatar';
 import { nameInitials } from '../../utils/common';
-import { Notifications } from './notifications';
 import { Devices } from './devices';
-import { EmojisStickers } from './emojis-stickers';
 import { DeveloperTools } from './developer-tools';
 import { About } from './about';
 import { Keybinds } from './keybinds/Keybinds';
@@ -38,76 +35,37 @@ import { UseStateProvider } from '../../components/UseStateProvider';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
 import * as settingsCss from './styles.css';
+import { menuIcons } from './menu/icons';
+import {
+  SETTINGS_MENU,
+  SETTINGS_PAGES,
+  SettingsPages,
+  isHere,
+  searchSettings,
+} from './menu/catalog';
+import { SettingsPage } from './menu/SettingsPage';
+import { SettingsPageLayout } from './menu/SettingsPageLayout';
+import { useSettingsDevice } from './menu/useSettingsDevice';
 
-export enum SettingsPages {
-  GeneralPage,
-  AccountPage,
-  NotificationPage,
-  DevicesPage,
-  EmojisStickersPage,
-  DeveloperToolsPage,
-  KeybindsPage,
-  AboutPage,
-}
-
-type SettingsMenuItem = {
-  page: SettingsPages;
-  name: string;
-  icon: IconSrc;
-};
-
-const useSettingsMenuItems = (): SettingsMenuItem[] => {
-  const isMobile = useScreenSizeContext() === ScreenSize.Mobile;
-  return useMemo(
-    () => [
-      {
-        page: SettingsPages.GeneralPage,
-        name: 'General',
-        icon: Icons.Setting,
-      },
-      {
-        page: SettingsPages.AccountPage,
-        name: 'Account',
-        icon: Icons.User,
-      },
-      {
-        page: SettingsPages.NotificationPage,
-        name: 'Notifications',
-        icon: Icons.Bell,
-      },
-      {
-        page: SettingsPages.DevicesPage,
-        name: 'Devices',
-        icon: Icons.Monitor,
-      },
-      {
-        page: SettingsPages.EmojisStickersPage,
-        name: 'Emojis & Stickers',
-        icon: Icons.Smile,
-      },
-      {
-        page: SettingsPages.DeveloperToolsPage,
-        name: 'Developer Tools',
-        icon: Icons.Terminal,
-      },
-      // Keybinds are physical-keyboard-only — hide on mobile entirely.
-      ...(isMobile
-        ? []
-        : [
-            {
-              page: SettingsPages.KeybindsPage,
-              name: 'Keybinds',
-              icon: Icons.Alphabet,
-            },
-          ]),
-      {
-        page: SettingsPages.AboutPage,
-        name: 'About',
-        icon: Icons.Info,
-      },
-    ],
-    [isMobile],
-  );
+const PAGE_ICONS: Record<SettingsPages, IconSrc> = {
+  [SettingsPages.Profile]: Icons.User,
+  [SettingsPages.Account]: menuIcons.Key,
+  [SettingsPages.Devices]: Icons.Monitor,
+  [SettingsPages.Privacy]: Icons.Shield,
+  [SettingsPages.Notifications]: Icons.Bell,
+  [SettingsPages.Appearance]: menuIcons.Palette,
+  [SettingsPages.Sidebar]: menuIcons.PanelLeft,
+  [SettingsPages.Messages]: Icons.Message,
+  [SettingsPages.Composer]: Icons.Pencil,
+  [SettingsPages.Media]: Icons.Photo,
+  [SettingsPages.EmojisStickers]: Icons.Smile,
+  [SettingsPages.VoiceCalls]: Icons.Phone,
+  [SettingsPages.Search]: Icons.Search,
+  [SettingsPages.Keybinds]: menuIcons.Keyboard,
+  [SettingsPages.CustomCss]: menuIcons.Brush,
+  [SettingsPages.DesktopApp]: menuIcons.AppWindow,
+  [SettingsPages.DeveloperTools]: Icons.Terminal,
+  [SettingsPages.About]: Icons.Info,
 };
 
 type SettingsProps = {
@@ -127,9 +85,23 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
   const screenSize = useScreenSizeContext();
   const [activePage, setActivePage] = useState<SettingsPages | undefined>(() => {
     if (initialPage) return initialPage;
-    return screenSize === ScreenSize.Mobile ? undefined : SettingsPages.GeneralPage;
+    return screenSize === ScreenSize.Mobile ? undefined : SettingsPages.Appearance;
   });
-  const menuItems = useSettingsMenuItems();
+  const device = useSettingsDevice();
+  const isMobile = screenSize === ScreenSize.Mobile;
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<string>();
+  const searching = query.trim() !== '';
+  const hits = useMemo(() => searchSettings(query, device), [query, device]);
+  // A page this device lacks (a phone-sized window with Keybinds open) falls back to the first.
+  const page = SETTINGS_PAGES.find(({ id }) => id === activePage);
+  const shownPage = page && !isHere(page, device) ? SETTINGS_PAGES[0] : page;
+
+  const openPage = (id: SettingsPages, setting?: string) => {
+    setQuery('');
+    setActivePage(id);
+    setFound(setting);
+  };
   const swipeRef = useRef<HTMLDivElement>(null);
 
   const handlePageRequestClose = () => {
@@ -199,6 +171,36 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
     trackElement: swipeRef,
   });
 
+  const results =
+    hits.length > 0 ? (
+      hits.map(({ title, page: hitPage, section }) => (
+        <MenuItem
+          key={`${hitPage.id} ${title}`}
+          className={settingsCss.SettingsHit}
+          variant="Surface"
+          radii="400"
+          after={<Icon src={Icons.ChevronRight} size="100" />}
+          onClick={() => openPage(hitPage.id, title)}
+        >
+          <Box as="span" grow="Yes" direction="Column" style={{ minWidth: 0 }}>
+            <Text as="span" size="T300">
+              {title}
+            </Text>
+            <Text as="span" size="T200" priority="300">
+              {section ? `${hitPage.name}, ${section}` : hitPage.name}
+            </Text>
+          </Box>
+        </MenuItem>
+      ))
+    ) : (
+      <Box direction="Column" alignItems="Center" gap="100" style={{ padding: config.space.S700 }}>
+        <Text size="H4">No Settings Found</Text>
+        <Text size="T300" priority="300" align="Center">
+          Nothing matches “{query.trim()}”.
+        </Text>
+      </Box>
+    );
+
   return (
     <div
       ref={swipeRef}
@@ -229,39 +231,84 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                 </Box>
                 <Box shrink="No">
                   {screenSize === ScreenSize.Mobile && (
-                    <IconButton onClick={requestClose} variant="Background">
+                    <IconButton onClick={requestClose} variant="Background" aria-label="Close">
                       <Icon src={Icons.Cross} />
                     </IconButton>
                   )}
                 </Box>
               </PageNavHeader>
+              <Box style={{ padding: `0 ${config.space.S200} ${config.space.S200}` }} shrink="No">
+                <Input
+                  style={{ flexGrow: 1 }}
+                  variant="Surface"
+                  size="400"
+                  radii="400"
+                  outlined
+                  placeholder="Search settings"
+                  aria-label="Search settings"
+                  value={query}
+                  onChange={(evt: ChangeEvent<HTMLInputElement>) => setQuery(evt.target.value)}
+                  before={<Icon src={Icons.Search} size="100" />}
+                  after={
+                    searching && (
+                      <IconButton
+                        size="300"
+                        radii="300"
+                        variant="Surface"
+                        fill="None"
+                        aria-label="Clear"
+                        onClick={() => setQuery('')}
+                      >
+                        <Icon src={Icons.Cross} size="50" />
+                      </IconButton>
+                    )
+                  }
+                />
+              </Box>
               <Box grow="Yes" direction="Column">
                 <Scroll hideTrack visibility="Hover" variant="Background" size="300">
-                  <div className={settingsCss.SettingsMobileMenu}>
-                    {menuItems.map((item) => (
-                      <MenuItem
-                        key={item.name}
-                        variant="Background"
-                        radii="400"
-                        aria-pressed={activePage === item.page}
-                        before={
-                          <Icon src={item.icon} size="100" filled={activePage === item.page} />
-                        }
-                        onClick={() => setActivePage(item.page)}
-                      >
-                        <Text
-                          style={{
-                            fontWeight:
-                              activePage === item.page ? config.fontWeight.W600 : undefined,
-                          }}
-                          size="T300"
-                          truncate
-                        >
-                          {item.name}
-                        </Text>
-                      </MenuItem>
-                    ))}
-                  </div>
+                  {isMobile && searching ? (
+                    <div className={settingsCss.SettingsMenu}>{results}</div>
+                  ) : (
+                    <nav className={settingsCss.SettingsMenu} aria-label="Settings">
+                      {SETTINGS_MENU.map((group) => (
+                        <Box key={group.title} direction="Column" gap="100">
+                          <Text className={settingsCss.SettingsMenuGroup} as="h3" size="L400">
+                            {group.title}
+                          </Text>
+                          {group.pages
+                            .filter((item) => isHere(item, device))
+                            .map((item) => {
+                              const active = !searching && shownPage?.id === item.id;
+                              return (
+                                <MenuItem
+                                  key={item.id}
+                                  className={settingsCss.SettingsMenuItem}
+                                  variant="Background"
+                                  size="300"
+                                  radii="400"
+                                  aria-pressed={active}
+                                  aria-current={active ? 'page' : undefined}
+                                  before={<Icon src={PAGE_ICONS[item.id]} size="100" />}
+                                  onClick={() => openPage(item.id)}
+                                >
+                                  <Box as="span" direction="Column" style={{ minWidth: 0 }}>
+                                    <Text as="span" size="T300" truncate>
+                                      {item.name}
+                                    </Text>
+                                    {isMobile && (
+                                      <Text as="span" size="T200" priority="300" truncate>
+                                        {item.hint}
+                                      </Text>
+                                    )}
+                                  </Box>
+                                </MenuItem>
+                              );
+                            })}
+                        </Box>
+                      ))}
+                    </nav>
+                  )}
                 </Scroll>
                 <Box style={{ padding: config.space.S200 }} shrink="No" direction="Column">
                   <UseStateProvider initial={false}>
@@ -301,28 +348,33 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
           )
         }
       >
-        {activePage === SettingsPages.GeneralPage && (
-          <General requestClose={handlePageRequestClose} />
+        {!isMobile && searching && (
+          <SettingsPageLayout title="Search Results" requestClose={requestClose}>
+            <Box direction="Column">{results}</Box>
+          </SettingsPageLayout>
         )}
-        {activePage === SettingsPages.AccountPage && (
-          <Account requestClose={handlePageRequestClose} />
+        {!(searching && !isMobile) && shownPage && !shownPage.ownPage && (
+          <SettingsPage
+            // Remounted per page, so each starts at its top with its own scroll position.
+            key={shownPage.id}
+            page={shownPage}
+            found={found}
+            onOpenPage={openPage}
+            requestClose={handlePageRequestClose}
+          />
         )}
-        {activePage === SettingsPages.NotificationPage && (
-          <Notifications requestClose={handlePageRequestClose} />
-        )}
-        {activePage === SettingsPages.DevicesPage && (
+        {!(searching && !isMobile) && shownPage?.id === SettingsPages.Devices && (
           <Devices requestClose={handlePageRequestClose} />
         )}
-        {activePage === SettingsPages.EmojisStickersPage && (
-          <EmojisStickers requestClose={handlePageRequestClose} />
-        )}
-        {activePage === SettingsPages.DeveloperToolsPage && (
-          <DeveloperTools requestClose={handlePageRequestClose} />
-        )}
-        {activePage === SettingsPages.KeybindsPage && (
+        {!(searching && !isMobile) && shownPage?.id === SettingsPages.Keybinds && (
           <Keybinds requestClose={handlePageRequestClose} />
         )}
-        {activePage === SettingsPages.AboutPage && <About requestClose={handlePageRequestClose} />}
+        {!(searching && !isMobile) && shownPage?.id === SettingsPages.DeveloperTools && (
+          <DeveloperTools requestClose={handlePageRequestClose} />
+        )}
+        {!(searching && !isMobile) && shownPage?.id === SettingsPages.About && (
+          <About requestClose={handlePageRequestClose} />
+        )}
       </PageRoot>
     </div>
   );

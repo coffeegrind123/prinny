@@ -140,7 +140,7 @@ function AccountMenu({ requestClose, openSettings }: AccountMenuProps) {
           size="300"
           radii="300"
           before={<Icon size="100" src={Icons.Pencil} />}
-          onClick={() => openSettings(SettingsPages.AccountPage)}
+          onClick={() => openSettings(SettingsPages.Profile)}
         >
           <Text size="B400">Edit Profile</Text>
         </MenuItem>

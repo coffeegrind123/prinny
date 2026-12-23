@@ -8,3 +8,6 @@ export const HeaderTopic = style({
     textDecoration: 'underline',
   },
 });
+
+/** Hook for the Prinny design, which draws it at the size of a message's avatar. */
+export const HeaderAvatar = style({});

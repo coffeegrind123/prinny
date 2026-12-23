@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { useElementSizeObserver } from './useElementSizeObserver';
+import { MOBILE_BREAKPOINT, TABLET_BREAKPOINT } from '../styles/breakpoints';
 
-export const TABLET_BREAKPOINT = 1124;
-export const MOBILE_BREAKPOINT = 750;
+export { MOBILE_BREAKPOINT, TABLET_BREAKPOINT };
 
 export enum ScreenSize {
   Desktop = 'Desktop',

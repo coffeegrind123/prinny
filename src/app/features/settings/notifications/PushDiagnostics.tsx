@@ -248,7 +248,7 @@ export function PushDiagnostics() {
         gap="400"
       >
         <SettingTile
-          title="Background notifications"
+          title="Background Notifications"
           description="Prinny uses UnifiedPush on Android, which needs a distributor app on the device and a pusher on your homeserver. Each step below is checked separately."
         />
         {loading && !checks && (
