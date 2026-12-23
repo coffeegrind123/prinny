@@ -4,6 +4,14 @@ User-facing changes per commit. Most recent at the top.
 
 ## 23.12.2026
 
+- `26378a6` Improved **the Prinny design** — every screen now looks the way it was drawn: people without a picture show their initial, replies and the "New" line are quieter, compact messages take one line, search results and the lobby are plain rows, and the emoji board, the gallery, Create Room, invites, sign-in and Settings follow the same style. On phones the margins are even. Prinny Classic looks as it did.
+- `26378a6` Improved **the bubble layout** in Prinny — your messages are bubbles on the right, everyone else's on the left. Settings → Messages → Your Messages on the Right turns it off.
+- `26378a6` Changed **the colour of names** in Prinny — each person has their own. Settings → Appearance → Role Colours on Names colours them by role instead, as before; it replaces Legacy Username Color.
+- `ae3f4c2` Added **a Cancel button to dialogs** in Prinny, next to the main button. A menu now closes when it opens a dialog.
+- `611b12b` Improved **the photo viewer** — profile pictures, pictures in link previews, search results, pinned messages and notifications open in the same viewer as photos in a room, with Save, Copy, Open and zoom. The old viewer and the Open Media in Feed setting are gone.
+- `6751cf3` Fixed **Away not lasting** — servers put you back to Online as soon as you send, read or type something. Away now stays until you change it.
+- `6751cf3` Added **your status on your own avatar** in the sidebar and the top bar.
+- `ca13e91` Fixed **the coloured line beside link previews** in Prinny.
 - `24f9b5a` Improved **screen reader support** — menus, dialogs, pages, headings, fields and switches are announced as what they are, by name, and new messages in the open room are read out.
 - `24f9b5a` Improved **keyboard use** — messages are one Tab stop: up and down move between them and Enter opens a message's menu. Menus take Home, End and first letters. Opening something moves focus into it, and closing it puts focus back. Escape in an empty field closes the dialog; with text in the field, press it twice.
 - `24f9b5a` Improved **phones and zoom** — you can pinch to zoom on Android, and small buttons take taps on a larger area.
