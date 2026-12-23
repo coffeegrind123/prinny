@@ -37,7 +37,7 @@ export function CreateRoomAccessSelector({
           >
             <Text size="H6">Restricted</Text>
             <Text size="T300" priority="300">
-              Only member of parent space can join.
+              Only members of the parent space can join.
             </Text>
           </SettingTile>
         </SequenceCard>
@@ -59,7 +59,7 @@ export function CreateRoomAccessSelector({
         >
           <Text size="H6">Private</Text>
           <Text size="T300" priority="300">
-            Only people with invite can join.
+            Only people with an invite can join.
           </Text>
         </SettingTile>
       </SequenceCard>
