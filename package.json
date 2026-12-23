@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node scripts/element-call.mjs fetch && vite",
-    "build": "node scripts/element-call.mjs fetch && vite build && node scripts/check-csp.mjs",
+    "build": "node scripts/element-call.mjs fetch && vite build && node scripts/check-csp.mjs && node scripts/check-minified.mjs",
     "preview": "vite preview",
     "lint": "npm run check:eslint && npm run check:prettier && npm run check:contexts",
     "check:contexts": "node scripts/check-context-hooks.mjs",
@@ -18,7 +18,8 @@
     "fix:prettier": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:csp": "node scripts/check-csp.mjs"
+    "check:csp": "node scripts/check-csp.mjs",
+    "check:minified": "node scripts/check-minified.mjs"
   },
   "keywords": [],
   "author": "Ajay Bura",
@@ -127,7 +128,6 @@
     "vite": "8.4.1",
     "vite-plugin-pwa": "2.0.0",
     "vite-plugin-static-copy": "4.1.1",
-    "vite-plugin-top-level-await": "1.6.0",
     "vitest": "5.1.2"
   },
   "overrides": {
