@@ -3,7 +3,8 @@ import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData } from '../utils/room';
 import { accountStorage } from './accounts';
 import { useAccountData } from '../hooks/useAccountData';
-import { Presence, UserPresence, useUserPresence } from '../hooks/useUserPresence';
+import { useUserPresence } from '../hooks/useUserPresence';
+import { getChosenPresence, isPresence, Presence, UserPresence } from '../utils/presence';
 import {
   MSC4426_STATUS,
   MSC4532_FEATURE,
@@ -31,8 +32,6 @@ export type OwnPresenceContent = {
   share_status?: boolean;
 };
 
-const PRESENCE_VALUES: readonly string[] = Object.values(Presence);
-
 const parseContent = (content: unknown): OwnPresenceContent => {
   if (typeof content !== 'object' || content === null) {
     return {};
@@ -42,10 +41,7 @@ const parseContent = (content: unknown): OwnPresenceContent => {
     status: typeof status === 'string' ? status : undefined,
     emoji: typeof emoji === 'string' ? emoji : undefined,
     share_status: shareStatus === true ? true : undefined,
-    presence:
-      typeof presence === 'string' && PRESENCE_VALUES.includes(presence)
-        ? (presence as Presence)
-        : undefined,
+    presence: isPresence(presence) ? presence : undefined,
   };
 };
 
@@ -125,8 +121,8 @@ export const cacheChosenPresence = (presence: Presence | undefined): void => {
 export const getCachedChosenPresence = (): Presence => {
   try {
     const cached = accountStorage.getItem(CHOSEN_PRESENCE_CACHE_KEY);
-    if (cached && PRESENCE_VALUES.includes(cached)) {
-      return cached as Presence;
+    if (isPresence(cached)) {
+      return cached;
     }
   } catch {
     // storage unavailable
@@ -262,8 +258,7 @@ export const setShareStatus = async (
   }
 };
 
-export const getChosenPresence = (mx: MatrixClient): Presence =>
-  getContent(mx).presence ?? Presence.Online;
+export { getChosenPresence };
 
 /**
  * Applies a presence picked by the user and remembers it for the next start.
@@ -296,20 +291,11 @@ export const useChosenPresence = (): Presence => {
   return parseContent(event?.getContent()).presence ?? Presence.Online;
 };
 
-/**
- * Your own presence, to show to you. A choice other than online is shown as picked: the server
- * does not always report it back (the sync that carries the change can swallow it), and it reports
- * online for as long as any other device of yours is.
- */
+/** Your own presence. Online without a report: the server keeps it to itself, or has yet to say. */
 export const useOwnPresence = (userId: string): UserPresence => {
-  const reported = useUserPresence(userId);
-  const chosen = useChosenPresence();
-  if (chosen !== Presence.Online) {
-    return { active: false, ...reported, presence: chosen };
-  }
-  // Online without a report: the server keeps presence to itself, or has yet to say.
-  return reported && reported.lastActiveTs !== 0
-    ? reported
+  const presence = useUserPresence(userId);
+  return presence && presence.lastActiveTs !== 0
+    ? presence
     : { active: true, presence: Presence.Online };
 };
 

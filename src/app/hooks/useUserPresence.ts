@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MatrixClient, User, UserEvent, UserEventHandlerMap } from 'matrix-js-sdk';
+import {
+  ClientEvent,
+  ClientEventHandlerMap,
+  MatrixClient,
+  User,
+  UserEvent,
+  UserEventHandlerMap,
+} from 'matrix-js-sdk';
+import { AccountDataEvent } from '../../types/matrix/accountData';
+import { getChosenPresence, Presence, UserPresence, withChosenPresence } from '../utils/presence';
 import { useMatrixClient } from './useMatrixClient';
 
-export enum Presence {
-  Online = 'online',
-  Unavailable = 'unavailable',
-  Offline = 'offline',
-}
-
-export type UserPresence = {
-  presence: Presence;
-  status?: string;
-  active: boolean;
-  lastActiveTs?: number;
-};
+export { Presence } from '../utils/presence';
+export type { UserPresence } from '../utils/presence';
 
 /**
  * The user's status message, from their newest presence event. Servers leave `status_msg` out
@@ -36,6 +35,15 @@ const getUserPresence = (user: User): UserPresence => ({
   lastActiveTs: user.getLastActiveTs(),
 });
 
+/** Someone's presence as it is shown: for yourself, the one you picked. */
+const readPresence = (mx: MatrixClient, userId: string): UserPresence | undefined => {
+  const user = userId ? mx.getUser(userId) : null;
+  const reported = user ? getUserPresence(user) : undefined;
+  return userId && userId === mx.getUserId()
+    ? withChosenPresence(reported, getChosenPresence(mx))
+    : reported;
+};
+
 // ── Shared presence subscription ────────────────────────────────────────────
 //
 // Presence events are re-emitted on the MatrixClient for every `User`, so a
@@ -47,7 +55,7 @@ const getUserPresence = (user: User): UserPresence => ({
 //
 // Instead we keep exactly ONE set of listeners on the client for the whole app
 // and fan each event out to the per-user subscribers that care. Listener count
-// is now constant (3) regardless of how many components observe presence.
+// is now constant (3, and one for your own choice) regardless of how many components observe presence.
 
 type PresenceListener = (presence: UserPresence | undefined) => void;
 
@@ -57,21 +65,27 @@ const clientTeardown = new WeakMap<MatrixClient, () => void>();
 const ensureClientListeners = (mx: MatrixClient) => {
   if (clientTeardown.has(mx)) return;
 
-  const onPresence: UserEventHandlerMap[UserEvent.Presence] = (_event, user) => {
-    const subs = clientSubscribers.get(mx)?.get(user.userId);
+  const notify = (userId: string) => {
+    const subs = clientSubscribers.get(mx)?.get(userId);
     if (!subs || subs.size === 0) return;
-    const presence = getUserPresence(user);
+    const presence = readPresence(mx, userId);
     subs.forEach((cb) => cb(presence));
+  };
+  const onPresence: UserEventHandlerMap[UserEvent.Presence] = (_event, user) => notify(user.userId);
+  const onAccountData: ClientEventHandlerMap[ClientEvent.AccountData] = (event) => {
+    if (event.getType() === AccountDataEvent.PrinnyPresence) notify(mx.getSafeUserId());
   };
 
   mx.on(UserEvent.Presence, onPresence);
   mx.on(UserEvent.CurrentlyActive, onPresence);
   mx.on(UserEvent.LastPresenceTs, onPresence);
+  mx.on(ClientEvent.AccountData, onAccountData);
 
   clientTeardown.set(mx, () => {
     mx.removeListener(UserEvent.Presence, onPresence);
     mx.removeListener(UserEvent.CurrentlyActive, onPresence);
     mx.removeListener(UserEvent.LastPresenceTs, onPresence);
+    mx.removeListener(ClientEvent.AccountData, onAccountData);
   });
 };
 
@@ -114,10 +128,9 @@ const subscribeUserPresence = (
 export const useUserPresence = (userId: string): UserPresence | undefined => {
   const mx = useMatrixClient();
 
-  const [presence, setPresence] = useState<UserPresence | undefined>(() => {
-    const u = userId ? mx.getUser(userId) : null;
-    return u ? getUserPresence(u) : undefined;
-  });
+  const [presence, setPresence] = useState<UserPresence | undefined>(() =>
+    readPresence(mx, userId),
+  );
 
   useEffect(() => {
     if (!userId) {
@@ -129,8 +142,7 @@ export const useUserPresence = (userId: string): UserPresence | undefined => {
     // `User` object is created lazily (from the first presence EDU / membership),
     // so it may not have existed at first render; re-reading here also keeps the
     // badge correct when a single nav item is reused for a different room.
-    const u = mx.getUser(userId);
-    setPresence(u ? getUserPresence(u) : undefined);
+    setPresence(readPresence(mx, userId));
 
     return subscribeUserPresence(mx, userId, setPresence);
   }, [mx, userId]);
