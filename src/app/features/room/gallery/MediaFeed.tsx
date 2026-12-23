@@ -1538,7 +1538,13 @@ export function MediaFeed({
               gap="200"
             >
               <Box className={css.FeedBarGroup} alignItems="Center" gap="100">
-                <IconButton size="300" radii="300" variant="Background" onClick={requestClose}>
+                <IconButton
+                  size="300"
+                  radii="300"
+                  variant="Background"
+                  onClick={requestClose}
+                  aria-label="Back"
+                >
                   <Icon size="50" src={Icons.ArrowLeft} />
                 </IconButton>
                 <Text size="L400">

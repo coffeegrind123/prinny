@@ -109,7 +109,7 @@ export function MobileSwipeOpen({ children }: { children: React.ReactNode }) {
     <>
       {isTracking && (
         <style>{`
-          [data-mobile-swipe-open] [aria-selected="true"] {
+          [data-mobile-swipe-open] [data-selected="true"] {
             background: var(--folds-color-primary-container) !important;
             box-shadow: inset 4px 0 0 var(--folds-color-primary) !important;
           }

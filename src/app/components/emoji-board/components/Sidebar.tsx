@@ -69,7 +69,8 @@ function SidebarBtn<T extends string>({
       {(ref) => (
         <IconButton
           aria-pressed={active}
-          aria-labelledby={`SidebarStackItem-${id}-label`}
+          // Not aria-labelledby: the tooltip it would name is mounted only while hovered.
+          aria-label={label}
           ref={ref}
           onClick={() => onClick(id)}
           size="400"

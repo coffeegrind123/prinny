@@ -175,6 +175,7 @@ export function CreateRoomForm({
           required
           before={<Icon size="100" src={getCreateRoomAccessToIcon(access, type)} />}
           name="nameInput"
+          aria-label="Name"
           autoFocus
           size="500"
           variant="SurfaceVariant"
@@ -187,6 +188,7 @@ export function CreateRoomForm({
         <Text size="L400">Topic (Optional)</Text>
         <ProseTextArea
           name="topicTextAria"
+          aria-label="Topic (Optional)"
           size="500"
           variant="SurfaceVariant"
           radii="400"

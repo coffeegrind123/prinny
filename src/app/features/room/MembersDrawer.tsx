@@ -353,7 +353,12 @@ export function MembersDrawer({ room, members, overlay, onClose }: MembersDrawer
               }
             >
               {(triggerRef) => (
-                <IconButton ref={triggerRef} variant="Background" onClick={closeDrawer}>
+                <IconButton
+                  ref={triggerRef}
+                  variant="Background"
+                  onClick={closeDrawer}
+                  aria-label="Close"
+                >
                   <Icon src={Icons.Cross} />
                 </IconButton>
               )}

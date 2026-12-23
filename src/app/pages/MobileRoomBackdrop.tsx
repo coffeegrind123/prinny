@@ -37,7 +37,7 @@ export function MobileRoomBackdrop() {
 
   return (
     <div
-      aria-hidden
+      inert
       style={{
         position: 'absolute',
         inset: 0,

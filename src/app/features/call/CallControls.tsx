@@ -213,6 +213,7 @@ function ClassicCallControls({ callEmbed }: CallControlsProps) {
                 onClick={handleOpenMenu}
                 outlined
                 aria-pressed={!!cords}
+                aria-label="More Options"
               >
                 <Icon size="400" src={Icons.VerticalDots} />
               </IconButton>
@@ -358,6 +359,7 @@ function RedesignedCallControls({ callEmbed }: CallControlsProps) {
             onClick={handleOpenMenu}
             outlined
             aria-pressed={!!cords}
+            aria-label="More Options"
           >
             <Icon size="400" src={Icons.VerticalDots} />
           </IconButton>

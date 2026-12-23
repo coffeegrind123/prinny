@@ -483,6 +483,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
             variant="Surface"
             radii="300"
             onClick={handleMenu}
+            aria-label="More Options"
           >
             <Icon size="100" src={Icons.VerticalDots} />
           </IconButton>

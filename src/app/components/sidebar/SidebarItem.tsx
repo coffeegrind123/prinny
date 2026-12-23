@@ -47,7 +47,16 @@ export function SidebarItemTooltip({
         </Tooltip>
       }
     >
-      {children}
+      {(triggerRef) =>
+        children((node) => {
+          triggerRef(node);
+          // The rail's buttons hold a picture or an icon, and the tooltip that
+          // names them exists only while hovered, so nothing else names them.
+          if (node && typeof tooltip === 'string' && !node.hasAttribute('aria-label')) {
+            node.setAttribute('aria-label', tooltip);
+          }
+        })
+      }
     </TooltipProvider>
   );
 }

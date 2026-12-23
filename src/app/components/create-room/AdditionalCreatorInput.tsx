@@ -277,6 +277,7 @@ export function AdditionalCreatorInput({
             }
           >
             <Chip
+              aria-label="Add Founder"
               type="button"
               variant="Secondary"
               radii="Pill"

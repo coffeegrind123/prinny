@@ -55,12 +55,12 @@ export function MobileFriendlyPageNav({ path, children }: MobileFriendlyPageNavP
     return children;
   }
 
-  // Sub-route on mobile — backdrop mode. `aria-hidden` keeps it out of
-  // assistive-tech focus order since it's purely a visual reveal target
-  // and not interactive while the foreground (room) is on top.
+  // Sub-route on mobile — backdrop mode. `inert` because it's purely a visual
+  // reveal target while the foreground (room) is on top: hidden from assistive
+  // tech, and skipped by Tab, which `aria-hidden` alone does not do.
   return (
     <div
-      aria-hidden
+      inert
       style={{
         position: 'absolute',
         inset: 0,

@@ -219,7 +219,7 @@ export const ImageViewer = as<'div', ImageViewerProps>(
             justifyContent={isMobile ? 'SpaceBetween' : undefined}
             style={isMobile ? { width: '100%' } : { maxWidth: 'min(60vw, 600px)' }}
           >
-            <IconButton size="300" radii="300" onClick={requestClose}>
+            <IconButton size="300" radii="300" onClick={requestClose} aria-label="Back">
               <Icon size="50" src={Icons.ArrowLeft} />
             </IconButton>
             <Text size="T300" truncate style={{ flex: 1, minWidth: 0 }}>

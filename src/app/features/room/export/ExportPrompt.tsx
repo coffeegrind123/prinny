@@ -118,7 +118,13 @@ export function ExportPrompt({ room, requestClose }: ExportPromptProps) {
                   <Text size="H4">Export Chat</Text>
                 </Box>
                 <Box shrink="No">
-                  <IconButton size="300" radii="300" onClick={requestClose} disabled={exporting}>
+                  <IconButton
+                    size="300"
+                    radii="300"
+                    onClick={requestClose}
+                    disabled={exporting}
+                    aria-label="Close"
+                  >
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 </Box>

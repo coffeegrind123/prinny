@@ -65,7 +65,12 @@ function RoomsHeader({ rooms }: { rooms: string[] }) {
             </Text>
           </Box>
           <Box>
-            <IconButton aria-pressed={!!menuAnchor} variant="Background" onClick={handleOpenMenu}>
+            <IconButton
+              aria-pressed={!!menuAnchor}
+              variant="Background"
+              onClick={handleOpenMenu}
+              aria-label="More Options"
+            >
               <Icon src={Icons.VerticalDots} size="200" />
             </IconButton>
           </Box>

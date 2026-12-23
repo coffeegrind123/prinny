@@ -90,7 +90,7 @@ export function RoomFilesPrompt({ room, requestClose }: RoomFilesPromptProps) {
                   <Text size="H4">Files</Text>
                 </Box>
                 <Box shrink="No">
-                  <IconButton size="300" radii="300" onClick={requestClose}>
+                  <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 </Box>

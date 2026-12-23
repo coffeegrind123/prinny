@@ -291,7 +291,7 @@ export function Keybinds({ requestClose }: KeybindsProps) {
             >
               <Text size="B400">Reset All</Text>
             </Button>
-            <IconButton onClick={requestClose} variant="Surface">
+            <IconButton onClick={requestClose} variant="Surface" aria-label="Close">
               <Icon src={Icons.Cross} />
             </IconButton>
           </Box>

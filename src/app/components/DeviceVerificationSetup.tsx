@@ -459,7 +459,7 @@ export const DeviceVerificationSetup = forwardRef<HTMLDivElement, DeviceVerifica
           </Box>
           {/* Once a key exists it must be saved first, so only Done closes the dialog. */}
           {!recoveryKey && (
-            <IconButton size="300" radii="300" onClick={onCancel}>
+            <IconButton size="300" radii="300" onClick={onCancel} aria-label="Close">
               <Icon src={Icons.Cross} />
             </IconButton>
           )}

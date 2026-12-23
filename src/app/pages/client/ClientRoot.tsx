@@ -82,6 +82,7 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
       variant="Background"
       fill="None"
       onClick={handleToggle}
+      aria-label="More Options"
     >
       <Icon size="200" src={Icons.VerticalDots} />
       <PopOut

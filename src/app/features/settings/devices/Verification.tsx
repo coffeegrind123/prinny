@@ -379,6 +379,7 @@ export function DeviceVerificationOptions({ recoveryOn }: DeviceVerificationOpti
         size="300"
         radii="300"
         onClick={handleMenu}
+        aria-label="More Options"
       >
         <Icon size="100" src={Icons.VerticalDots} />
       </IconButton>

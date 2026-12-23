@@ -216,7 +216,12 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
                 <Box grow="Yes">
                   <Text size="H4">Remove Avatar</Text>
                 </Box>
-                <IconButton size="300" onClick={() => setAlertRemove(false)} radii="300">
+                <IconButton
+                  size="300"
+                  onClick={() => setAlertRemove(false)}
+                  radii="300"
+                  aria-label="Close"
+                >
                   <Icon src={Icons.Cross} />
                 </IconButton>
               </Header>
@@ -545,6 +550,7 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
                     size="300"
                     radii="300"
                     variant="Secondary"
+                    aria-label="Close"
                   >
                     <Icon src={Icons.Cross} size="100" />
                   </IconButton>

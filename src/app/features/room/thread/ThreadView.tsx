@@ -269,7 +269,13 @@ export function ThreadView({ room, rootId, onClose, onBack }: ThreadViewProps) {
           </Text>
         </Box>
         <Box shrink="No">
-          <IconButton onClick={onClose} variant="Background" size="300" radii="300">
+          <IconButton
+            onClick={onClose}
+            variant="Background"
+            size="300"
+            radii="300"
+            aria-label="Close"
+          >
             <Icon src={Icons.Cross} />
           </IconButton>
         </Box>

@@ -152,7 +152,13 @@ export function BotKeyboard({ room, mEvent, markup, onSwitchInline }: BotKeyboar
           <Box grow="Yes">
             <Text size="T200">{answer.text}</Text>
           </Box>
-          <IconButton size="300" radii="300" variant="SurfaceVariant" onClick={dismiss}>
+          <IconButton
+            size="300"
+            radii="300"
+            variant="SurfaceVariant"
+            onClick={dismiss}
+            aria-label="Close"
+          >
             <Icon size="50" src={Icons.Cross} />
           </IconButton>
         </Box>
@@ -179,7 +185,13 @@ export function BotKeyboard({ room, mEvent, markup, onSwitchInline }: BotKeyboar
               No response from the bot.
             </Text>
           </Box>
-          <IconButton size="300" radii="300" variant="SurfaceVariant" onClick={dismiss}>
+          <IconButton
+            size="300"
+            radii="300"
+            variant="SurfaceVariant"
+            onClick={dismiss}
+            aria-label="Close"
+          >
             <Icon size="50" src={Icons.Cross} />
           </IconButton>
         </Box>
@@ -190,7 +202,13 @@ export function BotKeyboard({ room, mEvent, markup, onSwitchInline }: BotKeyboar
           <Box grow="Yes">
             <Text size="T200">Could not send: {error}</Text>
           </Box>
-          <IconButton size="300" radii="300" variant="SurfaceVariant" onClick={dismiss}>
+          <IconButton
+            size="300"
+            radii="300"
+            variant="SurfaceVariant"
+            onClick={dismiss}
+            aria-label="Close"
+          >
             <Icon size="50" src={Icons.Cross} />
           </IconButton>
         </Box>
@@ -212,7 +230,7 @@ export function BotKeyboard({ room, mEvent, markup, onSwitchInline }: BotKeyboar
                   <Box grow="Yes">
                     <Text size="H4">Bot</Text>
                   </Box>
-                  <IconButton size="300" onClick={dismiss} radii="300">
+                  <IconButton size="300" onClick={dismiss} radii="300" aria-label="Close">
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 </Header>

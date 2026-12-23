@@ -494,7 +494,7 @@ export const MessageListMenu = forwardRef<HTMLDivElement, MessageListMenuProps>(
               <Text size="H5">{title}</Text>
             </Box>
             <Box shrink="No">
-              <IconButton size="300" onClick={requestClose} radii="300">
+              <IconButton size="300" onClick={requestClose} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} size="400" />
               </IconButton>
             </Box>

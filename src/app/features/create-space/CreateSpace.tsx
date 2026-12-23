@@ -141,6 +141,7 @@ export function CreateSpaceForm({ defaultAccess, space, onCreate }: CreateSpaceF
           required
           before={<Icon size="100" src={getCreateSpaceAccessToIcon(access)} />}
           name="nameInput"
+          aria-label="Name"
           autoFocus
           size="500"
           variant="SurfaceVariant"
@@ -153,6 +154,7 @@ export function CreateSpaceForm({ defaultAccess, space, onCreate }: CreateSpaceF
         <Text size="L400">Topic (Optional)</Text>
         <ProseTextArea
           name="topicTextAria"
+          aria-label="Topic (Optional)"
           size="500"
           variant="SurfaceVariant"
           radii="400"

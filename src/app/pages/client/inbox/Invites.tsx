@@ -210,7 +210,7 @@ function useDeclineConfirm(message: string, onConfirm: () => void) {
               <Box grow="Yes">
                 <Text size="H4">Decline Invite</Text>
               </Box>
-              <IconButton size="300" onClick={() => setOpen(false)} radii="300">
+              <IconButton size="300" onClick={() => setOpen(false)} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
@@ -1012,7 +1012,7 @@ export function Invites() {
             {screenSize === ScreenSize.Mobile && (
               <BackRouteHandler>
                 {(onBack) => (
-                  <IconButton onClick={onBack}>
+                  <IconButton onClick={onBack} aria-label="Back">
                     <Icon src={Icons.ArrowLeft} />
                   </IconButton>
                 )}

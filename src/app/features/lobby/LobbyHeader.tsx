@@ -165,7 +165,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
             <Box shrink="No">
               <BackRouteHandler>
                 {(onBack) => (
-                  <IconButton fill="None" onClick={onBack}>
+                  <IconButton fill="None" onClick={onBack} aria-label="Back">
                     <Icon src={Icons.ArrowLeft} />
                   </IconButton>
                 )}
@@ -219,6 +219,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
             >
               {(triggerRef) => (
                 <IconButton
+                  aria-label="Members"
                   fill="None"
                   ref={triggerRef}
                   onClick={() => setPeopleDrawer((drawer) => !drawer)}
@@ -244,6 +245,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
                 onClick={handleOpenMenu}
                 ref={triggerRef}
                 aria-pressed={!!menuAnchor}
+                aria-label="More Options"
               >
                 <Icon size="400" src={Icons.VerticalDots} filled={!!menuAnchor} />
               </IconButton>

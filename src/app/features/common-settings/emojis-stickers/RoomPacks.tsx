@@ -220,6 +220,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
                     variant="Critical"
                     onClick={() => handleUndoRemove(address)}
                     disabled={applyingChanges}
+                    aria-label="Add"
                   >
                     <Icon src={Icons.Plus} size="100" />
                   </IconButton>
@@ -230,6 +231,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
                     variant="Secondary"
                     onClick={() => handleRemove(address)}
                     disabled={applyingChanges}
+                    aria-label="Close"
                   >
                     <Icon src={Icons.Cross} size="100" />
                   </IconButton>

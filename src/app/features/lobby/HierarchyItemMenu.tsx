@@ -241,6 +241,7 @@ export function HierarchyItemMenu({
         fill="None"
         radii="300"
         aria-pressed={!!menuAnchor}
+        aria-label="More Options"
       >
         <Icon size="50" src={Icons.VerticalDots} />
       </IconButton>

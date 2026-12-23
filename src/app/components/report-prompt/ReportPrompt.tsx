@@ -101,7 +101,12 @@ export function ReportPrompt({
               <Box grow="Yes">
                 <Text size="H4">{title}</Text>
               </Box>
-              <IconButton size="300" onClick={sent ? onDone : onCancel} radii="300">
+              <IconButton
+                size="300"
+                onClick={sent ? onDone : onCancel}
+                radii="300"
+                aria-label="Close"
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>

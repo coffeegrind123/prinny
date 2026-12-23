@@ -153,7 +153,7 @@ export function BotStartLinkHandler() {
               <Box grow="Yes">
                 <Text size="H4">Start a chat with a bot?</Text>
               </Box>
-              <IconButton size="300" onClick={close} radii="300">
+              <IconButton size="300" onClick={close} radii="300" aria-label="Close">
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>

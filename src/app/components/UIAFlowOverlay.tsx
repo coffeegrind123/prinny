@@ -59,6 +59,7 @@ export function UIAFlowOverlay({
                   onClick={onCancel}
                   radii="Pill"
                   outlined
+                  aria-label="Close"
                 >
                   <Icon size="50" src={Icons.Cross} />
                 </IconButton>

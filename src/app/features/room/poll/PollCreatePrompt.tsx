@@ -100,7 +100,7 @@ export function PollCreatePrompt({ room, requestClose }: PollCreatePromptProps) 
                   <Text size="H4">Create Poll</Text>
                 </Box>
                 <Box shrink="No">
-                  <IconButton size="300" radii="300" onClick={requestClose}>
+                  <IconButton size="300" radii="300" onClick={requestClose} aria-label="Close">
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 </Box>
