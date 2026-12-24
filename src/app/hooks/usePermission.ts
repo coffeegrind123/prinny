@@ -108,26 +108,45 @@ const WARMUP_INTERVAL_MS = 500;
 const WARMUP_ATTEMPTS = 10;
 const RECHECK_INTERVAL_MS = 30000;
 
+/**
+ * Calls back with the browser's answer and every change of it. Returns a
+ * teardown. Android WebView has no Permissions API at all, so there it never
+ * calls back.
+ */
+export const observePermission = (
+  name: PermissionName,
+  onState: (state: PermissionState) => void,
+): (() => void) => {
+  let status: PermissionStatus | undefined;
+  let disposed = false;
+
+  const handleChange = () => {
+    if (status) onState(status.state);
+  };
+
+  navigator.permissions
+    ?.query({ name })
+    .then((permStatus) => {
+      if (disposed) return;
+      status = permStatus;
+      handleChange();
+      permStatus.addEventListener('change', handleChange);
+    })
+    .catch(() => {
+      // Silence error since FF doesn't support microphone permission
+    });
+
+  return () => {
+    disposed = true;
+    status?.removeEventListener('change', handleChange);
+  };
+};
+
 export function usePermissionState(name: PermissionName, initialValue: PermissionState = 'prompt') {
   const [permissionState, setPermissionState] = useState<PermissionState>(initialValue);
 
   useEffect(() => {
-    let permissionStatus: PermissionStatus;
-
-    function handlePermissionChange(this: PermissionStatus) {
-      setPermissionState(this.state);
-    }
-
-    navigator.permissions
-      .query({ name })
-      .then((permStatus: PermissionStatus) => {
-        permissionStatus = permStatus;
-        handlePermissionChange.apply(permStatus);
-        permStatus.addEventListener('change', handlePermissionChange);
-      })
-      .catch(() => {
-        // Silence error since FF doesn't support microphone permission
-      });
+    const stopObserving = observePermission(name, setPermissionState);
 
     let cancelled = false;
 
@@ -202,7 +221,7 @@ export function usePermissionState(name: PermissionName, initialValue: Permissio
 
     return () => {
       cancelled = true;
-      permissionStatus?.removeEventListener('change', handlePermissionChange);
+      stopObserving();
       window.clearInterval(interval);
       if (warmupTimer !== undefined) window.clearTimeout(warmupTimer);
       window.removeEventListener('focus', recheck);
