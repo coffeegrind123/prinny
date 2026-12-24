@@ -2,6 +2,11 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 25.12.2026
+
+- `6c48719` Fixed **Settings → Notifications crashing on Android** — opening it closed Settings and went back to Home, so notifications could not be turned on after declining them once.
+- `29d4c9c` Fixed **Ask again doing nothing on Android** after a permission was refused twice — Android stops asking by then, so the button now opens Prinny's page in the system settings. Applies to the microphone, camera, location and notifications (shell half in `f3c71f9`).
+
 ## 24.12.2026
 
 - `19ac196` Changed **the frame of the Prinny design** — the chat fills the window to its edges instead of sitting in a rounded pane, with a thin line between the columns. Drag the line to resize, as before.
