@@ -25,7 +25,12 @@ import { useMapStyleUrl } from '../../../hooks/useMapStyleUrl';
 import { MapView } from '../../../components/map';
 import { LIVE_SHARE_DURATIONS, useLiveLocationShare } from './LiveLocationBanner';
 import { errorMessage } from '../../../utils/errorMessage';
-import { armLocationIntent, describeGeolocationError } from '../../../utils/geolocation';
+import {
+  armLocationIntent,
+  describeGeolocationError,
+  isGeolocationDenied,
+} from '../../../utils/geolocation';
+import { useBlockedPermission } from '../../../hooks/useBlockedPermission';
 
 type Position = { latitude: number; longitude: number };
 
@@ -57,6 +62,10 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
   const [liveError, setLiveError] = useState<string>();
   const [startingLive, setStartingLive] = useState(false);
 
+  const { blocked, checkRefusal, openSettings } = useBlockedPermission('location', () =>
+    setLiveError(undefined),
+  );
+
   const [locateState, locate] = useAsyncCallback<Position, Error, []>(
     useCallback(async () => {
       if (!navigator.geolocation) {
@@ -71,11 +80,14 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
             setIsSelf(true);
             resolve(next);
           },
-          (err) => reject(err),
+          (err) => {
+            if (isGeolocationDenied(err)) checkRefusal();
+            reject(err);
+          },
           { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
         );
       });
-    }, []),
+    }, [checkRefusal]),
   );
 
   const [sendState, send] = useAsyncCallback<void, Error, [Position, boolean]>(
@@ -249,6 +261,7 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                             })
                             .catch((e: Error) => {
                               if (!alive()) return;
+                              if (isGeolocationDenied(e)) checkRefusal();
                               setStartingLive(false);
                               setLiveError(
                                 describeGeolocationError(e) ??
@@ -267,6 +280,21 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                     </Text>
                   )}
                 </Box>
+
+                {blocked && (liveError || locateState.status === AsyncStatus.Error) && (
+                  <Box>
+                    <Button
+                      size="300"
+                      radii="300"
+                      variant="Secondary"
+                      fill="Soft"
+                      outlined
+                      onClick={openSettings}
+                    >
+                      <Text size="B300">Open settings</Text>
+                    </Button>
+                  </Box>
+                )}
 
                 <DialogActions onCancel={requestClose}>
                   <Button

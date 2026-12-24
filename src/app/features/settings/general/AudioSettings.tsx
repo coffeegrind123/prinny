@@ -6,9 +6,10 @@ import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
-import { acquireMicrophone, armCaptureIntent } from '../../../utils/capture';
+import { armCaptureIntent } from '../../../utils/capture';
 import { supportsOutputSelection } from '../../../utils/audioOutput';
 import { useMicrophonePermission } from '../../../hooks/useMicrophonePermission';
+import { useBlockedPermission } from '../../../hooks/useBlockedPermission';
 
 type Device = { deviceId: string; label: string };
 
@@ -83,6 +84,8 @@ export function AudioSettings() {
   const [autoGainControl, setAutoGainControl] = useSetting(settingsAtom, 'autoGainControl');
 
   const micPermission = useMicrophonePermission();
+  const requestMicrophone = micPermission.request;
+  const micBlocked = micPermission.state === 'denied' && micPermission.blocked;
 
   const [inputs, setInputs] = useState<Device[]>([]);
   const [outputs, setOutputs] = useState<Device[]>([]);
@@ -120,16 +123,21 @@ export function AudioSettings() {
 
   const revealDevices = useCallback(async () => {
     setError(undefined);
-    try {
-      // Opening and immediately releasing the microphone is what makes the
-      // browser hand over device labels.
-      const mic = await acquireMicrophone();
-      mic.release();
-      await loadDevices();
-    } catch {
+    // Asking opens and releases the microphone, which is what makes the browser
+    // hand over device labels.
+    const result = await requestMicrophone();
+    if (result.state !== 'granted') {
       setError('Microphone access was refused, so device names cannot be shown.');
+      return;
     }
-  }, [loadDevices]);
+    await loadDevices();
+  }, [loadDevices, requestMicrophone]);
+
+  const {
+    blocked: cameraBlocked,
+    checkRefusal: checkCameraRefusal,
+    openSettings: openCameraSettings,
+  } = useBlockedPermission('camera', () => setCameraError(undefined));
 
   const revealCameras = useCallback(async () => {
     setCameraError(undefined);
@@ -143,9 +151,14 @@ export function AudioSettings() {
       stream.getTracks().forEach((track) => track.stop());
       await loadDevices();
     } catch {
+      await checkCameraRefusal();
       setCameraError('Camera access was refused, so camera names cannot be shown.');
     }
-  }, [loadDevices]);
+  }, [loadDevices, checkCameraRefusal]);
+
+  let micActionLabel = 'Allow';
+  if (micPermission.state === 'denied') micActionLabel = 'Ask again';
+  if (micBlocked) micActionLabel = 'Open settings';
 
   return (
     <Box direction="Column" gap="100">
@@ -168,8 +181,9 @@ export function AudioSettings() {
           description={
             micPermission.state === 'denied' ? (
               <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-                Refused. Ask again to raise the prompt once more — if none appears, allow the
-                microphone for Prinny in your system settings.
+                {micBlocked
+                  ? 'Refused, and Android will not ask again. Allow it in the settings, under Permissions.'
+                  : 'Refused. Ask again to raise the prompt once more — if none appears, allow the microphone for Prinny in your system settings.'}
               </Text>
             ) : micPermission.state === 'granted' ? (
               <span>Allowed. Used for voice messages and calls, only while recording.</span>
@@ -190,15 +204,21 @@ export function AudioSettings() {
               <Button
                 size="300"
                 radii="300"
-                onClick={() => micPermission.request().then(() => loadDevices())}
+                onClick={() => {
+                  if (micBlocked) {
+                    micPermission.openSettings();
+                    return;
+                  }
+                  micPermission.request().then(() => loadDevices());
+                }}
                 disabled={micPermission.requesting}
               >
-                <Text size="B300">{micPermission.state === 'denied' ? 'Ask again' : 'Allow'}</Text>
+                <Text size="B300">{micActionLabel}</Text>
               </Button>
             )
           }
         />
-        {micPermission.error && (
+        {micPermission.error && !micBlocked && (
           <Text style={{ color: color.Critical.Main }} size="T200">
             {micPermission.error}
           </Text>
@@ -351,9 +371,9 @@ export function AudioSettings() {
                     variant="Secondary"
                     fill="Soft"
                     outlined
-                    onClick={revealCameras}
+                    onClick={cameraBlocked ? openCameraSettings : revealCameras}
                   >
-                    <Text size="B300">Show cameras</Text>
+                    <Text size="B300">{cameraBlocked ? 'Open settings' : 'Show cameras'}</Text>
                   </Button>
                 </Box>
               </Box>

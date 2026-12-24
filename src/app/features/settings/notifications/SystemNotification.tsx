@@ -22,6 +22,7 @@ import { SettingTile } from '../../../components/setting-tile';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { getNotificationState, usePermissionState } from '../../../hooks/usePermission';
+import { useBlockedPermission } from '../../../hooks/useBlockedPermission';
 import { useEmailNotifications } from '../../../hooks/useEmailNotifications';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -209,8 +210,19 @@ export function SystemNotification() {
     'isNotificationSounds',
   );
 
-  const handleRequestPermission = () => {
-    requestNotificationPermission();
+  // usePermissionState re-checks by itself when the app comes back to front.
+  const { blocked, checkRefusal, openSettings } = useBlockedPermission(
+    'notifications',
+    () => undefined,
+  );
+
+  const handleRequestPermission = async () => {
+    if (blocked) {
+      openSettings();
+      return;
+    }
+    const result = await requestNotificationPermission();
+    if (result !== 'granted') await checkRefusal();
   };
 
   return (
@@ -232,13 +244,17 @@ export function SystemNotification() {
                   : 'Notifications are not supported by the system.'}
               </Text>
             ) : (
-              <span>Show notifications when messages arrive.</span>
+              <span>
+                {blocked && notifPermission === 'prompt'
+                  ? 'Turned off for Prinny in the system settings.'
+                  : 'Show notifications when messages arrive.'}
+              </span>
             )
           }
           after={
             notifPermission === 'prompt' ? (
               <Button size="300" radii="300" onClick={handleRequestPermission}>
-                <Text size="B300">Enable</Text>
+                <Text size="B300">{blocked ? 'Open settings' : 'Enable'}</Text>
               </Button>
             ) : (
               <Switch

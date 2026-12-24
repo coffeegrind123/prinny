@@ -34,6 +34,9 @@ const geolocationCode = (e: unknown): number | undefined => {
   return typeof code === 'number' ? code : undefined;
 };
 
+export const isGeolocationDenied = (e: unknown): boolean =>
+  geolocationCode(e) === PERMISSION_DENIED;
+
 /** One sentence for a failed position request, or undefined if `e` is not one. */
 export const describeGeolocationError = (e: unknown): string | undefined => {
   switch (geolocationCode(e)) {

@@ -454,6 +454,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       setMicPrompt(false);
       voiceRecorder.start();
     }, [micPermission, voiceRecorder]);
+    // Allowed in the system settings instead: there is nothing left to ask.
+    useEffect(() => {
+      if (micPermission.state === 'granted') setMicPrompt(false);
+    }, [micPermission.state]);
     const [pollPrompt, setPollPrompt] = useState(false);
     const [locationPrompt, setLocationPrompt] = useState(false);
     // Location sharing needs somewhere to draw a map. Without a tile server

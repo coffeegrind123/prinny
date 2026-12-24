@@ -25,11 +25,28 @@ type MicPermissionDialogProps = {
  * a first refusal from a permanent one. Removing the button on the first no
  * left the only recovery as a trip to system settings for a permission the
  * platform was still willing to ask about, so the button stays and system
- * settings is named as the fallback rather than the instruction.
+ * settings is named as the fallback rather than the instruction. Once Android
+ * says it will not ask again (`blocked`), the button opens its settings instead.
  */
 export const MicPermissionDialog = forwardRef<HTMLDivElement, MicPermissionDialogProps>(
   ({ permission, onAllow, onClose }, ref) => {
     const denied = permission.state === 'denied';
+    const blocked = denied && permission.blocked;
+
+    let message =
+      'Prinny needs your microphone to record voice messages. It is opened only while you are recording, and released as soon as you send or discard the take.';
+    if (denied) {
+      message =
+        'Prinny was refused the microphone. Try again to ask once more — if no prompt appears, the refusal is on file and you will need to allow Prinny the microphone in your system settings.';
+    }
+    if (blocked) {
+      message =
+        'Prinny was refused the microphone, and Android will not ask again. Open the settings and allow it under Permissions.';
+    }
+
+    let action = 'Allow microphone';
+    if (denied) action = 'Ask again';
+    if (blocked) action = 'Open settings';
 
     return (
       <Dialog variant="Surface" ref={ref}>
@@ -47,11 +64,9 @@ export const MicPermissionDialog = forwardRef<HTMLDivElement, MicPermissionDialo
         </Header>
         <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
           <Text priority="400" size="T300">
-            {denied
-              ? 'Prinny was refused the microphone. Try again to ask once more — if no prompt appears, the refusal is on file and you will need to allow Prinny the microphone in your system settings.'
-              : 'Prinny needs your microphone to record voice messages. It is opened only while you are recording, and released as soon as you send or discard the take.'}
+            {message}
           </Text>
-          {permission.error && (
+          {permission.error && !blocked && (
             <Text style={{ color: color.Critical.Main }} size="T200">
               {permission.error}
             </Text>
@@ -59,11 +74,11 @@ export const MicPermissionDialog = forwardRef<HTMLDivElement, MicPermissionDialo
           <Box direction="Column" gap="200">
             <Button
               variant="Primary"
-              onClick={onAllow}
+              onClick={blocked ? permission.openSettings : onAllow}
               disabled={permission.requesting}
               before={permission.requesting ? <Spinner variant="Primary" size="200" /> : undefined}
             >
-              <Text size="B400">{denied ? 'Ask again' : 'Allow microphone'}</Text>
+              <Text size="B400">{action}</Text>
             </Button>
             <Button variant="Secondary" fill="Soft" outlined onClick={onClose}>
               <Text size="B400">{denied ? 'Close' : 'Not now'}</Text>

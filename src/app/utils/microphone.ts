@@ -149,6 +149,13 @@ export const observeMicrophonePermission = (
   };
 };
 
+/** Records the platform's own answer, obtained without opening the microphone. */
+export const noteMicrophonePermission = (granted: boolean) => {
+  writeCachedMicrophoneGranted(granted);
+  // A denial counts as verified only when `getUserMedia` produced it.
+  writeVerifiedMicrophoneDenied(false);
+};
+
 export type MicrophoneRequestResult = {
   state: MicPermissionState;
   /** Set when the request failed for a reason worth showing the user. */
