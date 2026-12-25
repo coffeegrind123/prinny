@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from './desktop-notifications';
 import { getSettings } from '../state/settings';
-import { setForegroundMicrophoneActive } from './mobile-push';
+import { holdForegroundMicrophone } from './mobile-push';
 
 /**
  * Tells the desktop shell that the *application* is about to capture, so its
@@ -73,16 +73,16 @@ export async function acquireMicrophone(
     audio: constraints ?? audioConstraints(),
   });
 
-  // Android 14+ revokes the mic when the activity loses focus unless the
+  // Android 11+ revokes the mic when the activity loses focus unless the
   // foreground service declares the microphone type.
-  setForegroundMicrophoneActive(true).catch(() => undefined);
+  const releaseForeground = holdForegroundMicrophone();
 
   let released = false;
   const release = () => {
     if (released) return;
     released = true;
     stream.getTracks().forEach((track) => track.stop());
-    setForegroundMicrophoneActive(false).catch(() => undefined);
+    releaseForeground();
   };
 
   return { stream, release };

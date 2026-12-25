@@ -54,7 +54,7 @@ import { useMediaAuthentication } from '../hooks/useMediaAuthentication';
 import { mxcUrlToHttp } from '../utils/matrix';
 import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
-import { setForegroundMicrophoneActive } from '../utils/mobile-push';
+import { holdForegroundMicrophone } from '../utils/mobile-push';
 import { getStateEvent } from '../utils/room';
 import { Membership, StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
@@ -435,9 +435,9 @@ function CallUtils({ embed }: { embed: CallEmbed }) {
   // is backgrounded (Android 11+ revokes mic from non-microphone-typed
   // foreground services). No-op on desktop.
   useEffect(() => {
-    setForegroundMicrophoneActive(true);
+    const release = holdForegroundMicrophone();
     return () => {
-      setForegroundMicrophoneActive(false);
+      release();
     };
   }, []);
 

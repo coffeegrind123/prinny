@@ -14,6 +14,7 @@
  */
 import { addPluginListener, invoke } from '@tauri-apps/api/core';
 import { type UnlistenFn } from '@tauri-apps/api/event';
+import { isAndroid } from './platform';
 import { isWebUrl } from './safeUrl';
 
 /**
@@ -182,10 +183,34 @@ export async function isForegroundServiceRunning(): Promise<boolean> {
  * the mic the moment the activity loses focus and the call goes silent.
  * No-op on non-Android platforms.
  */
-export async function setForegroundMicrophoneActive(active: boolean): Promise<void> {
+async function setForegroundMicrophoneActive(active: boolean): Promise<void> {
   try {
     await invoke('plugin:foreground|set_microphone_active', { active });
-  } catch {
-    // Plugin is Android-only; ignore on desktop and other platforms.
+  } catch (err) {
+    // Only Android has the plugin. There, a failure means that others stop
+    // hearing the user once the app is left.
+    if (await isAndroid()) {
+      console.error('[call] no microphone in the background:', err);
+    }
   }
+}
+
+let microphoneHolds = 0;
+
+/**
+ * Keeps the microphone on in the background until the returned function is
+ * called. A call and a voice message can overlap, so it stays on until the last
+ * of them is done.
+ */
+export function holdForegroundMicrophone(): () => void {
+  microphoneHolds += 1;
+  if (microphoneHolds === 1) setForegroundMicrophoneActive(true);
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    microphoneHolds -= 1;
+    if (microphoneHolds === 0) setForegroundMicrophoneActive(false);
+  };
 }
