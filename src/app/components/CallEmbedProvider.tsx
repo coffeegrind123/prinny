@@ -58,7 +58,12 @@ import { holdForegroundMicrophone } from '../utils/mobile-push';
 import { useCallNotification } from '../hooks/useCallNotification';
 import { declineRing, isOwnDecline, isRingOver, Ring } from '../plugins/call/ring';
 import { archivedDirectsAtom } from '../state/archivedDirects';
-import { callerLabel } from '../utils/call-notification';
+import {
+  AnsweredCall,
+  callerLabel,
+  onAnsweredCall,
+  setCallPreferences,
+} from '../utils/call-notification';
 import { getMemberDisplayName, getNotificationType, getStateEvent } from '../utils/room';
 import { Membership, NotificationType, StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
@@ -335,6 +340,36 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   );
 }
 
+/** How long a starting page gets to hear of the room and of who is in the call. */
+const ANSWERED_WAIT_MS = 15000;
+
+/** The room of an answered call, once its call is known here or the wait is over. */
+const useAnsweredRoom = (roomId: string | undefined): Room | undefined => {
+  const mx = useMatrixClient();
+  const [room, setRoom] = useState<Room>();
+
+  useEffect(() => {
+    setRoom(undefined);
+    if (!roomId) return undefined;
+    const until = Date.now() + ANSWERED_WAIT_MS;
+    const check = () => {
+      const found = mx.getRoom(roomId);
+      if (!found) return false;
+      const inCall = mx.matrixRTC.getRoomSession(found).memberships.length > 0;
+      if (!inCall && Date.now() < until) return false;
+      setRoom(found);
+      return true;
+    };
+    if (check()) return undefined;
+    const timer = window.setInterval(() => {
+      if (check()) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [mx, roomId]);
+
+  return room;
+};
+
 type IncomingCallListenerProps = {
   callEmbed?: CallEmbed;
   joined?: boolean;
@@ -345,7 +380,9 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
   const { navigateRoom } = useRoomNavigate();
 
   const [callInfo, setCallInfo] = useState<IncomingCallInfo>();
-  const dm = callInfo ? directs.has(callInfo.room.roomId) : false;
+  const [answered, setAnswered] = useState<AnsweredCall>();
+  const callRoomId = answered?.roomId ?? callInfo?.room.roomId;
+  const dm = callRoomId ? directs.has(callRoomId) : false;
   const startCall = useCallStart(dm);
   const startPreferences = useCallStartPreferences();
 
@@ -457,6 +494,26 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
     [startCall, startPreferences, navigateRoom],
   );
 
+  const [notificationSounds] = useSetting(settingsAtom, 'isNotificationSounds');
+  const [contentMode] = useSetting(settingsAtom, 'notificationContentMode');
+  useEffect(() => {
+    setCallPreferences({ silent: !notificationSounds, hideCaller: contentMode === 'hidden' });
+  }, [notificationSounds, contentMode]);
+
+  // Answered from a push: there was no dialog, and this page may just have started for it.
+  useEffect(() => onAnsweredCall(setAnswered), []);
+  const answeredRoom = useAnsweredRoom(answered?.roomId);
+  useEffect(() => {
+    if (!answered || !answeredRoom) return;
+    setAnswered(undefined);
+    setCallInfo(undefined);
+    navigateRoom(answered.roomId);
+    // Over by now: the room is still where the user meant to go.
+    if (mx.matrixRTC.getRoomSession(answeredRoom).memberships.length === 0) return;
+    startCall(answeredRoom, startPreferences(answered.video));
+  }, [mx, answered, answeredRoom, navigateRoom, startCall, startPreferences]);
+
+  if (answered) return null;
   if (callInfo && callEmbed?.roomId === callInfo.room.roomId) {
     return null;
   }
