@@ -6,6 +6,7 @@ import { CallEmbed, useCallControlState } from '../../plugins/call';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { callEmbedAtom } from '../../state/callEmbed';
 import { useCameraAvailable } from '../../hooks/useCameraAvailable';
+import { checkScreenShareSupport } from '../../utils/screen-share';
 
 // The voice panel marks a muted mic or deafened sound as critical, the bar as a warning.
 const offVariant = (panel?: boolean) => (panel ? 'Critical' : 'Warning');
@@ -206,6 +207,7 @@ export function CallControl({
   compact: boolean;
   callJoined: boolean;
 }) {
+  const canShareScreen = checkScreenShareSupport().supported;
   const { microphone, video, sound, screenshare } = useCallControlState(callEmbed.control);
 
   const handleMicrophoneToggle = useCallback(
@@ -231,7 +233,7 @@ export function CallControl({
         />
         {!compact && <StatusDivider />}
         <VideoButton enabled={video} onToggle={handleVideoToggle} disabled={!callJoined} />
-        {!compact && (
+        {!compact && canShareScreen && (
           <ScreenShareButton
             enabled={screenshare}
             onToggle={() => callEmbed.control.toggleScreenshare()}
@@ -313,6 +315,7 @@ export function CallPanelControls({
   callEmbed: CallEmbed;
   callJoined: boolean;
 }) {
+  const canShareScreen = checkScreenShareSupport().supported;
   const { microphone, video, sound, screenshare } = useCallControlState(callEmbed.control);
 
   const handleMicrophoneToggle = useCallback(
@@ -342,14 +345,16 @@ export function CallPanelControls({
       <Box grow="Yes">
         <VideoButton enabled={video} onToggle={handleVideoToggle} disabled={!callJoined} panel />
       </Box>
-      <Box grow="Yes">
-        <ScreenShareButton
-          enabled={screenshare}
-          onToggle={() => callEmbed.control.toggleScreenshare()}
-          disabled={!callJoined}
-          panel
-        />
-      </Box>
+      {canShareScreen && (
+        <Box grow="Yes">
+          <ScreenShareButton
+            enabled={screenshare}
+            onToggle={() => callEmbed.control.toggleScreenshare()}
+            disabled={!callJoined}
+            panel
+          />
+        </Box>
+      )}
     </Box>
   );
 }

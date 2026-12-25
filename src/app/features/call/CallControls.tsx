@@ -30,6 +30,7 @@ import {
 import { CallEmbed, useCallControlState } from '../../plugins/call';
 import { useResizeObserver } from '../../hooks/useResizeObserver';
 import { stopPropagation } from '../../utils/keyboard';
+import { checkScreenShareSupport } from '../../utils/screen-share';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useKeybind } from '../../hooks/useKeybind';
 import { useSetting } from '../../state/hooks/settings';
@@ -55,7 +56,9 @@ function useCallKeybinds(callEmbed: CallEmbed, exiting: boolean, hangup: () => v
     callEmbed.control.toggleVideo();
   });
   useKeybind('call-toggle-screenshare', () => {
+    if (!checkScreenShareSupport().supported) return false;
     callEmbed.control.toggleScreenshare();
+    return undefined;
   });
   useKeybind('call-toggle-sound', () => {
     callEmbed.control.toggleSound();
@@ -78,6 +81,7 @@ function ClassicCallControls({ callEmbed }: CallControlsProps) {
     useCallback(() => controlRef.current, []),
   );
 
+  const canShareScreen = checkScreenShareSupport().supported;
   const { microphone, video, sound, screenshare, spotlight } = useCallControlState(
     callEmbed.control,
   );
@@ -142,10 +146,12 @@ function ClassicCallControls({ callEmbed }: CallControlsProps) {
           {!compact && <ControlDivider />}
           <Box shrink="No" alignItems="Inherit" justifyContent="Inherit" gap="200">
             <VideoButton enabled={video} onToggle={handleVideoToggle} />
-            <ScreenShareButton
-              enabled={screenshare}
-              onToggle={() => callEmbed.control.toggleScreenshare()}
-            />
+            {canShareScreen && (
+              <ScreenShareButton
+                enabled={screenshare}
+                onToggle={() => callEmbed.control.toggleScreenshare()}
+              />
+            )}
           </Box>
         </Box>
         {!compact && <ControlDivider />}
@@ -253,6 +259,7 @@ function RedesignedCallControls({ callEmbed }: CallControlsProps) {
   const idle = useAtomValue(callIdleAtom);
   const [invitePrompt, setInvitePrompt] = useState(false);
 
+  const canShareScreen = checkScreenShareSupport().supported;
   const { microphone, video, sound, screenshare, spotlight } = useCallControlState(
     callEmbed.control,
   );
@@ -311,10 +318,12 @@ function RedesignedCallControls({ callEmbed }: CallControlsProps) {
         <VideoButton enabled={video} onToggle={handleVideoToggle} />
       </Box>
       <Box className={css.ControlGroup} alignItems="Center" gap="100">
-        <ScreenShareButton
-          enabled={screenshare}
-          onToggle={() => callEmbed.control.toggleScreenshare()}
-        />
+        {canShareScreen && (
+          <ScreenShareButton
+            enabled={screenshare}
+            onToggle={() => callEmbed.control.toggleScreenshare()}
+          />
+        )}
         <PopOut
           anchor={cords}
           position="Top"
