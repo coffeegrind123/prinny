@@ -6,6 +6,11 @@ import { ElementMediaStateDetail, ElementWidgetActions } from './types';
 
 const mocks = vi.hoisted(() => ({ getSystemPermissionStatus: vi.fn() }));
 vi.mock('../../utils/system-permissions', () => mocks);
+const agent = vi.hoisted(() => ({ mobileOrTablet: vi.fn(() => false) }));
+vi.mock('../../utils/user-agent', async (original) => ({
+  ...(await original<typeof import('../../utils/user-agent')>()),
+  ...agent,
+}));
 
 // CallControl watches Element Call's DOM; node has no MutationObserver.
 class NoopObserver {
@@ -243,6 +248,30 @@ describe('CallControl capture failures', () => {
       expect(ask).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('opens the camera of a hidden phone app once it is back', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
+    vi.stubGlobal('document', page);
+    agent.mobileOrTablet.mockReturnValue(true);
+    try {
+      const open = vi.fn(async () => ({}));
+      const { capture } = sendsOnly(new CallControlState(true, true, true), open);
+      await capture({ audio: true });
+      expect(open).toHaveBeenCalledTimes(1);
+
+      const camera = capture({ video: true });
+      await Promise.resolve();
+      expect(open).toHaveBeenCalledTimes(1);
+
+      page.visibilityState = 'visible';
+      page.dispatchEvent(new Event('visibilitychange'));
+      await camera;
+      expect(open).toHaveBeenCalledTimes(2);
+    } finally {
+      agent.mobileOrTablet.mockReturnValue(false);
+      vi.unstubAllGlobals();
     }
   });
 

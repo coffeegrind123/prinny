@@ -1,4 +1,5 @@
 import { getSystemPermissionStatus } from '../../utils/system-permissions';
+import { mobileOrTablet } from '../../utils/user-agent';
 
 export type CaptureSource = 'microphone' | 'camera';
 
@@ -19,6 +20,17 @@ const isRefusal = (e: unknown): boolean => {
   const name = (e as { name?: unknown } | undefined)?.name;
   return name === 'NotAllowedError' || name === 'SecurityError';
 };
+
+const untilVisible = (): Promise<void> =>
+  new Promise((resolve) => {
+    const check = () => {
+      if (document.visibilityState === 'hidden') return;
+      document.removeEventListener('visibilitychange', check);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', check);
+    check();
+  });
 
 const isAllowed = async (source: CaptureSource): Promise<boolean> => {
   const status = await getSystemPermissionStatus(source);
@@ -54,6 +66,10 @@ export async function allowedSources(sources: CaptureSource[]): Promise<CaptureS
  * When a certain device was chosen, LiveKit retries a failed request at once with
  * a looser match. Android would show its dialog again, and a second refusal is
  * its last, so the first answer stands for the retry too.
+ *
+ * Android takes the camera away from an app in the background. LiveKit reopens
+ * it right then, is refused, and gives up with the camera shown as on. So that
+ * request waits until the app is back.
  */
 export function watchCaptureFailures(
   mediaDevices: MediaDevices,
@@ -75,6 +91,7 @@ export function watchCaptureFailures(
     }
 
     try {
+      if (constraints?.video && mobileOrTablet()) await untilVisible();
       return await getUserMedia(constraints);
     } catch (e) {
       if (!isRefusal(e)) {
