@@ -55,6 +55,7 @@ import { mxcUrlToHttp } from '../utils/matrix';
 import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
 import { holdForegroundMicrophone } from '../utils/mobile-push';
+import { declineRing, isOwnDecline, isRingOver, Ring } from '../plugins/call/ring';
 import { getStateEvent } from '../utils/room';
 import { Membership, StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
@@ -64,23 +65,19 @@ import { useLivekitSupport } from '../hooks/useLivekitSupport';
 import { CallAvatarAnimation } from '../styles/Animations.css';
 import { webRTCSupported } from '../utils/rtc';
 
-type IncomingCallInfo = {
-  room: Room;
+type IncomingCallInfo = Ring & {
   sender: string;
   senderTs: number;
   lifetime: number;
   intent?: string;
   notificationType: RTCNotificationType;
-  refEventId: string;
-  /** The ring (RTC notification) event itself; its redaction means the caller stopped ringing. */
-  ringEventId?: string;
 };
 type IncomingCallProps = {
   dm: boolean;
   info: IncomingCallInfo;
   onIgnore: () => void;
   onAnswer: (room: Room, video: boolean) => void;
-  onReject: (room: Room, eventId: string) => void;
+  onReject: (ring: Ring) => void;
 };
 function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallProps) {
   const mx = useMatrixClient();
@@ -106,9 +103,6 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   // that arrived before this mounted shows on the event itself.
   useEffect(() => {
     const { ringEventId } = info;
-    if (!ringEventId) {
-      return undefined;
-    }
     if (room.findEventById(ringEventId)?.isRedacted()) {
       onIgnore();
       return undefined;
@@ -119,10 +113,32 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
       }
     };
     room.on(RoomEvent.Redaction, handleRedaction);
+    // Declined on another device.
+    const handleTimeline = (event: MatrixEvent) => {
+      if (isOwnDecline(event, mx.getSafeUserId(), ringEventId)) {
+        onIgnore();
+      }
+    };
+    room.on(RoomEvent.Timeline, handleTimeline);
     return () => {
       room.removeListener(RoomEvent.Redaction, handleRedaction);
+      room.removeListener(RoomEvent.Timeline, handleTimeline);
     };
-  }, [room, info, onIgnore]);
+  }, [mx, room, info, onIgnore]);
+
+  const expiresAt = info.senderTs + info.lifetime;
+  useEffect(() => {
+    const check = () => {
+      if (Date.now() >= expiresAt) onIgnore();
+    };
+    const timer = window.setTimeout(check, expiresAt - Date.now());
+    // Timers of a page in the background can be late.
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [expiresAt, onIgnore]);
 
   // "Stop ringing" silences this device and keeps the prompt, so the call can still be answered.
   const [silenced, setSilenced] = useState(false);
@@ -136,13 +152,18 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
     session,
     useCallback(
       (members) => {
-        if (members.length === 0) {
+        if (isRingOver(members, mx.getSafeUserId())) {
           onIgnore();
         }
       },
-      [onIgnore],
+      [mx, onIgnore],
     ),
   );
+
+  const rings = info.notificationType === 'ring' && notificationSounds && !silenced;
+  const video = info.intent === 'video';
+  const answer = () => onAnswer(room, video);
+  const decline = () => (dm ? onReject(info) : onIgnore());
 
   const playSound = useCallback(() => {
     const audioElement = audioRef.current;
@@ -151,10 +172,10 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   }, []);
 
   useEffect(() => {
-    if (info.notificationType === 'ring' && notificationSounds && !silenced) {
+    if (rings) {
       playSound();
     }
-  }, [playSound, info.notificationType, notificationSounds, silenced]);
+  }, [playSound, rings]);
 
   return (
     <>
@@ -224,13 +245,9 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     variant="Success"
                     size="400"
                     radii="400"
-                    onClick={() => onAnswer(room, info.intent === 'video')}
+                    onClick={answer}
                     before={
-                      <Icon
-                        size="200"
-                        src={info.intent === 'video' ? Icons.VideoCamera : Icons.Phone}
-                        filled
-                      />
+                      <Icon size="200" src={video ? Icons.VideoCamera : Icons.Phone} filled />
                     }
                     disabled={!canAnswer}
                   >
@@ -244,14 +261,14 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     fill="Soft"
                     size="400"
                     radii="400"
-                    onClick={() => (dm ? onReject(room, info.refEventId) : onIgnore())}
+                    onClick={decline}
                     before={<Icon size="200" src={Icons.Cross} filled />}
                   >
                     <Text as="span" size="B400">
                       {dm ? 'Reject' : 'Ignore'}
                     </Text>
                   </Button>
-                  {info.notificationType === 'ring' && notificationSounds && !silenced && (
+                  {rings && (
                     <Button
                       variant="Secondary"
                       fill="None"
@@ -332,11 +349,12 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
       const relation =
         event.getRelation()?.rel_type === RelationType.Reference ? event.getRelation() : undefined;
       const refEventId = relation?.event_id;
+      const ringEventId = event.getId();
 
       const mention =
         content['m.mentions']?.room ||
         content['m.mentions']?.user_ids?.includes(mx.getSafeUserId());
-      if (!sender || !refEventId || !mention || Date.now() >= senderTs + lifetime) {
+      if (!sender || !refEventId || !ringEventId || !mention || Date.now() >= senderTs + lifetime) {
         return;
       }
 
@@ -361,8 +379,7 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
             ? content['m.call.intent']
             : undefined,
         notificationType,
-        refEventId,
-        ringEventId: event.getId(),
+        ringEventId,
       };
 
       setCallInfo(info);
@@ -382,13 +399,8 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
   }, []);
 
   const handleReject = useCallback(
-    (room: Room, eventId: string) => {
-      mx.sendEvent(room.roomId, EventType.RTCDecline, {
-        'm.relates_to': {
-          rel_type: RelationType.Reference,
-          event_id: eventId,
-        },
-      });
+    (ring: Ring) => {
+      declineRing(mx, ring).catch((err) => console.error('[call] could not decline:', err));
       setCallInfo(undefined);
     },
     [mx],
