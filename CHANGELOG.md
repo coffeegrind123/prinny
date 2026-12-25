@@ -4,6 +4,10 @@ User-facing changes per commit. Most recent at the top.
 
 ## 25.12.2026
 
+- `feb5cd2` Fixed **calls being invisible on phones** — nobody's picture or tile was shown, only the buttons. The call was drawn behind the page.
+- `2071106` Fixed **others no longer hearing you after you leave the app during a call** on Android 11 and newer. This completes `39c498c`: the switch that keeps the microphone on never worked in a released build.
+- `8027b37` Fixed **the camera staying off after switching apps during a call** on Android, while its button showed it as on.
+- `f91c7c8` Fixed **a voice message recorded during a call muting that call** in the background.
 - `6c48719` Fixed **Settings → Notifications crashing on Android** — opening it closed Settings and went back to Home, so notifications could not be turned on after declining them once.
 - `29d4c9c` Fixed **Ask again doing nothing on Android** after a permission was refused twice — Android stops asking by then, so the button now opens Prinny's page in the system settings. Applies to the microphone, camera, location and notifications (shell half in `f3c71f9`).
 - `b89999a` Fixed **Prinny freezing on Android after refusing location access** — Share Location kept reopening the permission screen, several times a second, and never said it was refused.
