@@ -432,7 +432,7 @@ function CallUtils({ embed }: { embed: CallEmbed }) {
 
   // Tell the Android foreground service to advertise microphone usage
   // while a call is active so the OS keeps the mic open when the app
-  // is backgrounded (Android 14+ revokes mic from non-microphone-typed
+  // is backgrounded (Android 11+ revokes mic from non-microphone-typed
   // foreground services). No-op on desktop.
   useEffect(() => {
     setForegroundMicrophoneActive(true);

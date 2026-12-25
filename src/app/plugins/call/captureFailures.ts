@@ -4,6 +4,9 @@ export type CaptureSource = 'microphone' | 'camera';
 
 const watched = new WeakSet<MediaDevices>();
 
+/** How long a refusal also answers the next request for the same sources. */
+const REFUSAL_REPEAT_MS = 1000;
+
 const requestedSources = (constraints?: MediaStreamConstraints): CaptureSource[] => {
   const sources: CaptureSource[] = [];
   if (constraints?.audio) sources.push('microphone');
@@ -47,6 +50,10 @@ export async function allowedSources(sources: CaptureSource[]): Promise<CaptureS
  * the allowed one is opened alone and returned: LiveKit publishes whichever
  * tracks it gets. Turning it on afterwards instead would race LiveKit's own
  * second attempt at both, and wait for a track that never comes.
+ *
+ * When a certain device was chosen, LiveKit retries a failed request at once with
+ * a looser match. Android would show its dialog again, and a second refusal is
+ * its last, so the first answer stands for the retry too.
  */
 export function watchCaptureFailures(
   mediaDevices: MediaDevices,
@@ -56,11 +63,20 @@ export function watchCaptureFailures(
   watched.add(mediaDevices);
 
   const getUserMedia = mediaDevices.getUserMedia.bind(mediaDevices);
+  let lastRefusal: { sources: string; error: unknown; at: number } | undefined;
+
   mediaDevices.getUserMedia = async (constraints) => {
+    const sources = requestedSources(constraints);
+    if (
+      lastRefusal?.sources === sources.join() &&
+      Date.now() - lastRefusal.at < REFUSAL_REPEAT_MS
+    ) {
+      throw lastRefusal.error;
+    }
+
     try {
       return await getUserMedia(constraints);
     } catch (e) {
-      const sources = requestedSources(constraints);
       if (!isRefusal(e)) {
         onFailure(sources, false);
         throw e;
@@ -80,6 +96,7 @@ export function watchCaptureFailures(
           return stream;
         }
       }
+      lastRefusal = { sources: sources.join(), error: e, at: Date.now() };
       onFailure(sources, true);
       throw e;
     }

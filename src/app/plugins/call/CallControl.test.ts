@@ -216,6 +216,36 @@ describe('CallControl capture failures', () => {
     expect(refused).not.toHaveBeenCalled();
   });
 
+  it('does not put the same question to the user twice for one attempt', async () => {
+    // LiveKit retries a failed capture at once, with a looser device match.
+    const ask = vi.fn(failWith('NotAllowedError'));
+    const { refused, capture } = sendsOnly(new CallControlState(true, false, true), ask);
+    await expect(capture({ audio: { deviceId: { exact: 'a' } } })).rejects.toThrow();
+    await expect(capture({ audio: { deviceId: 'a' } })).rejects.toMatchObject({
+      name: 'NotAllowedError',
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenCalledTimes(1);
+
+    // The other device is another question.
+    await expect(capture({ video: true })).rejects.toThrow();
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when the user tries again later', async () => {
+    vi.useFakeTimers();
+    try {
+      const ask = vi.fn(failWith('NotAllowedError'));
+      const { capture } = sendsOnly(new CallControlState(true, false, true), ask);
+      await expect(capture({ audio: true })).rejects.toThrow();
+      vi.advanceTimersByTime(1000);
+      await expect(capture({ audio: true })).rejects.toThrow();
+      expect(ask).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves a capture that works alone', async () => {
     const stream = {};
     const { send, refused, capture } = sendsOnly(
