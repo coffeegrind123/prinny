@@ -11,6 +11,7 @@ User-facing changes per commit. Most recent at the top.
 - `c5edefd` Fixed **no way to Android's settings from a call on Android 17** when the microphone or camera is blocked — broken in 4.11.318 only.
 - `43b8cc5` Fixed **the room's header sliding off the screen when the keyboard opens** on Android with a current WebView.
 - `a623925` Fixed **an unreadable clock and status icons** on Android when Prinny's theme differs from the system's.
+- `19d3153` Fixed **tapping a notification not opening the room** on Android, for rooms of version 12 — the default for new rooms on current servers.
 - `f91c7c8` Fixed **a voice message recorded during a call muting that call** in the background.
 - `6c48719` Fixed **Settings → Notifications crashing on Android** — opening it closed Settings and went back to Home, so notifications could not be turned on after declining them once.
 - `29d4c9c` Fixed **Ask again doing nothing on Android** after a permission was refused twice — Android stops asking by then, so the button now opens Prinny's page in the system settings. Applies to the microphone, camera, location and notifications (shell half in `f3c71f9`).
