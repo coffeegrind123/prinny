@@ -489,6 +489,9 @@ export function CallEmbedProvider({ children }: CallEmbedProviderProps) {
           left: 0,
           width: '100%',
           height: '50%',
+          // On a phone the page is an opaque layer at 1 (MobileSwipeBack), and
+          // hid the call. The same level is enough: this comes later.
+          zIndex: screenSize === ScreenSize.Mobile ? 1 : undefined,
         }}
         ref={callEmbedRef}
       />
