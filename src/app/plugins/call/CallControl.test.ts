@@ -1,8 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientWidgetApi } from 'matrix-widget-api';
-import { CallControl } from './CallControl';
+import { CallControl, CallControlEvent } from './CallControl';
 import { CallControlState } from './CallControlState';
 import { ElementMediaStateDetail, ElementWidgetActions } from './types';
+
+const mocks = vi.hoisted(() => ({ getSystemPermissionStatus: vi.fn() }));
+vi.mock('../../utils/system-permissions', () => mocks);
 
 // CallControl watches Element Call's DOM; node has no MutationObserver.
 class NoopObserver {
@@ -112,5 +115,115 @@ describe('CallControl hold', () => {
     await expect(control.hold()).resolves.toBe(false);
     await control.unhold();
     expect(control.microphone).toBe(true);
+  });
+});
+
+describe('CallControl capture failures', () => {
+  const sendsOnly = (
+    state: CallControlState,
+    getUserMedia: (constraints: MediaStreamConstraints) => Promise<unknown>,
+  ) => {
+    const mediaDevices = { getUserMedia };
+    const send = vi.fn(async (_action: string, _data: unknown) => ({}));
+    const call = { transport: { send } } as unknown as ClientWidgetApi;
+    const iframe = {
+      contentDocument: { querySelectorAll: () => [], querySelector: () => null },
+      contentWindow: { navigator: { mediaDevices } },
+    } as unknown as HTMLIFrameElement;
+    const control = new CallControl(state, call, iframe);
+    control.watchCapture();
+    const refused = vi.fn();
+    control.on(CallControlEvent.CaptureRefused, refused);
+    const capture = (constraints: MediaStreamConstraints) =>
+      (mediaDevices.getUserMedia as (c: MediaStreamConstraints) => Promise<unknown>)(constraints);
+    return { control, send, refused, capture };
+  };
+  const failWith = (name: string) => async () => {
+    throw new DOMException('no', name);
+  };
+  const sentStates = (send: ReturnType<typeof vi.fn>) => send.mock.calls.map(([, data]) => data);
+
+  beforeEach(() => {
+    mocks.getSystemPermissionStatus.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('shows the microphone off when it was refused while joining', async () => {
+    const { control, send, refused, capture } = sendsOnly(
+      new CallControlState(true, false, true),
+      failWith('NotAllowedError'),
+    );
+    await expect(capture({ audio: { echoCancellation: true } })).rejects.toThrow();
+
+    await vi.waitFor(() => expect(refused).toHaveBeenCalledWith(['microphone']));
+    expect(control.microphone).toBe(false);
+    expect(sentStates(send)).toEqual([{ audio_enabled: false, video_enabled: false }]);
+  });
+
+  it('answers a toggle the widget never answers', async () => {
+    const { control, capture } = sendsOnly(
+      new CallControlState(true, false, true),
+      failWith('NotAllowedError'),
+    );
+    const toggled = control.toggleVideo();
+    await expect(capture({ video: true })).rejects.toThrow();
+
+    await toggled;
+    expect(control.video).toBe(false);
+    expect(control.microphone).toBe(true);
+  });
+
+  it('keeps an allowed microphone when only the camera was refused', async () => {
+    mocks.getSystemPermissionStatus.mockImplementation(async (source: string) => ({
+      granted: source === 'microphone',
+      canAskAgain: false,
+    }));
+    const microphoneOnly = {};
+    const { send, refused, capture } = sendsOnly(
+      new CallControlState(true, true, true),
+      async (constraints) => {
+        if (constraints.video) throw new DOMException('no', 'NotAllowedError');
+        return microphoneOnly;
+      },
+    );
+    await expect(capture({ audio: true, video: true })).resolves.toBe(microphoneOnly);
+
+    expect(refused).toHaveBeenCalledWith(['camera']);
+    expect(sentStates(send)).toEqual([{ audio_enabled: true, video_enabled: false }]);
+  });
+
+  it('turns both off when both were refused', async () => {
+    const { control, refused, capture } = sendsOnly(
+      new CallControlState(true, true, true),
+      failWith('NotAllowedError'),
+    );
+    await expect(capture({ audio: true, video: true })).rejects.toThrow();
+
+    expect(refused).toHaveBeenCalledWith(['microphone', 'camera']);
+    expect(control.microphone).toBe(false);
+    expect(control.video).toBe(false);
+  });
+
+  it('answers the toggle, and blames no permission, when the device is busy', async () => {
+    const { control, refused, capture } = sendsOnly(
+      new CallControlState(true, false, true),
+      failWith('NotReadableError'),
+    );
+    const toggled = control.toggleVideo();
+    await expect(capture({ video: true })).rejects.toThrow();
+
+    await toggled;
+    expect(control.microphone).toBe(true);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
+  it('leaves a capture that works alone', async () => {
+    const stream = {};
+    const { send, refused, capture } = sendsOnly(
+      new CallControlState(true, true, true),
+      async () => stream,
+    );
+    await expect(capture({ audio: true })).resolves.toBe(stream);
+    expect(send).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
   });
 });

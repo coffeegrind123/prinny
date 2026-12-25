@@ -40,6 +40,7 @@ import {
 import { callChatAtom, callEmbedAtom } from '../state/callEmbed';
 import { openCaptureSession } from '../utils/screen-share';
 import { CallEmbed } from '../plugins/call';
+import { CallPermissionPrompt } from '../features/call/CallPermissionPrompt';
 import { useSelectedRoom } from '../hooks/router/useSelectedRoom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
 import { useMatrixClient } from '../hooks/useMatrixClient';
@@ -474,6 +475,7 @@ export function CallEmbedProvider({ children }: CallEmbedProviderProps) {
   return (
     <CallEmbedContextProvider value={callEmbed}>
       {callEmbed && <CallUtils embed={callEmbed} />}
+      {callEmbed && <CallPermissionPrompt embed={callEmbed} />}
       <CallEmbedRefContextProvider value={callEmbedRef}>
         <IncomingCallListener callEmbed={callEmbed} joined={joined} />
         {children}

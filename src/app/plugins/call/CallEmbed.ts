@@ -233,6 +233,9 @@ export class CallEmbed {
       this.control.startObserving();
     };
 
+    // Before the widget is given its capabilities, so before it can join.
+    this.disposables.push(this.onPreparing(() => this.control.watchCapture()));
+
     let initialMediaEvent = true;
     this.disposables.push(
       this.listenAction<ElementMediaStateDetail>(ElementWidgetActions.DeviceMute, (evt) => {

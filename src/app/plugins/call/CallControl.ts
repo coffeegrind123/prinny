@@ -1,12 +1,15 @@
 import { ClientWidgetApi } from 'matrix-widget-api';
 import EventEmitter from 'events';
 import { CallControlState } from './CallControlState';
+import { CaptureSource, watchCaptureFailures } from './captureFailures';
 import { ElementMediaStateDetail, ElementMediaStatePayload, ElementWidgetActions } from './types';
 
 export enum CallControlEvent {
   StateUpdate = 'state_update',
   /** Emitted only for toggles the user made, with the values they chose. */
   UserToggle = 'user_toggle',
+  /** Emitted with the sources the platform refused to open. */
+  CaptureRefused = 'capture_refused',
 }
 
 export class CallControl extends EventEmitter implements CallControlState {
@@ -130,6 +133,59 @@ export class CallControl extends EventEmitter implements CallControlState {
     this.onBodyMutation();
   }
 
+  /**
+   * Call once the widget's own document is loaded, before it joins: the frame
+   * starts out on a blank page with a `navigator` of its own.
+   */
+  public watchCapture() {
+    const mediaDevices = this.iframe.contentWindow?.navigator.mediaDevices;
+    if (!mediaDevices) return;
+    watchCaptureFailures(mediaDevices, (sources, refused) => {
+      if (!refused) {
+        this.settleMediaState();
+        return;
+      }
+      // The widget still shows these as on after a refused join.
+      this.switchSources(sources, false);
+      this.emit(CallControlEvent.CaptureRefused, sources);
+    });
+  }
+
+  /** Turns on what was refused before, once it is allowed. */
+  public turnOn(sources: CaptureSource[]) {
+    this.switchSources(sources, true);
+  }
+
+  private switchSources(sources: CaptureSource[], on: boolean) {
+    const microphone = sources.includes('microphone') ? on : this.microphone;
+    const video = sources.includes('camera') ? on : this.video;
+
+    // Turning on shows once the widget reports it. Turning off may change
+    // nothing for the widget, and then it reports nothing.
+    if (!on) {
+      this.state = new CallControlState(
+        microphone,
+        video,
+        this.sound,
+        this.screenshare,
+        this.spotlight,
+      );
+      this.emitStateUpdate();
+      this.settleMediaState();
+    }
+
+    this.call.transport
+      .send(ElementWidgetActions.DeviceMute, { audio_enabled: microphone, video_enabled: video })
+      .catch((e) => {
+        console.warn('[call] the widget did not take the new media state:', e);
+      });
+  }
+
+  private settleMediaState() {
+    this.mediaStatePromiseResolver?.();
+    this.mediaStatePromiseResolver = undefined;
+  }
+
   private onBodyMutation() {
     if (!this.document) return;
 
@@ -169,13 +225,14 @@ export class CallControl extends EventEmitter implements CallControlState {
   }
 
   private async setMediaState(state: ElementMediaStatePayload) {
-    const data = await this.call.transport.send(ElementWidgetActions.DeviceMute, state);
-    return new Promise<typeof data>((resolve) => {
-      if (this.mediaStatePromiseResolver) {
-        this.mediaStatePromiseResolver();
-      }
-      this.mediaStatePromiseResolver = () => resolve(data);
+    this.settleMediaState();
+    // Before sending: a refused device can be reported ahead of the reply.
+    const settled = new Promise<void>((resolve) => {
+      this.mediaStatePromiseResolver = resolve;
     });
+    const data = await this.call.transport.send(ElementWidgetActions.DeviceMute, state);
+    await settled;
+    return data;
   }
 
   private setSound(sound: boolean): void {
@@ -206,10 +263,7 @@ export class CallControl extends EventEmitter implements CallControlState {
       this.toggleSound();
     }
 
-    if (this.mediaStatePromiseResolver) {
-      this.mediaStatePromiseResolver();
-      this.mediaStatePromiseResolver = undefined;
-    }
+    this.settleMediaState();
   }
 
   private onControlMutation() {
