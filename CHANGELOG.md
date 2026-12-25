@@ -12,6 +12,7 @@ User-facing changes per commit. Most recent at the top.
 - `c9780c1` Fixed **calls hiding that the microphone or camera was refused** — the button showed the microphone as on while nobody could hear you, or stopped responding. It now shows what is really on, and on Android a dialog opens the system settings when Android no longer asks; allow it there and it comes on in the same call.
 - `c9780c1` Fixed **losing the microphone in a video call when only the camera was refused**.
 - `39c498c` Fixed **Prinny crashing on Android 15 and newer after 6 hours in the background** — notifications stopped until you opened it again. The background service now uses a type without that limit.
+- `5d3c1f7` Fixed **Back closing Prinny completely on Android** — it ended a call, and messages stopped arriving. Prinny now stays open in the background, as with Home.
 - `39c498c` Fixed **others no longer hearing you in a call on Android 11 to 13** a few seconds after you switched apps or locked the screen.
 - `39c498c` Fixed **the background service not being restarted on Android 12 and newer** when the system had stopped it, and a crash at start on Android 7 to 9.
 - `91ecdb2` Fixed **one "Don't allow" counting twice** on Android when a certain microphone or camera is chosen in Settings — a second dialog opened at once, and refusing that one is permanent.
