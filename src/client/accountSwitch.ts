@@ -10,6 +10,7 @@ import {
 } from '../app/state/accounts';
 import { OAuthTokens, storeSession } from '../app/state/sessions';
 import { getOriginBaseUrl } from '../app/pages/pathUtils';
+import { clearPushSession } from '../app/utils/mobile-push';
 import { settleWithin } from '../app/utils/settleWithin';
 import { settleTokenRefresh } from './oauthTokens';
 import { removeActivePusher } from './pushers';
@@ -29,6 +30,7 @@ const leaveAccount = async (mx?: MatrixClient): Promise<void> => {
     mx.stopClient();
   }
   if (userId) await settleTokenRefresh(userId);
+  await clearPushSession();
 };
 
 /**

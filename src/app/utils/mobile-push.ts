@@ -155,6 +155,72 @@ export function onRegistrationFailed(callback: (reason: string) => void): Promis
   });
 }
 
+export interface PushSession {
+  userId: string;
+  baseUrl: string;
+  accessToken: string;
+  refreshToken?: string;
+  oauthClientId?: string;
+}
+
+/** Tokens the native side renewed while there was no page; `spent` are those it used up. */
+export interface RenewedTokens {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+  spent: string[];
+}
+
+let pushSessionShared = false;
+
+/**
+ * Give the native side the session, encrypted there, so that it can ask the
+ * server about a pushed call while Prinny is closed (PushSession.kt).
+ */
+export async function sharePushSession(session: PushSession): Promise<void> {
+  const { userId, baseUrl, accessToken, refreshToken, oauthClientId } = session;
+  await invoke('plugin:unifiedpush|set_push_session', {
+    userId,
+    baseUrl,
+    accessToken,
+    refreshToken,
+    clientId: oauthClientId,
+  });
+  pushSessionShared = true;
+}
+
+/** After the page renewed its tokens. Only for a session that was shared before. */
+export async function updatePushSession(session: PushSession): Promise<void> {
+  if (!pushSessionShared) return;
+  try {
+    await sharePushSession(session);
+  } catch (err) {
+    console.error('[push] the native side keeps an old token:', err);
+  }
+}
+
+/** At sign-out, and before another account takes over. */
+export async function clearPushSession(): Promise<void> {
+  if (!(await isAndroid())) return;
+  pushSessionShared = false;
+  try {
+    await invoke('plugin:unifiedpush|clear_push_session');
+  } catch (err) {
+    console.error('[push] the native side keeps the session:', err);
+  }
+}
+
+export async function getRenewedTokens(): Promise<RenewedTokens | undefined> {
+  if (!(await isAndroid())) return undefined;
+  try {
+    const renewed = await invoke<Partial<RenewedTokens>>('plugin:unifiedpush|get_renewed_tokens');
+    return renewed.userId ? (renewed as RenewedTokens) : undefined;
+  } catch (err) {
+    console.error('[push] could not ask for renewed tokens:', err);
+    return undefined;
+  }
+}
+
 /**
  * Foreground service — keeps the Matrix WebSocket alive in the background
  * on GrapheneOS and other de-Googled devices without FCM.

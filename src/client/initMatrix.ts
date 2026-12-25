@@ -43,6 +43,7 @@ import { disposeSyncStorePersistence, installSyncStorePersistence } from './sync
 import { ensureCallNotificationRule } from '../app/utils/callNotificationRule';
 import { applyCachedSyncPresence } from '../app/state/ownPresence';
 import { retrySyncStartupVersionsCheck } from './syncStartupVersions';
+import { clearPushSession } from '../app/utils/mobile-push';
 import { settleWithin } from '../app/utils/settleWithin';
 import {
   clearTokenHandoff,
@@ -472,6 +473,7 @@ export const endSession = async (
   { endedByServer = false }: { endedByServer?: boolean } = {},
 ): Promise<void> => {
   await clearTokenHandoff(userId);
+  await clearPushSession();
   const next = forgetAccount(userId, { keepListed: endedByServer });
   if (!next) {
     window.location.reload();
@@ -523,6 +525,7 @@ export const clearLoginData = async () => {
   const dbs = await window.indexedDB.databases();
   await deleteDatabases(dbs.flatMap(({ name }) => name ?? []));
 
+  await clearPushSession();
   wipeDevice();
   window.location.reload();
 };

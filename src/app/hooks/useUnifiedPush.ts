@@ -11,10 +11,12 @@ import {
   onPushMessage,
   onRegistrationFailed,
   onUnregistered,
+  sharePushSession,
   startForegroundService,
   stopForegroundService,
 } from '../utils/mobile-push';
 import { notePusher } from '../../client/pushers';
+import { getActiveSession } from '../state/sessions';
 import { errorMessage } from '../utils/errorMessage';
 
 const UP_APP_ID = 'in.prinny.app.unifiedpush';
@@ -284,6 +286,12 @@ export function useUnifiedPush(mx: MatrixClient | undefined) {
       }
 
       if (endpoint) {
+        const session = getActiveSession();
+        if (session && !cancelled) {
+          await sharePushSession(session).catch((err) => {
+            console.error('[UnifiedPush] Encrypted calls will not ring while closed:', err);
+          });
+        }
         await registerMatrixPusher(mx, endpoint);
       }
 

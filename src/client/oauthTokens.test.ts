@@ -7,6 +7,7 @@ import { pushSessionToSW } from '../sw-session';
 import { sessionStorageKey, writeSession } from '../app/state/accounts';
 import { getStoredTokens } from '../app/state/sessions';
 import {
+  adoptRenewedTokens,
   createOAuthFetch,
   createTokenRefreshHandler,
   followStoredTokens,
@@ -300,5 +301,39 @@ describe('following other tabs', () => {
     store('A2', 'R1');
     target.dispatchEvent(Object.assign(new Event('storage'), { key: 'settings' }));
     expect(opts.accessToken).toBe('A1');
+  });
+});
+
+describe('adoptRenewedTokens', () => {
+  const renewed = { userId: USER, accessToken: 'A3', refreshToken: 'R3', spent: ['R1', 'R2'] };
+  const handoff = () => {
+    const written: TokenRecord[] = [];
+    return {
+      written,
+      read: async () => undefined,
+      write: async (record: TokenRecord) => void written.push(record),
+    };
+  };
+
+  it('continues from what Android renewed while the page was gone', async () => {
+    store('A1', 'R1');
+    const h = handoff();
+    await adoptRenewedTokens(USER, renewed, h);
+    expect(stored()).toEqual({ accessToken: 'A3', refreshToken: 'R3' });
+    expect(h.written).toEqual([{ accessToken: 'A3', refreshToken: 'R3', spent: ['R1', 'R2'] }]);
+  });
+
+  // Taking an older pair would sign the user out.
+  it('keeps its own tokens when they are not the ones that were spent', async () => {
+    store('A9', 'R9');
+    await adoptRenewedTokens(USER, renewed, handoff());
+    expect(stored()).toEqual({ accessToken: 'A9', refreshToken: 'R9' });
+  });
+
+  it("does not take another account's tokens, or none", async () => {
+    store('A1', 'R1');
+    await adoptRenewedTokens(USER, { ...renewed, userId: '@bob:hs' }, handoff());
+    await adoptRenewedTokens(USER, undefined, handoff());
+    expect(stored()).toEqual({ accessToken: 'A1', refreshToken: 'R1' });
   });
 });

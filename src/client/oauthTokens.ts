@@ -1,7 +1,8 @@
 import type { MatrixClient } from 'matrix-js-sdk';
 import type { AccessTokens } from 'matrix-js-sdk/lib/http-api';
-import { sessionStorageKey } from '../app/state/accounts';
+import { readSession, sessionStorageKey } from '../app/state/accounts';
 import { getStoredTokens, setStoredTokens } from '../app/state/sessions';
+import { RenewedTokens, updatePushSession } from '../app/utils/mobile-push';
 import { settleWithin } from '../app/utils/settleWithin';
 import { pushSessionToSW } from '../sw-session';
 
@@ -190,7 +191,30 @@ export const createTokenRefreshHandler =
   ({ accessToken, refreshToken }: AccessTokens): void => {
     setStoredTokens(userId, accessToken, refreshToken);
     pushSessionToSW(baseUrl, accessToken);
+    const session = readSession(userId);
+    if (session) updatePushSession(session);
   };
+
+/**
+ * Take over the tokens that the Android app renewed while no page was running. Only when they
+ * continue from the refresh token stored here: anything else is older than what this page has.
+ */
+export const adoptRenewedTokens = async (
+  userId: string,
+  renewed: RenewedTokens | undefined,
+  handoff: TokenHandoff = indexedDbHandoff(userId),
+): Promise<void> => {
+  const { refreshToken } = getStoredTokens(userId);
+  if (renewed?.userId !== userId || !refreshToken || !renewed.spent.includes(refreshToken)) return;
+  setStoredTokens(userId, renewed.accessToken, renewed.refreshToken);
+  await handoff
+    .write({
+      accessToken: renewed.accessToken,
+      refreshToken: renewed.refreshToken,
+      spent: renewed.spent.filter((token) => token !== renewed.refreshToken),
+    })
+    .catch(() => undefined);
+};
 
 /**
  * Adopt tokens another tab stored. The SDK keeps the pair in `http.opts`, which is the object its

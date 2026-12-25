@@ -26,6 +26,8 @@ import {
   logoutClient,
   startClient,
 } from '../../../client/initMatrix';
+import { adoptRenewedTokens } from '../../../client/oauthTokens';
+import { getRenewedTokens } from '../../utils/mobile-push';
 import { logoutReason, rememberLogoutReason } from '../../../client/sessionEnd';
 import { OtherAccounts } from '../../components/OtherAccounts';
 import { SplashScreen } from '../../components/splash-screen';
@@ -213,7 +215,9 @@ export function ClientRoot({ children }: ClientRootProps) {
   const { baseUrl, userId } = getActiveSession() ?? {};
 
   const [loadState, loadMatrix] = useAsyncCallback<MatrixClient, Error, []>(
-    useCallback(() => {
+    useCallback(async () => {
+      const stored = getActiveSession();
+      if (stored?.refreshToken) await adoptRenewedTokens(stored.userId, await getRenewedTokens());
       const session = getActiveSession();
       if (!session) {
         throw new Error('No session Found!');
