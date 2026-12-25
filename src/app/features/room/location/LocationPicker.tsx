@@ -190,7 +190,8 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                   </Text>
                 )}
 
-                <Box gap="200" wrap="Wrap">
+                {/* The dialog has a height limit; let the map give way, not the buttons. */}
+                <Box gap="200" wrap="Wrap" shrink="No">
                   <Button
                     size="300"
                     radii="300"
@@ -209,6 +210,18 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                   >
                     <Text size="B300">Use my location</Text>
                   </Button>
+                  {blocked && (liveError || locateState.status === AsyncStatus.Error) && (
+                    <Button
+                      size="300"
+                      radii="300"
+                      variant="Secondary"
+                      fill="Soft"
+                      outlined
+                      onClick={openSettings}
+                    >
+                      <Text size="B300">Open settings</Text>
+                    </Button>
+                  )}
                 </Box>
 
                 {position && (
@@ -235,7 +248,7 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                   to unsend it.
                 </Text>
 
-                <Box direction="Column" gap="100">
+                <Box direction="Column" gap="100" shrink="No">
                   <Text size="L400">Or share live</Text>
                   <Text size="T200" priority="300">
                     Your position is published to this room every 30 seconds until the time runs out
@@ -280,21 +293,6 @@ export function LocationPicker({ room, threadRootId, requestClose }: LocationPic
                     </Text>
                   )}
                 </Box>
-
-                {blocked && (liveError || locateState.status === AsyncStatus.Error) && (
-                  <Box>
-                    <Button
-                      size="300"
-                      radii="300"
-                      variant="Secondary"
-                      fill="Soft"
-                      outlined
-                      onClick={openSettings}
-                    >
-                      <Text size="B300">Open settings</Text>
-                    </Button>
-                  </Box>
-                )}
 
                 <DialogActions onCancel={requestClose}>
                   <Button
