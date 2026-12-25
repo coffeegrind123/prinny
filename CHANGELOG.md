@@ -4,6 +4,8 @@ User-facing changes per commit. Most recent at the top.
 
 ## 25.12.2026
 
+- `a399b82` Added **ringing for incoming calls on Android while Prinny is closed**, in encrypted chats too. It needs a push app such as ntfy. For this, Prinny keeps your sign-in encrypted with Android's keystore, so that it can ask your server whether a push is a call and whether it still rings. Answer starts Prinny and joins (page half in `ba05d1f`). In encrypted chats, Decline only silences this phone.
+- `a399b82` Fixed **"Connected to Matrix" staying up on Android after Prinny was swiped away**, when nothing was connected.
 - `a43b412` Fixed **the screen staying dark while a call rings on a locked phone** — new in 4.11.321.
 - `c12c63b` Added **ringing for incoming calls on Android while Prinny is in the background** — a call notification with your ringtone, Answer and Decline. Answer opens the room and joins (native half in `af8431e`). Prinny still has to be running: swiped away, it does not ring yet.
 - `c3100a8` Fixed **the caller never learning that you rejected a call**, and the incoming call dialog staying open after you answered or rejected on another device, or after the ring ran out.
