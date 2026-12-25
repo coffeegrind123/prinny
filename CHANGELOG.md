@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 25.12.2026
 
+- `a43b412` Fixed **the screen staying dark while a call rings on a locked phone** — new in 4.11.321.
 - `c12c63b` Added **ringing for incoming calls on Android while Prinny is in the background** — a call notification with your ringtone, Answer and Decline. Answer opens the room and joins (native half in `af8431e`). Prinny still has to be running: swiped away, it does not ring yet.
 - `c3100a8` Fixed **the caller never learning that you rejected a call**, and the incoming call dialog staying open after you answered or rejected on another device, or after the ring ran out.
 - `feb5cd2` Fixed **calls being invisible on phones** — nobody's picture or tile was shown, only the buttons. The call was drawn behind the page.
