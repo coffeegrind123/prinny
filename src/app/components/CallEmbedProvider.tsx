@@ -51,13 +51,16 @@ import { useCallMembersChange, useCallSession } from '../hooks/useCall';
 import { useRoomAvatar, useRoomName } from '../hooks/useRoomMeta';
 import { mDirectAtom } from '../state/mDirectList';
 import { useMediaAuthentication } from '../hooks/useMediaAuthentication';
-import { mxcUrlToHttp } from '../utils/matrix';
+import { getMxIdLocalPart, mxcUrlToHttp } from '../utils/matrix';
 import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
 import { holdForegroundMicrophone } from '../utils/mobile-push';
+import { useCallNotification } from '../hooks/useCallNotification';
 import { declineRing, isOwnDecline, isRingOver, Ring } from '../plugins/call/ring';
-import { getStateEvent } from '../utils/room';
-import { Membership, StateEvent } from '../../types/matrix/room';
+import { archivedDirectsAtom } from '../state/archivedDirects';
+import { callerLabel } from '../utils/call-notification';
+import { getMemberDisplayName, getNotificationType, getStateEvent } from '../utils/room';
+import { Membership, NotificationType, StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
 import { getRoomCreatorsForRoomId } from '../hooks/useRoomCreators';
 import { getRoomPermissionsAPI } from '../hooks/useRoomPermissions';
@@ -88,6 +91,9 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   const { room } = info;
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const archivedDirects = useAtomValue(archivedDirectsAtom);
+  const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
+  const [contentMode] = useSetting(settingsAtom, 'notificationContentMode');
   const [soundPack] = useSetting(settingsAtom, 'soundPack');
   // The master "Notification Sound" switch covers the incoming-call ring too: someone who has
   // turned sounds off should not be rung at full volume. The call dialog still appears.
@@ -165,6 +171,38 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   const answer = () => onAnswer(room, video);
   const decline = () => (dm ? onReject(info) : onIgnore());
 
+  const notifies =
+    showNotifications &&
+    !archivedDirects.has(room.roomId) &&
+    getNotificationType(mx, room.roomId) !== NotificationType.Mute;
+  const senderName =
+    getMemberDisplayName(room, info.sender) ?? getMxIdLocalPart(info.sender) ?? info.sender;
+  const caller = callerLabel(senderName, dm ? undefined : roomName);
+  const inSystemNotification = useCallNotification(
+    notifies
+      ? {
+          eventId: info.ringEventId,
+          roomId: room.roomId,
+          name: contentMode === 'hidden' ? 'Incoming call' : caller,
+          video,
+          silent: !rings,
+          expiresAt,
+          icon:
+            avatarUrl && contentMode !== 'hidden'
+              ? {
+                  url: avatarUrl,
+                  accessToken: (useAuthentication && mx.getAccessToken()) || undefined,
+                  homeserver: mx.baseUrl,
+                }
+              : undefined,
+        }
+      : undefined,
+    () => {
+      if (canAnswer) answer();
+    },
+    decline,
+  );
+
   const playSound = useCallback(() => {
     const audioElement = audioRef.current;
     // A browser that blocks autoplay rejects here; the dialog is the notice that matters.
@@ -172,10 +210,14 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
   }, []);
 
   useEffect(() => {
+    if (inSystemNotification) {
+      audioRef.current?.pause();
+      return;
+    }
     if (rings) {
       playSound();
     }
-  }, [playSound, rings]);
+  }, [playSound, rings, inSystemNotification]);
 
   return (
     <>
