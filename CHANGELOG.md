@@ -12,6 +12,7 @@ User-facing changes per commit. Most recent at the top.
 - `43b8cc5` Fixed **the room's header sliding off the screen when the keyboard opens** on Android with a current WebView.
 - `a623925` Fixed **an unreadable clock and status icons** on Android when Prinny's theme differs from the system's.
 - `19d3153` Fixed **tapping a notification not opening the room** on Android, for rooms of version 12 — the default for new rooms on current servers.
+- `db6bad1` Fixed **updates on Android not asking to be installed** once downloaded, on Android 13 and newer — the prompt only came the next time Prinny was opened.
 - `f91c7c8` Fixed **a voice message recorded during a call muting that call** in the background.
 - `6c48719` Fixed **Settings → Notifications crashing on Android** — opening it closed Settings and went back to Home, so notifications could not be turned on after declining them once.
 - `29d4c9c` Fixed **Ask again doing nothing on Android** after a permission was refused twice — Android stops asking by then, so the button now opens Prinny's page in the system settings. Applies to the microphone, camera, location and notifications (shell half in `f3c71f9`).
