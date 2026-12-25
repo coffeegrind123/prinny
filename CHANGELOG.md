@@ -8,6 +8,9 @@ User-facing changes per commit. Most recent at the top.
 - `29d4c9c` Fixed **Ask again doing nothing on Android** after a permission was refused twice — Android stops asking by then, so the button now opens Prinny's page in the system settings. Applies to the microphone, camera, location and notifications (shell half in `f3c71f9`).
 - `b89999a` Fixed **Prinny freezing on Android after refusing location access** — Share Location kept reopening the permission screen, several times a second, and never said it was refused.
 - `a3e8181` Fixed **buttons overlapping in Share Location** on phones when location access was refused.
+- `81866e1` Fixed **calls never starting in the desktop and Android apps** — Join kept spinning, because the app's own security policy blocked the call screen. The same applied to self-hosted copies using our `nginx.conf` or Docker image (`e64b9bb`): update your `nginx.conf` too if you copied it.
+- `c9780c1` Fixed **calls hiding that the microphone or camera was refused** — the button showed the microphone as on while nobody could hear you, or stopped responding. It now shows what is really on, and on Android a dialog opens the system settings when Android no longer asks; allow it there and it comes on in the same call.
+- `c9780c1` Fixed **losing the microphone in a video call when only the camera was refused**.
 
 ## 24.12.2026
 
