@@ -56,7 +56,7 @@ import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
 import { holdForegroundMicrophone } from '../utils/mobile-push';
 import { useCallNotification } from '../hooks/useCallNotification';
-import { declineRing, isOwnDecline, isRingOver, Ring } from '../plugins/call/ring';
+import { declineRing, isOwnDecline, isRingOver, Ring, wasRingSettled } from '../plugins/call/ring';
 import { archivedDirectsAtom } from '../state/archivedDirects';
 import {
   AnsweredCall,
@@ -110,11 +110,10 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
     ? (mxcUrlToHttp(mx, roomAvatar, useAuthentication, 96, 96, 'crop') ?? undefined)
     : undefined;
 
-  // The caller redacts the ring when they hang up or stop ringing: close the prompt. A redaction
-  // that arrived before this mounted shows on the event itself.
+  // The caller redacts the ring when they hang up or stop ringing: close the prompt.
   useEffect(() => {
     const { ringEventId } = info;
-    if (room.findEventById(ringEventId)?.isRedacted()) {
+    if (wasRingSettled(room, mx.getSafeUserId(), info.sender, ringEventId)) {
       onIgnore();
       return undefined;
     }

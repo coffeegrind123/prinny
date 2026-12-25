@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
-import { declineRing, isOwnDecline, isRingOver } from './ring';
+import { declineRing, isOwnDecline, isRingOver, wasRingSettled } from './ring';
 
 const ME = '@me:example.org';
 const RING = '$ring';
@@ -52,5 +52,46 @@ describe('isRingOver', () => {
     expect(isRingOver([], ME)).toBe(true);
     expect(isRingOver([{ userId: '@bob:example.org' }, { userId: ME }], ME)).toBe(true);
     expect(isRingOver([{ userId: '@bob:example.org' }], ME)).toBe(false);
+  });
+});
+
+describe('wasRingSettled', () => {
+  const BOB = '@bob:example.org';
+  const member = (sender: string, ts: number, inCall: boolean) =>
+    new MatrixEvent({
+      type: 'org.matrix.msc3401.call.member',
+      sender,
+      state_key: `_${sender}_DEVICE_m.call`,
+      origin_server_ts: ts,
+      content: inCall ? { application: 'm.call', call_id: '' } : {},
+    });
+  const settled = (members: MatrixEvent[], timeline: MatrixEvent[] = []) =>
+    wasRingSettled(
+      {
+        findEventById: () => new MatrixEvent({ event_id: RING, origin_server_ts: 100 }),
+        currentState: { getStateEvents: () => members },
+        getLiveTimeline: () => ({ getEvents: () => timeline }),
+      } as unknown as Room,
+      ME,
+      BOB,
+      RING,
+    );
+
+  it('still rings while the caller waits', () => {
+    expect(settled([member(BOB, 99, true)])).toBe(false);
+  });
+
+  it('is over when the caller has left', () => {
+    expect(settled([member(BOB, 110, false)])).toBe(true);
+  });
+
+  it('is over when we answered elsewhere, not when an old membership was left behind', () => {
+    expect(settled([member(BOB, 99, true), member(ME, 110, true)])).toBe(true);
+    expect(settled([member(BOB, 99, true), member(ME, 50, true)])).toBe(false);
+  });
+
+  it('is over when we declined, for one from the notification of a closed app', () => {
+    const decline = event('org.matrix.msc4310.rtc.decline', ME, toRing);
+    expect(settled([member(BOB, 99, true)], [decline])).toBe(true);
   });
 });

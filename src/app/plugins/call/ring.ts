@@ -1,4 +1,5 @@
 import { EventType, MatrixClient, MatrixEvent, RelationType, Room } from 'matrix-js-sdk';
+import { StateEvent } from '../../../types/matrix/room';
 
 export type Ring = {
   room: Room;
@@ -24,3 +25,34 @@ export const isOwnDecline = (event: MatrixEvent, userId: string, ringEventId: st
 /** Whether the call goes on without needing an answer here: it is over, or we are in it already. */
 export const isRingOver = (members: { userId?: string }[], userId: string): boolean =>
   members.length === 0 || members.some((member) => member.userId === userId);
+
+/**
+ * Whether the ring was settled before anyone here looked: a page that starts for a call gets the
+ * ring and what followed in one sync, and no change is reported for what it never saw.
+ */
+export const wasRingSettled = (
+  room: Room,
+  userId: string,
+  caller: string,
+  ringEventId: string,
+): boolean => {
+  const ring = room.findEventById(ringEventId);
+  if (!ring) return false;
+  if (ring.isRedacted()) return true;
+
+  const memberships = room.currentState.getStateEvents(StateEvent.GroupCallMemberPrefix);
+  const isActive = (event: MatrixEvent) => 'application' in event.getContent();
+  // A caller without any membership is not proof: newer ones are not room state.
+  const callers = memberships.filter((event) => event.getSender() === caller);
+  if (callers.length > 0 && !callers.some(isActive)) return true;
+  // Only since the ring: one left behind by a crash says nothing about this call.
+  if (
+    memberships.some((e) => e.getSender() === userId && isActive(e) && e.getTs() > ring.getTs())
+  ) {
+    return true;
+  }
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .some((event) => isOwnDecline(event, userId, ringEventId));
+};
