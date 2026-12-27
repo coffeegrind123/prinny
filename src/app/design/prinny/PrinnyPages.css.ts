@@ -495,6 +495,24 @@ globalStyle(scoped(`${authContent} p a`), { textDecoration: 'underline' });
 // It is painted behind the picture, whose corners are round.
 globalStyle(scoped(sel(person.UserAvatarContainer)), { borderRadius: '28%' });
 
+/*
+ * The status bubble lies half on the banner, which can be any picture, and half
+ * on the card. The darkest surface with an edge in the text's colour and a
+ * shadow stands off both.
+ */
+const bubble = sel(person.UserHeroStatus);
+const bubbleEdge = `color-mix(in srgb, ${design.Ink.Main} 45%, transparent)`;
+globalStyle(scoped(bubble, `${bubble}::before`, `${bubble}::after`), {
+  backgroundColor: design.Surface.Canvas,
+  borderColor: bubbleEdge,
+  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+});
+globalStyle(scoped(bubble), {
+  padding: `${toRem(6)} ${toRem(12)}`,
+  color: design.Ink.Main,
+  fontWeight: config.fontWeight.W500,
+});
+
 globalStyle(scoped(`${sel(person.UserHero)} + div ${textSize('H4')}`), {
   fontSize: config.fontSize.H2,
   lineHeight: config.lineHeight.H2,
