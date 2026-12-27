@@ -312,11 +312,45 @@ export const stripVxQuoteLink = (text: string, quotedId: unknown): string => {
   return text.replace(trailing, '');
 };
 
+/** A picture in a Bluesky post, whichever embed it came in. */
+export type BskyImage = {
+  thumb?: string;
+  fullsize: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+};
+
+/**
+ * The pictures of a Bluesky embed view, its own or, beside a quote, under `media`:
+ *
+ *   images#view    images[]  { thumb, fullsize }        up to four
+ *   gallery#view   items[]   { thumbnail, fullsize }    more; other kinds may join
+ */
+export const bskyEmbedImages = (embed: any): BskyImage[] => {
+  const lists = [embed?.images, embed?.items, embed?.media?.images, embed?.media?.items];
+  const views: any[] = lists.find(Array.isArray) ?? [];
+  return views.flatMap((view) => {
+    const thumb = webUrl(view?.thumb) ?? webUrl(view?.thumbnail);
+    const fullsize = webUrl(view?.fullsize) ?? thumb;
+    if (!fullsize) {
+      return [];
+    }
+    return {
+      thumb,
+      fullsize,
+      alt: str(view.alt) || undefined,
+      width: positive(view.aspectRatio?.width),
+      height: positive(view.aspectRatio?.height),
+    };
+  });
+};
+
 /**
  * Normalise a Bluesky post's embed view into this module's media shape.
  *
- * Handles the three embed views a post's pictures can arrive in: `images#view`
- * directly, the same nested under `recordWithMedia#view`, and `video#view`
+ * Handles the embed views a post's pictures can arrive in (`bskyEmbedImages`), the
+ * same nested under `recordWithMedia#view`, and `video#view`
  * (always an HLS playlist). `external#view` is included only when it is
  * actually a picture the author chose to post — a Tenor GIF or another
  * animated image — and not when it is a link card, which is the site-meta
@@ -326,26 +360,18 @@ const bskyEmbedMedia = (view: any): SocialEmbedMedia[] => {
   const embed = view ?? {};
   const media: SocialEmbedMedia[] = [];
 
-  const images: any[] = Array.isArray(embed.images)
-    ? embed.images
-    : Array.isArray(embed.media?.images)
-      ? embed.media.images
-      : [];
-
-  images.forEach((img: any) => {
-    const url = webUrl(img?.fullsize) ?? webUrl(img?.thumb);
-    if (!url) return;
+  bskyEmbedImages(embed).forEach(({ thumb, fullsize, alt, width, height }) =>
     media.push({
-      url,
+      url: fullsize,
       type: 'image',
-      thumbnailUrl: webUrl(img?.thumb),
+      thumbnailUrl: thumb,
       gif: false,
       hls: false,
-      width: positive(img?.aspectRatio?.width),
-      height: positive(img?.aspectRatio?.height),
-      alt: typeof img?.alt === 'string' && img.alt ? img.alt : undefined,
-    });
-  });
+      width,
+      height,
+      alt,
+    }),
+  );
 
   const videoView =
     embed.$type === 'app.bsky.embed.video#view'

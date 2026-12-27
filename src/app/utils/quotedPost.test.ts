@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bskyQuotedPost, bskyThreadToPost, vxQuotedPost } from './socialEmbed';
+import { bskyPostMedia, bskyQuotedPost, bskyThreadToPost, vxQuotedPost } from './socialEmbed';
 
 const author = { handle: 'bob.example', displayName: 'Bob' };
 const uri = 'at://did:plc:abc/app.bsky.feed.post/3kxyz';
@@ -79,6 +79,39 @@ describe('bskyQuotedPost', () => {
 
   it('links nowhere when the address is not a post’s', () => {
     expect(bskyQuotedPost(quoting({ ...viewRecord(), uri: 'javascript:x' }))?.url).toBeUndefined();
+  });
+});
+
+describe('a Bluesky gallery', () => {
+  const item = (name: string) => ({
+    $type: 'app.bsky.embed.gallery#viewImage',
+    thumbnail: `https://cdn.example/${name}@small.jpg`,
+    fullsize: `https://cdn.example/${name}.jpg`,
+    alt: name,
+    aspectRatio: { width: 4, height: 3 },
+  });
+  const gallery = { $type: 'app.bsky.embed.gallery#view', items: ['a', 'b', 'c'].map(item) };
+  const urls = ['a', 'b', 'c'].map((name) => `https://cdn.example/${name}.jpg`);
+
+  it('gives its pictures, alone, beside a quote and inside one', () => {
+    const beside = { $type: 'app.bsky.embed.recordWithMedia#view', media: gallery };
+    [gallery, beside].forEach((embed) => {
+      const media = bskyPostMedia(thread(embed));
+      expect(media.map((m) => m.url)).toEqual(urls);
+      expect(media[0]).toMatchObject({
+        type: 'image',
+        thumbnailUrl: 'https://cdn.example/a@small.jpg',
+        alt: 'a',
+        width: 4,
+        height: 3,
+      });
+    });
+    expect(bskyQuotedPost(quoting(viewRecord([gallery])))?.media).toHaveLength(3);
+  });
+
+  it('skips an item of a kind it does not know', () => {
+    const mixed = { ...gallery, items: [item('a'), { $type: 'app.bsky.embed.gallery#viewHat' }] };
+    expect(bskyPostMedia(thread(mixed))).toHaveLength(1);
   });
 });
 

@@ -16,6 +16,7 @@
  *   fxtwitter                       vxtwitter
  *   tweet.id / url / text           tweetID / tweetURL / text
  *   tweet.author.name/screen_name   user_name / user_screen_name
+ *   tweet.author.avatar_url         user_profile_image_url
  *   media.all[].type  photo         media_extended[].type  image
  *   media.all[].duration (seconds)  duration_millis (0 marks a GIF)
  *   media.all[].width/height        size.{width,height}
@@ -102,6 +103,7 @@ const convertTweet = (tweet: Record<string, any>, withQuote: boolean): Record<st
     text: str(tweet.text) ?? '',
     user_name: str(author.name),
     user_screen_name: str(author.screen_name),
+    user_profile_image_url: httpsUrl(author.avatar_url),
     likes: num(tweet.likes),
     replies: num(tweet.replies),
     retweets: num(tweet.retweets),
