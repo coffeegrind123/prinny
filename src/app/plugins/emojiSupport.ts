@@ -34,29 +34,83 @@ const KNOWN_GOOD = '\u{1F600}';
 /** Comparisons are of font metrics, so a hair of slack rather than equality. */
 const EPSILON = 0.5;
 
-let cache: Map<string, boolean> | undefined;
-let measure: ((text: string) => number) | undefined;
-let tofuWidth = 0;
-let goodWidth = 0;
+/** What one font can draw. */
+type FontSupport = {
+  font: string;
+  measure: (text: string) => number;
+  /** The text as pixels. */
+  draw: (text: string) => Uint8ClampedArray;
+  tofuWidth: number;
+  tofuPixels: Uint8ClampedArray;
+  goodWidth: number;
+  cache: Map<string, boolean>;
+  groups?: IEmojiGroup[];
+  emojis?: IEmoji[];
+};
+/** The side of the square an emoji is drawn into to be looked at. */
+const SAMPLE_SIZE = 24;
 
-function init(): boolean {
-  if (measure) return true;
-  if (typeof document === 'undefined') return false;
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-  // Whatever the app actually renders emoji in, so the answer is about the font
-  // that will draw them and not some canvas default.
-  const { font } = window.getComputedStyle(document.body);
-  ctx.font = font || '16px sans-serif';
-  measure = (text: string) => ctx.measureText(text).width;
-  tofuWidth = measure(TOFU);
-  goodWidth = measure(KNOWN_GOOD);
-  cache = new Map();
-  // If the platform cannot tell us these two apart there is nothing to detect
-  // with, and guessing would hide emoji that render perfectly well.
-  return Math.abs(goodWidth - tofuWidth) > EPSILON;
-}
+let current: FontSupport | undefined;
+
+/**
+ * The font the app draws emoji in. Not the computed `font` shorthand: it is empty
+ * whenever a longhand it cannot hold is set, and canvas then measures its own
+ * default, which on Windows has no flags although Twemoji does.
+ */
+const emojiFont = (): string => {
+  const { fontSize, fontFamily } = window.getComputedStyle(document.body);
+  return `${fontSize || '16px'} ${fontFamily || 'sans-serif'}`;
+};
+
+/** False until the emoji webfont, when one is used, is there to be measured. */
+const isFontReady = (font: string): boolean => document.fonts?.check(font, KNOWN_GOOD) ?? true;
+
+/**
+ * The support of the font in use, or undefined when it cannot be told yet: there
+ * is no canvas, or the font is still loading. The font changes with the Twitter
+ * Emoji setting, so the answer is kept per font.
+ */
+const fontSupport = (): FontSupport | undefined => {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
+  const font = emojiFont();
+  if (current?.font === font) {
+    return current;
+  }
+  if (!isFontReady(font)) {
+    document.fonts.load(font, KNOWN_GOOD).catch(() => undefined);
+    return undefined;
+  }
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    return undefined;
+  }
+  // Sized before the font is set: a resize resets it.
+  ctx.canvas.width = SAMPLE_SIZE;
+  ctx.canvas.height = SAMPLE_SIZE;
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  const measure = (text: string) => ctx.measureText(text).width;
+  const draw = (text: string) => {
+    ctx.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+    ctx.fillText(text, 0, SAMPLE_SIZE / 2);
+    return ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
+  };
+  current = {
+    font,
+    measure,
+    draw,
+    tofuPixels: draw(TOFU),
+    tofuWidth: measure(TOFU),
+    goodWidth: measure(KNOWN_GOOD),
+    cache: new Map(),
+  };
+  return current;
+};
+
+const samePixels = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean =>
+  a.every((value, i) => value === b[i]);
 
 /**
  * True when the platform has a glyph for this emoji.
@@ -66,25 +120,32 @@ function init(): boolean {
  * and comes out roughly a multiple of one emoji wide. Both differ from the
  * width of an emoji the font actually has, which is what `KNOWN_GOOD` supplies.
  *
- * Fails open. If the canvas is unavailable, or the platform draws tofu at the
- * same width as a real emoji, every emoji is reported supported — the picker
- * then behaves exactly as it did before this existed, which is the right way to
- * be wrong.
+ * Twemoji's tofu is as wide as its emoji, so there the drawn pixels decide.
+ *
+ * Fails open: without a canvas every emoji is reported supported.
  */
 export function isEmojiSupported(unicode: string): boolean {
-  if (!init() || !measure || !cache) return true;
+  const support = fontSupport();
+  if (!support) {
+    return true;
+  }
+  const { measure, draw, tofuWidth, tofuPixels, goodWidth, cache } = support;
   const cached = cache.get(unicode);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
 
   const width = measure(unicode);
-  const supported = Math.abs(width - tofuWidth) > EPSILON && Math.abs(width - goodWidth) <= EPSILON;
+  const supported =
+    Math.abs(width - goodWidth) <= EPSILON &&
+    (Math.abs(width - tofuWidth) > EPSILON || !samePixels(draw(unicode), tofuPixels));
 
   cache.set(unicode, supported);
   return supported;
 }
 
 /**
- * The emoji groups with the unsupported entries removed, computed once.
+ * The emoji groups with the unsupported entries removed, computed once per font.
  *
  * The filter itself is one `measureText` per emoji against a cache, which is
  * cheap per call and decidedly not cheap 1949 times — and the emoji picker used
@@ -92,27 +153,28 @@ export function isEmojiSupported(unicode: string): boolean {
  * belonged to a component the board creates fresh each time it opens. Nothing
  * about the answer is per-board, so it is computed here and kept.
  */
-let supportedGroups: IEmojiGroup[] | undefined;
-let supportedEmojis: IEmoji[] | undefined;
-
 export function getSupportedEmojiGroups(): IEmojiGroup[] {
-  if (!supportedGroups) {
-    supportedGroups = emojiGroups
-      .map((group) => ({
-        ...group,
-        emojis: group.emojis.filter((emoji) => isEmojiSupported(emoji.unicode)),
-      }))
-      .filter((group) => group.emojis.length > 0);
+  const support = fontSupport();
+  if (!support) {
+    return emojiGroups;
   }
-  return supportedGroups;
+  support.groups ??= emojiGroups
+    .map((group) => ({
+      ...group,
+      emojis: group.emojis.filter((emoji) => isEmojiSupported(emoji.unicode)),
+    }))
+    .filter((group) => group.emojis.length > 0);
+  return support.groups;
 }
 
 /** The same filter applied to the flat list the search index is built from. */
 export function getSupportedEmojis(): IEmoji[] {
-  if (!supportedEmojis) {
-    supportedEmojis = emojis.filter((emoji) => isEmojiSupported(emoji.unicode));
+  const support = fontSupport();
+  if (!support) {
+    return emojis;
   }
-  return supportedEmojis;
+  support.emojis ??= emojis.filter((emoji) => isEmojiSupported(emoji.unicode));
+  return support.emojis;
 }
 
 /**
@@ -133,7 +195,6 @@ const WARM_CHUNK = 100;
 
 export function warmEmojiSupport(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (supportedGroups && supportedEmojis) return;
 
   const idle: (cb: () => void) => void =
     'requestIdleCallback' in window
@@ -142,9 +203,6 @@ export function warmEmojiSupport(): void {
 
   let index = 0;
   const step = () => {
-    // `init()` reads the body's computed font, so measuring before webfonts
-    // settle would answer about a fallback face rather than the one that ends
-    // up drawing the emoji.
     const end = Math.min(index + WARM_CHUNK, emojis.length);
     for (; index < end; index += 1) isEmojiSupported(emojis[index].unicode);
     if (index < emojis.length) {
@@ -155,7 +213,8 @@ export function warmEmojiSupport(): void {
     getSupportedEmojis();
   };
 
+  // A webfont is only fetched once a page uses it, so `fonts.ready` alone would
+  // measure the font that stands in for it.
   const start = () => idle(step);
-  if (document.fonts?.status === 'loaded') start();
-  else (document.fonts?.ready ?? Promise.resolve()).then(start, start);
+  (document.fonts?.load(emojiFont(), KNOWN_GOOD) ?? Promise.resolve()).then(start, start);
 }
