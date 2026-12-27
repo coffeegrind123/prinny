@@ -315,7 +315,16 @@ globalStyle(scoped(`${boardBase} ${base(Scroll)}:has(${sel(emoji.EmojiItemRow)})
   paddingRight: 0,
 });
 // The magnifier leads, as in every other search field.
-globalStyle(scoped(`${boardTop} ${base(Input)} > svg:last-child`), { order: -1 });
+const pickerTop = `${boardBase} ${sel(emoji.PickerToolbar)}`;
+globalStyle(
+  scoped(
+    `${boardTop} ${base(Input)} > svg:last-child`,
+    `${pickerTop} ${base(Input)} > svg:last-child`,
+  ),
+  { order: -1 },
+);
+// GIF and Mashup have their field in the list, and it lands where the others' is.
+globalStyle(scoped(pickerTop), { padding: `${toRem(2)} ${toRem(6)} ${toRem(6)}` });
 globalStyle(scoped(boardTop), {
   gridArea: 'top',
   position: 'relative',

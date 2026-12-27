@@ -8,6 +8,8 @@ import { mxcUrlToHttp } from '../../../utils/matrix';
 export type PreviewData = {
   key: string;
   shortcode: string;
+  /** Shown in place of the shortcode when that says less. */
+  label?: string;
 };
 
 /**
@@ -29,7 +31,7 @@ export function Preview({ previewAtom }: PreviewProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
-  const { key, shortcode } = useAtomValue(previewAtom) ?? {};
+  const { key, shortcode, label } = useAtomValue(previewAtom) ?? {};
 
   if (!shortcode) return null;
 
@@ -56,7 +58,7 @@ export function Preview({ previewAtom }: PreviewProps) {
         </Box>
       )}
       <Text size="H5" truncate>
-        :{shortcode}:
+        {label ?? `:${shortcode}:`}
       </Text>
     </Box>
   );

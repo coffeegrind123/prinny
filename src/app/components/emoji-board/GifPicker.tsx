@@ -220,13 +220,9 @@ function GifTile({ fav, onClick, isFavorited, onToggleFavorite }: GifTileProps) 
   }
 
   return (
-    <Box
-      as="div"
+    <div
       ref={tileRef}
       className={css.GifTile}
-      title={title}
-      aria-label={title || 'GIF'}
-      onClick={() => onClick(fav)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -239,15 +235,20 @@ function GifTile({ fav, onClick, isFavorited, onToggleFavorite }: GifTileProps) 
         )}
         aria-label={isFavorited ? 'Remove from favourites' : 'Add to favourites'}
         aria-pressed={isFavorited}
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleFavorite(fav);
-        }}
+        onClick={() => onToggleFavorite(fav)}
       >
         <Icon src={Icons.Star} size="200" filled={isFavorited} />
       </button>
-      {media}
-    </Box>
+      <button
+        type="button"
+        className={css.GifTileButton}
+        title={title}
+        aria-label={title || 'GIF'}
+        onClick={() => onClick(fav)}
+      >
+        {media}
+      </button>
+    </div>
   );
 }
 
@@ -311,9 +312,10 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
     (evt) => {
       const { value } = evt.target;
       setSearchTerm(value);
-      runSearch(value);
+      // Favourites are filtered here; asking the provider would only swap Trending.
+      if (category === 'trending') runSearch(value);
     },
-    [runSearch],
+    [category, runSearch],
   );
 
   const handleCategoryChange = useCallback(
@@ -368,7 +370,12 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
   }, [query]);
 
   const isFavouritesTab = category === 'favourites';
-  const favoriteGifs = useMemo(() => favorites.map((f) => f.fav), [favorites]);
+  const favoriteGifs = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return favorites
+      .map((f) => f.fav)
+      .filter((fav) => getFavoriteTitle(fav).toLowerCase().includes(term));
+  }, [favorites, searchTerm]);
   const trendingGifs = useMemo(
     () => gifs.map((gif): FavoriteGif => ({ kind: 'klipy', gif })),
     [gifs],
@@ -385,7 +392,7 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
 
   return (
     <Box className={css.GifPicker} direction="Column" grow="Yes">
-      <Box className={css.GifSearch} direction="Column" shrink="No">
+      <Box className={css.PickerToolbar} direction="Column" shrink="No">
         <Input
           variant="SurfaceVariant"
           size="400"
@@ -396,7 +403,6 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
           onChange={handleSearchChange}
           autoFocus={!mobileOrTablet()}
           value={searchTerm}
-          disabled={isFavouritesTab}
         />
       </Box>
       <Box className={css.GifCategories} shrink="No">
@@ -408,6 +414,7 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
               css.GifCategoryTab,
               category === cat.id && css.GifCategoryTabActive,
             )}
+            aria-pressed={category === cat.id}
             onClick={() => handleCategoryChange(cat.id)}
           >
             {cat.id === 'favourites' && (
@@ -440,7 +447,7 @@ export function GifPicker({ onGifSelect, requestClose }: GifPickerProps) {
           )}
           {showEmpty && (
             <GifStatus>
-              {isFavouritesTab ? (
+              {isFavouritesTab && favorites.length === 0 ? (
                 <>
                   <Icon src={Icons.Star} size="600" />
                   <Text align="Center" size="T300">

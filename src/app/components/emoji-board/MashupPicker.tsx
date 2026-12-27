@@ -1,9 +1,9 @@
-import { ChangeEventHandler, MouseEventHandler, useCallback, useMemo, useState } from 'react';
-import { Box, Icon, Icons, Input, Scroll, Spinner, Text } from 'folds';
+import { ChangeEvent, KeyboardEventHandler, useCallback, useMemo, useRef, useState } from 'react';
+import { Box, Button, Icon, Icons, Input, Scroll, Spinner, Text } from 'folds';
 import classNames from 'classnames';
 import { PrimitiveAtom, useSetAtom } from 'jotai';
 import * as css from './components/styles.css';
-import { EmojiGroup, PreviewData } from './components';
+import { EmojiGroupLabelRow, EmojiItemRow, PreviewData } from './components';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { mxcUrlToHttp } from '../../utils/matrix';
@@ -24,6 +24,9 @@ import { errorMessage } from '../../utils/errorMessage';
 
 const RECENT_GROUP_ID = 'mashup_recent';
 const RESULT_GROUP_ID = 'mashup_results';
+const CHOICE_GROUP_ID = 'mashup_choices';
+/** The rest are in the Mashups group of the Emoji tab. */
+const MAX_RECENT = 16;
 
 /** 😀 if Google drew it, otherwise whatever the roster starts with. */
 const defaultSubject = (): KitchenEmoji | undefined =>
@@ -41,9 +44,8 @@ const matchesQuery = (subject: KitchenEmoji, query: string): boolean => {
 
 type MashupTileProps = {
   src: string;
-  shortcode: string;
   label: string;
-  busy: boolean;
+  busy?: boolean;
   onPick: () => void;
   onHover: () => void;
   pin?: {
@@ -52,57 +54,50 @@ type MashupTileProps = {
   };
 };
 
-function MashupTile({ src, shortcode, label, busy, onPick, onHover, pin }: MashupTileProps) {
-  const handlePinClick: MouseEventHandler = (evt) => {
-    // The tile underneath sends; the badge must not.
-    evt.stopPropagation();
-    pin?.onToggle();
-  };
+function MashupTile({ src, label, busy, onPick, onHover, pin }: MashupTileProps) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pinLabel = pin?.pinned ? 'Remove from your emoji' : 'Add to your emoji';
 
   return (
-    <Box
-      as="button"
-      type="button"
-      alignItems="Center"
-      justifyContent="Center"
-      className={classNames(css.MashupItem, busy && css.MashupItemBusy)}
-      title={label}
-      aria-label={`${label} mashup`}
-      aria-busy={busy}
-      disabled={busy}
-      onClick={onPick}
-      onMouseEnter={onHover}
-      onFocus={onHover}
-    >
-      {busy ? (
-        <Spinner variant="Secondary" size="200" />
-      ) : (
-        <img className={css.MashupImg} src={src} alt={shortcode} loading="lazy" />
-      )}
+    <div className={css.MashupTile}>
+      <button
+        type="button"
+        className={classNames(css.MashupItem, busy && css.MashupItemBusy)}
+        title={label}
+        aria-label={`${label} mashup`}
+        aria-busy={busy}
+        disabled={busy || failed}
+        onClick={onPick}
+        onMouseEnter={onHover}
+        onFocus={onHover}
+      >
+        {busy && <Spinner variant="Secondary" size="200" />}
+        {!busy && failed && <Icon src={Icons.Warning} size="100" />}
+        {!busy && !failed && (
+          <img
+            className={classNames(css.MashupImg, !loaded && css.MashupImgLoading)}
+            src={src}
+            alt=""
+            loading="lazy"
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </button>
       {pin && (
-        <Box
-          as="span"
-          role="button"
-          tabIndex={0}
-          alignItems="Center"
-          justifyContent="Center"
+        <button
+          type="button"
           className={classNames(css.MashupPinBtn, pin.pinned && css.MashupPinBtnActive)}
-          title={pin.pinned ? 'Remove from your emoji' : 'Add to your emoji'}
-          aria-label={pin.pinned ? 'Remove from your emoji' : 'Add to your emoji'}
+          title={pinLabel}
+          aria-label={`${pinLabel}: ${label}`}
           aria-pressed={pin.pinned}
-          onClick={handlePinClick}
-          onKeyDown={(evt) => {
-            if (evt.key === 'Enter' || evt.key === ' ') {
-              evt.preventDefault();
-              evt.stopPropagation();
-              pin.onToggle();
-            }
-          }}
+          onClick={pin.onToggle}
         >
           <Icon src={Icons.Bookmark} size="50" />
-        </Box>
+        </button>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -118,10 +113,15 @@ export type MashupPickerProps = {
 /**
  * Picks a Google Emoji Kitchen pairing and hands back an `mxc://` for it.
  *
- * A strip of emoji along the top chooses one half; below it is every pairing
- * Google actually drew for that emoji, shown as the finished artwork. Only real
- * pairings are listed — Kitchen covers 147,000 of the 619×619 possibilities, so
- * a grid of every combination would be mostly dead ends.
+ *   [ 😺 ▾ ] [ 🔍 Mix 😺 with…        ]     the first emoji, and a search for the second
+ *   Recent
+ *   Mixes with 😺 (573)
+ *   ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢                         finished pictures; a click sends one
+ *
+ * The first emoji is a button that turns the grid into a list of emoji to choose
+ * from, and the one search box always searches what the grid shows. Only real
+ * pairings are listed: Kitchen covers 147,000 of the 619×619 possibilities, so a
+ * grid of every combination would be mostly dead ends.
  *
  * The thumbnails come straight from `gstatic.com`. Nothing is uploaded until a
  * pairing is picked.
@@ -137,7 +137,10 @@ export function MashupPicker({ previewAtom, onMashupSelect, requestClose }: Mash
   const [subjectCodepoint, setSubjectCodepoint] = useState<string | undefined>(
     () => stored[0]?.left ?? defaultSubject()?.codepoint,
   );
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const query = search.trim();
+  const [choosing, setChoosing] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [busyShortcode, setBusyShortcode] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -146,15 +149,10 @@ export function MashupPicker({ previewAtom, onMashupSelect, requestClose }: Mash
     [subjectCodepoint],
   );
 
-  const choices = useMemo(() => {
-    const matching = kitchenEmojis.filter((item) => matchesQuery(item, query));
-    // The chosen emoji stays reachable even when the query excludes it —
-    // otherwise searching silently changes what you are mashing.
-    if (subject && !matching.some((item) => item.index === subject.index)) {
-      return [subject, ...matching];
-    }
-    return matching;
-  }, [query, subject]);
+  const choices = useMemo(
+    () => (choosing ? kitchenEmojis.filter((item) => matchesQuery(item, query)) : []),
+    [choosing, query],
+  );
 
   const combos = useMemo(() => {
     if (!subject) return [];
@@ -163,8 +161,16 @@ export function MashupPicker({ previewAtom, onMashupSelect, requestClose }: Mash
     return all.filter((combo) => matchesQuery(combo.partner, query));
   }, [subject, query]);
 
-  const handleQueryChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
-    setQuery(evt.target.value.trim());
+  const switchTo = (nextChoosing: boolean) => {
+    setChoosing(nextChoosing);
+    setSearch('');
+    if (!mobileOrTablet()) {
+      searchRef.current?.focus();
+    }
+  };
+  const handleChoose = (codepoint: string) => {
+    setSubjectCodepoint(codepoint);
+    switchTo(false);
   };
 
   const handlePick = useCallback(
@@ -214,100 +220,142 @@ export function MashupPicker({ previewAtom, onMashupSelect, requestClose }: Mash
     return mashup.body;
   }, []);
 
+  const unicode = subject?.emoji.unicode;
+
+  const handleSearchKeyDown: KeyboardEventHandler = (evt) => {
+    if (evt.key !== 'Enter' || evt.nativeEvent.isComposing || !query) return;
+    evt.preventDefault();
+    if (choosing) {
+      if (choices[0]) handleChoose(choices[0].codepoint);
+      return;
+    }
+    if (combos[0]) handlePick(combos[0]);
+  };
+
   return (
     <Box className={css.MashupPicker} direction="Column" grow="Yes">
-      <Box className={css.MashupToolbar} shrink="No" direction="Column">
-        <Input
-          aria-label="Search emoji"
-          variant="SurfaceVariant"
+      <Box className={css.PickerToolbar} shrink="No" gap="200" alignItems="Center">
+        <Button
+          type="button"
+          variant="Secondary"
+          fill="Soft"
           size="400"
-          placeholder="Search emoji"
-          maxLength={50}
-          after={<Icon src={Icons.Search} size="50" />}
-          onChange={handleQueryChange}
-          autoFocus={!mobileOrTablet()}
-        />
-      </Box>
-
-      <Box className={css.MashupChoiceStrip} shrink="No">
-        {choices.map((item) => (
-          <Box
-            key={item.codepoint}
-            as="button"
-            type="button"
-            alignItems="Center"
-            justifyContent="Center"
-            className={classNames(
-              css.MashupChoiceBtn,
-              item.index === subject?.index && css.MashupChoiceBtnActive,
-            )}
-            title={item.emoji.label}
-            aria-label={`Mash ${item.emoji.label}`}
-            aria-pressed={item.index === subject?.index}
-            onClick={() => setSubjectCodepoint(item.codepoint)}
-          >
-            {item.emoji.unicode}
-          </Box>
-        ))}
+          radii="400"
+          aria-pressed={choosing}
+          aria-label={`First emoji: ${subject?.emoji.label ?? 'none'}. Change`}
+          title="Change the first emoji"
+          onClick={() => switchTo(!choosing)}
+          after={<Icon src={choosing ? Icons.ChevronTop : Icons.ChevronBottom} size="100" />}
+        >
+          <span className={css.MashupSubject}>{unicode}</span>
+        </Button>
+        <Box grow="Yes" direction="Column">
+          <Input
+            ref={searchRef}
+            aria-label={choosing ? 'Search for the first emoji' : 'Search for the second emoji'}
+            variant="SurfaceVariant"
+            size="400"
+            placeholder={choosing ? 'Choose the first emoji' : `Mix ${unicode} with…`}
+            maxLength={50}
+            after={<Icon src={Icons.Search} size="50" />}
+            value={search}
+            onChange={(evt: ChangeEvent<HTMLInputElement>) => setSearch(evt.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            autoFocus={!mobileOrTablet()}
+          />
+        </Box>
       </Box>
 
       <Box grow="Yes" className={css.MashupScrollWrap}>
-        <Scroll size="400" hideTrack>
-          <Box direction="Column">
-            {error && (
-              <Box className={css.MashupStatus} justifyContent="Center">
-                <Text size="T300" style={{ textAlign: 'center' }}>
-                  {error}
-                </Text>
-              </Box>
-            )}
+        <Scroll key={`${choosing}-${subject?.codepoint}`} size="400" hideTrack>
+          {error && (
+            <Text className={css.MashupStatus} role="alert" size="T300" align="Center">
+              {error}
+            </Text>
+          )}
 
-            {stored.length > 0 && !query && (
-              <EmojiGroup id={RECENT_GROUP_ID} label="Recent">
-                {stored.map((mashup) => (
+          {choosing && (
+            <>
+              <EmojiGroupLabelRow
+                id={CHOICE_GROUP_ID}
+                label={choices.length > 0 ? 'First emoji' : 'No emoji match that search'}
+              />
+              <EmojiItemRow groupId={CHOICE_GROUP_ID}>
+                {choices.map((item) => (
+                  <button
+                    key={item.codepoint}
+                    type="button"
+                    className={classNames(
+                      css.MashupItem,
+                      item.index === subject?.index && css.EmojiItemSelected,
+                    )}
+                    title={item.emoji.label}
+                    aria-label={`Mix ${item.emoji.label}`}
+                    aria-pressed={item.index === subject?.index}
+                    onClick={() => handleChoose(item.codepoint)}
+                  >
+                    {item.emoji.unicode}
+                  </button>
+                ))}
+              </EmojiItemRow>
+            </>
+          )}
+
+          {!choosing && stored.length > 0 && !query && (
+            <>
+              <EmojiGroupLabelRow id={RECENT_GROUP_ID} label="Recent" />
+              <EmojiItemRow groupId={RECENT_GROUP_ID}>
+                {stored.slice(0, MAX_RECENT).map((mashup) => (
                   <MashupTile
                     key={mashup.shortcode}
                     src={mxcUrlToHttp(mx, mashup.mxc, useAuthentication) ?? mashup.mxc}
-                    shortcode={mashup.shortcode}
                     label={storedLabel(mashup)}
-                    busy={false}
                     onPick={() => handlePickStored(mashup)}
-                    onHover={() => setPreview({ key: mashup.mxc, shortcode: mashup.shortcode })}
+                    onHover={() =>
+                      setPreview({
+                        key: mashup.mxc,
+                        shortcode: mashup.shortcode,
+                        label: storedLabel(mashup),
+                      })
+                    }
                     pin={{
                       pinned: isPinned(mashup.shortcode),
                       onToggle: () => togglePin(mashup),
                     }}
                   />
                 ))}
-              </EmojiGroup>
-            )}
+              </EmojiItemRow>
+            </>
+          )}
 
-            {subject && (
-              <EmojiGroup
+          {!choosing && subject && (
+            <>
+              <EmojiGroupLabelRow
                 id={RESULT_GROUP_ID}
                 label={
                   combos.length > 0
-                    ? `${subject.emoji.unicode} + … (${combos.length})`
-                    : 'No pairings match that search'
+                    ? `Mixes with ${unicode} (${combos.length})`
+                    : `${unicode} does not mix with anything by that name`
                 }
-              >
+              />
+              <EmojiItemRow groupId={RESULT_GROUP_ID}>
                 {combos.map((combo) => {
                   const shortcode = mashupShortcode(subject, combo.partner);
+                  const label = mashupLabel(subject, combo.partner);
                   return (
                     <MashupTile
                       key={combo.partner.codepoint}
                       src={combo.url}
-                      shortcode={shortcode}
-                      label={mashupLabel(subject, combo.partner)}
+                      label={label}
                       busy={busyShortcode === shortcode}
                       onPick={() => handlePick(combo)}
-                      onHover={() => setPreview({ key: combo.url, shortcode })}
+                      onHover={() => setPreview({ key: combo.url, shortcode, label })}
                     />
                   );
                 })}
-              </EmojiGroup>
-            )}
-          </Box>
+              </EmojiItemRow>
+            </>
+          )}
         </Scroll>
       </Box>
     </Box>

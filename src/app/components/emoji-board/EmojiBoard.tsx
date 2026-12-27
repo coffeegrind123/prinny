@@ -71,7 +71,7 @@ import { recordPickerRecent } from '../../plugins/recent-picker-emoji';
 import { Design } from '../../design/scope';
 import { useDesign } from '../../design/useDesign';
 
-// The mashup tab carries ~233 KB of inlined Twemoji parts. Loading it with the
+// The mashup tab carries an index of 147,000 pairings. Loading it with the
 // board would make every emoji picker pay for a tab most openings never touch,
 // so it arrives on first use instead.
 const MashupPicker = lazy(() => import('./MashupPicker'));
@@ -117,11 +117,13 @@ const useGroups = (
       });
     }
 
-    g.push({
-      id: RECENT_GROUP_ID,
-      name: 'Recent',
-      items: recentEmojis,
-    });
+    if (recentEmojis.length > 0) {
+      g.push({
+        id: RECENT_GROUP_ID,
+        name: 'Recent',
+        items: recentEmojis,
+      });
+    }
 
     imagePacks.forEach((pack) => {
       let label = pack.name;
@@ -220,11 +222,12 @@ const useItemRenderer = (tab: EmojiBoardTab) => {
 };
 
 type EmojiSidebarProps = {
+  hasRecent: boolean;
   activeGroupAtom: PrimitiveAtom<string | undefined>;
   packs: ImagePack[];
   onScrollToGroup: (groupId: string) => void;
 };
-function EmojiSidebar({ activeGroupAtom, packs, onScrollToGroup }: EmojiSidebarProps) {
+function EmojiSidebar({ hasRecent, activeGroupAtom, packs, onScrollToGroup }: EmojiSidebarProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
@@ -252,13 +255,15 @@ function EmojiSidebar({ activeGroupAtom, packs, onScrollToGroup }: EmojiSidebarP
             onClick={handleScrollToGroup}
           />
         )}
-        <GroupIcon
-          active={activeGroupId === RECENT_GROUP_ID}
-          id={RECENT_GROUP_ID}
-          label="Recent"
-          icon={Icons.RecentClock}
-          onClick={handleScrollToGroup}
-        />
+        {hasRecent && (
+          <GroupIcon
+            active={activeGroupId === RECENT_GROUP_ID}
+            id={RECENT_GROUP_ID}
+            label="Recent"
+            icon={Icons.RecentClock}
+            onClick={handleScrollToGroup}
+          />
+        )}
       </SidebarStack>
       {packs.length > 0 && (
         <SidebarStack>
@@ -1086,6 +1091,7 @@ export function EmojiBoard({
   } else if (emojiTab) {
     sidebar = (
       <EmojiSidebar
+        hasRecent={emojiGroupItems.some((group) => group.id === RECENT_GROUP_ID)}
         activeGroupAtom={activeGroupIdAtom}
         packs={imagePacks}
         onScrollToGroup={handleScrollToGroup}

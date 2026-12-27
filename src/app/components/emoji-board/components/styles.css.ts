@@ -1,6 +1,9 @@
 import { style } from '@vanilla-extract/css';
 import { toRem, color, config, DefaultReset, FocusOutline } from 'folds';
 
+/** What appears on hover has to be there already where nothing hovers. */
+const NO_HOVER = '(hover: none)';
+
 /**
  * Layout
  */
@@ -89,11 +92,6 @@ export const PreviewImg = style([
  * Group
  */
 
-export const EmojiGroup = style({
-  position: 'relative',
-  padding: `${config.space.S300} 0`,
-});
-
 export const EmojiGroupLabel = style({
   position: 'sticky',
   top: config.space.S200,
@@ -106,19 +104,9 @@ export const EmojiGroupLabel = style({
   color: color.SurfaceVariant.OnContainer,
 });
 
-export const EmojiGroupContent = style([
-  DefaultReset,
-  {
-    padding: `0 ${config.space.S200}`,
-  },
-]);
-
 /**
- * Row-level equivalents of the group block above.
- *
- * `EmojiGroup`'s `padding: S300 0` used to separate one group from the next;
- * with rows as the virtual unit that padding belongs to the heading, which is
- * the only row that ever sits at a group boundary.
+ * With rows as the virtual unit, the space between two groups belongs to the
+ * heading, which is the only row that ever sits at a group boundary.
  */
 export const EmojiGroupLabelRow = style({
   padding: `${config.space.S300} ${config.space.S200} ${config.space.S200}`,
@@ -241,8 +229,9 @@ export const GifPicker = style({
   minHeight: 0,
 });
 
-export const GifSearch = style({
-  padding: `${config.space.S200} ${config.space.S300} ${config.space.S200}`,
+/** The search field of a tab that has its own, where the Emoji tab has it. */
+export const PickerToolbar = style({
+  padding: `${config.space.S200} ${config.space.S300}`,
 });
 
 export const GifScrollWrap = style({
@@ -280,6 +269,12 @@ export const GifTile = style([
       backgroundColor: color.Surface.ContainerHover,
     },
   },
+]);
+
+export const GifTileButton = style([
+  DefaultReset,
+  FocusOutline,
+  { display: 'block', width: '100%', cursor: 'pointer' },
 ]);
 
 export const GifTileImg = style([
@@ -372,7 +367,11 @@ export const GifFavBtn = style([
       '&:hover': {
         backgroundColor: 'rgba(0, 0, 0, 0.7)',
       },
+      '&:focus-visible': {
+        opacity: 1,
+      },
     },
+    '@media': { [NO_HOVER]: { opacity: 1 } },
   },
 ]);
 
@@ -400,74 +399,36 @@ export const MashupPicker = style({
   minHeight: 0,
 });
 
-export const MashupToolbar = style({
-  padding: `${config.space.S200} ${config.space.S300} 0`,
-});
-
-// The chooser is one row that scrolls sideways rather than a wrapping grid.
-// 619 emoji wrapped would bury the results entirely, and the results are the
-// point of the tab.
-export const MashupChoiceStrip = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: config.space.S100,
-  padding: `${config.space.S200} ${config.space.S300}`,
-  flexShrink: 0,
-  overflowX: 'auto',
-  scrollbarWidth: 'none',
-  '::-webkit-scrollbar': {
-    display: 'none',
-  },
-});
-
-export const MashupChoiceBtn = style([
-  DefaultReset,
-  FocusOutline,
-  {
-    flexShrink: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: toRem(36),
-    height: toRem(36),
-    fontSize: toRem(24),
-    lineHeight: toRem(24),
-    padding: 0,
-    border: `${config.borderWidth.B300} solid transparent`,
-    borderRadius: config.radii.R300,
-    backgroundColor: 'transparent',
-    cursor: 'pointer',
-
-    ':hover': {
-      backgroundColor: color.Surface.ContainerHover,
-    },
-  },
-]);
-
-export const MashupChoiceBtnActive = style({
-  backgroundColor: color.Primary.Container,
-  borderColor: color.Primary.ContainerLine,
+export const MashupSubject = style({
+  fontSize: toRem(22),
+  lineHeight: toRem(24),
 });
 
 export const MashupScrollWrap = style({
   minHeight: 0,
 });
 
+/** Holds the picture's button and, over its corner, the one that keeps it. */
+export const MashupTile = style({ position: 'relative' });
+
 export const MashupItem = style([
   EmojiItem,
-  {
-    position: 'relative',
-  },
+  { display: 'flex', alignItems: 'center', justifyContent: 'center' },
 ]);
 
 export const MashupImg = style([
   DefaultReset,
   {
-    width: toRem(32),
-    height: toRem(32),
+    width: toRem(36),
+    height: toRem(36),
     objectFit: 'contain',
   },
 ]);
+export const MashupImgLoading = style({
+  borderRadius: '50%',
+  // Of the text's colour: the board's own surface differs between the designs.
+  backgroundColor: 'color-mix(in srgb, currentColor 10%, transparent)',
+});
 
 // A mashup is only uploaded when it is picked, so the wait is real the first
 // time and invisible after. Dimming the tile in place says which one is
@@ -499,10 +460,11 @@ export const MashupPinBtn = style([
     opacity: 0,
 
     selectors: {
-      [`${MashupItem}:hover &, &:focus-visible`]: {
+      [`${MashupTile}:hover &, &:focus-visible`]: {
         opacity: 1,
       },
     },
+    '@media': { [NO_HOVER]: { opacity: 1 } },
   },
 ]);
 
