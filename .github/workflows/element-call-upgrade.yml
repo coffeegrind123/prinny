@@ -334,7 +334,19 @@ jobs:
           git add CHANGELOG.md
           git commit -q -m "Changelog for $sha"
           git log --oneline -2
-          git push origin HEAD:main
+          # The widget is already published by now, so a push that lost a race to
+          # another commit is replayed on top of it instead of waiting a week.
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "::warning::push attempt $attempt failed; replaying on the current main"
+            sleep $((attempt * 3))
+            git fetch origin main || continue
+            git rebase FETCH_HEAD
+          done
+          echo "::error::could not push the upgrade"
+          exit 1
 
       - name: Close the upgrade issue and start the release
         if: steps.target.outputs.newer == 'true' && steps.build.outcome == 'success' && env.DRY_RUN != 'true'
