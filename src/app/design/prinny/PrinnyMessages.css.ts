@@ -47,8 +47,8 @@ globalStyle(scoped(quote), { gap: toRem(8), color: design.Ink.Dim });
 globalStyle(scoped(`${quote}:hover`), { color: design.Ink.Main });
 globalStyle(scoped(`${quote} > :first-child`), {
   gap: toRem(8),
-  // The name's colour is written inline, and here it would be louder than the message's own.
-  color: `${design.Ink.Main} !important`,
+  // The name's own colour is written inline; this is for one that has none.
+  color: design.Ink.Main,
 });
 globalStyle(scoped(`${quote} > :first-child > svg`), {
   width: toRem(14),
