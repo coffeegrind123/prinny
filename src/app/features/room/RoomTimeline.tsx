@@ -835,7 +835,9 @@ export function RoomTimeline({
   // message to scroll away from a user who had not moved. This ref is updated
   // straight from the intersection observer instead, so every auto-scroll
   // decision reads the current truth while the button keeps its debounce.
-  const atBottomRef = useRef(true);
+  // A room opened at a linked message is not at the bottom, though nothing is
+  // drawn yet for the observer to say so.
+  const atBottomRef = useRef(!eventId);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollToBottomRef = useRef({
@@ -951,6 +953,10 @@ export function RoomTimeline({
 
   const liveTimelineLinked =
     timeline.linkedTimelines[timeline.linkedTimelines.length - 1] === getLiveTimeline(room);
+  // Read by the reset handler, which runs once the room's live timeline is
+  // already another one.
+  const showsLiveTimelineRef = useRef(liveTimelineLinked);
+  showsLiveTimelineRef.current = liveTimelineLinked;
   const canPaginateBack = Boolean(
     timeline.linkedTimelines[0]?.getPaginationToken(Direction.Backward),
   );
@@ -1294,29 +1300,36 @@ export function RoomTimeline({
     useCallback(() => setTimeline((ct) => ({ ...ct })), []),
   );
 
-  // See `useLiveTimelineReset`. Re-seed from the timeline that is now live,
-  // unconditionally: unlike a refresh there is no "still fine" case to preserve
-  // — the object this component was rendering has been detached from the room
-  // and will never receive another event, so leaving it in place is choosing a
-  // view that has stopped updating.
+  // See `useLiveTimelineReset`. What was live is detached from the room and will
+  // never receive another event, so a view of it is seeded again:
   //
-  // A reader who was AT the live end is put back on it, which is the whole
-  // point. A reader who had scrolled up loses their place, and that is not
-  // avoidable here: the events they were reading are no longer in the live
-  // chain, so there is no index in the new timeline that means "where they
-  // were". They can still page back to them, and `liveTimelineLinked` was
-  // already false for anyone parked on a permalink in an older timeline — that
-  // case never reaches here, because the reset is for the timeline set they are
-  // not looking at.
+  //   the view                               after the reset
+  //   at the live end                        the new live end
+  //   at a linked message in what was live   that message, loaded again
+  //   scrolled up in what was live           the new live end; the events being
+  //                                          read are no longer in its chain
+  //   another timeline, or still loading     left alone
+  //
+  // The last is a link opened as the app starts: the room is drawn from the
+  // cache, and the first sync, which often reports a gap, comes after the linked
+  // message or while it is being fetched.
   useLiveTimelineReset(
     room,
     useCallback(() => {
+      if (!showsLiveTimelineRef.current) {
+        return;
+      }
+      if (eventId && !atBottomRef.current) {
+        setTimeline(getEmptyTimeline());
+        loadEventTimeline(eventId);
+        return;
+      }
       setTimeline(getInitialTimeline(room));
       if (atBottomRef.current) {
         scrollToBottomRef.current.count += 1;
         scrollToBottomRef.current.smooth = false;
       }
-    }, [room]),
+    }, [room, eventId, loadEventTimeline]),
   );
 
   useLocalEchoUpdated(
@@ -1580,6 +1593,7 @@ export function RoomTimeline({
 
   useEffect(() => {
     if (eventId) {
+      atBottomRef.current = false;
       setTimeline(getEmptyTimeline());
       loadEventTimeline(eventId);
     }
