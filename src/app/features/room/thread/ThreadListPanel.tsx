@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Badge,
   Box,
@@ -14,9 +14,10 @@ import {
   color,
   config,
 } from 'folds';
-import { MatrixEvent, MatrixEventEvent, Room } from 'matrix-js-sdk';
+import { Room } from 'matrix-js-sdk';
 import { ThreadListEntry, ThreadListFilter, useThreadList } from '../../../hooks/useThreadList';
 import { useRoomThreadUnreads } from '../../../state/threadUnreads';
+import { useDecryptedRevision } from '../../../hooks/useDecryptedRevision';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { Time } from '../../../components/message';
@@ -24,20 +25,6 @@ import { getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart } from '../../../utils/matrix';
 import { ThreadUnread, threadRootPreview } from '../../../utils/threads';
 import { ThreadPanelHeader } from './ThreadPanel.css';
-
-/** Re-renders when `mEvent` finishes decrypting, so its preview stops saying "Encrypted". */
-const useDecryptedRevision = (mEvent: MatrixEvent): number => {
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    if (!mEvent.isBeingDecrypted() && !mEvent.isEncrypted()) return undefined;
-    const handle = () => setRevision((n) => n + 1);
-    mEvent.on(MatrixEventEvent.Decrypted, handle);
-    return () => {
-      mEvent.removeListener(MatrixEventEvent.Decrypted, handle);
-    };
-  }, [mEvent]);
-  return revision;
-};
 
 type ThreadRowProps = {
   room: Room;

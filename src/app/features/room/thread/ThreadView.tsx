@@ -16,8 +16,10 @@ import {
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { EventType, MatrixEvent, Room } from 'matrix-js-sdk';
+import { M_POLL_START } from 'matrix-js-sdk/lib/@types/polls';
 import { manageRows } from '../rovingRows';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { useDecryptedRevision } from '../../../hooks/useDecryptedRevision';
 import { useThreadEvents } from '../../../hooks/useThreadEvents';
 import { useRoomEvent } from '../../../hooks/useRoomEvent';
 import { useSetting } from '../../../state/hooks/settings';
@@ -40,12 +42,17 @@ import { RenderMessageContent } from '../../../components/RenderMessageContent';
 import { PolicyHiddenContent } from '../../../components/policy-hidden';
 import { useKatex } from '../../../hooks/useKatex';
 import {
+  ImageContent,
   MessageBase,
+  MessageNotDecryptedContent,
   ModernLayout,
+  MSticker,
   RedactedContent,
   Time,
   Username,
 } from '../../../components/message';
+import { PollContent } from '../../../components/message/content/PollContent';
+import { Image } from '../../../components/media';
 import { UserAvatar } from '../../../components/user-avatar';
 import { nameInitials } from '../../../utils/common';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
@@ -54,6 +61,7 @@ import { contentForDisplay, getPerMessageProfile } from '../../../utils/perMessa
 import colorMXID from '../../../../util/colorMXID';
 import { markThreadAsRead } from '../../../utils/notifications';
 import { usePrivateReceipt } from '../../../hooks/usePrivateReceipt';
+import { MessageEvent } from '../../../../types/matrix/room';
 import { ThreadPanelHeader } from './ThreadPanel.css';
 
 type ThreadMessageProps = {
@@ -89,6 +97,8 @@ function ThreadMessage({
   const useAuthentication = useMediaAuthentication();
 
   const handleUserClick = useUserProfileClick(room.roomId);
+  // The server's copy of a reply is still encrypted when it arrives.
+  useDecryptedRevision(mEvent);
 
   const senderId = mEvent.getSender() ?? '';
   const profile = getPerMessageProfile(mEvent.getContent());
@@ -100,6 +110,49 @@ function ThreadMessage({
   const avatarMxc = profile ? profile.avatarUrl : getMemberAvatarMxc(room, senderId);
 
   const getContent = (() => contentForDisplay(mEvent.getContent())) as never;
+
+  const renderContent = () => {
+    const type = mEvent.getType();
+    if (type === MessageEvent.RoomMessageEncrypted) {
+      return (
+        <Text>
+          <MessageNotDecryptedContent />
+        </Text>
+      );
+    }
+    if (type === MessageEvent.Sticker) {
+      return (
+        <MSticker
+          content={mEvent.getContent()}
+          renderImageContent={(props) => (
+            <ImageContent
+              {...props}
+              autoPlay={mediaAutoLoad}
+              renderImage={(p) => <Image {...p} loading="lazy" />}
+            />
+          )}
+        />
+      );
+    }
+    if (M_POLL_START.matches(type)) {
+      return <PollContent room={room} mEvent={mEvent} canEnd={senderId === mx.getUserId()} />;
+    }
+    return (
+      <RenderMessageContent
+        displayName={displayName}
+        msgType={mEvent.getContent().msgtype ?? ''}
+        decryptionFailureCode={mEvent.decryptionFailureReason}
+        ts={mEvent.getTs()}
+        getContent={getContent}
+        mediaAutoLoad={mediaAutoLoad}
+        urlPreview={urlPreview}
+        encryptedRoom={room.hasEncryptionStateEvent()}
+        htmlReactParserOptions={htmlReactParserOptions}
+        linkifyOpts={linkifyOpts}
+        outlineAttachment
+      />
+    );
+  };
 
   return (
     <MessageBase space="300">
@@ -155,21 +208,7 @@ function ThreadMessage({
         {mEvent.isRedacted() ? (
           <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
         ) : (
-          <PolicyHiddenContent mEvent={mEvent}>
-            <RenderMessageContent
-              displayName={displayName}
-              msgType={mEvent.getContent().msgtype ?? ''}
-              decryptionFailureCode={mEvent.decryptionFailureReason}
-              ts={mEvent.getTs()}
-              getContent={getContent}
-              mediaAutoLoad={mediaAutoLoad}
-              urlPreview={urlPreview}
-              encryptedRoom={room.hasEncryptionStateEvent()}
-              htmlReactParserOptions={htmlReactParserOptions}
-              linkifyOpts={linkifyOpts}
-              outlineAttachment
-            />
-          </PolicyHiddenContent>
+          <PolicyHiddenContent mEvent={mEvent}>{renderContent()}</PolicyHiddenContent>
         )}
       </ModernLayout>
     </MessageBase>
