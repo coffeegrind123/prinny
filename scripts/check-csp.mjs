@@ -20,14 +20,14 @@
  * `X-Frame-Options: DENY` stops all calls from loading, with nothing on screen
  * but a Join button that never finishes.
  *
- * Run manually: node scripts/check-csp.mjs
+ * Run manually: node scripts/check-csp.mjs [dist dir]
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = join(ROOT, 'dist');
+const DIST = resolve(process.argv[2] ?? join(ROOT, 'dist'));
 const POLICY_FILES = [
   'docker-nginx.conf',
   '.github/webapp-release-template/nginx.conf',
@@ -36,7 +36,7 @@ const POLICY_FILES = [
 ];
 
 if (!existsSync(DIST)) {
-  console.error('[check-csp] no dist/ - run the build first');
+  console.error('[check-csp] no build output - run the build first');
   process.exit(1);
 }
 

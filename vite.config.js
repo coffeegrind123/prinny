@@ -14,12 +14,13 @@ import buildConfig from './build.config';
 import { readableCssIdentifiers } from './scripts/vite-readable-css.mjs';
 import { hasBuild, readQueue } from './scripts/element-call.mjs';
 
-// Short hash of the commit this bundle was built from, shown in About. The
+// Short hash of the commit this bundle was built from, shown in About. A fixed
+// length, since git picks a shorter one in the shallow clones CI builds from. The
 // Docker build context has no .git, so the Dockerfile passes APP_COMMIT in.
 const appCommit = (() => {
   if (process.env.APP_COMMIT) return process.env.APP_COMMIT;
   try {
-    return execSync('git rev-parse --short HEAD', {
+    return execSync('git rev-parse --short=8 HEAD', {
       cwd: path.dirname(fileURLToPath(import.meta.url)),
       stdio: ['ignore', 'pipe', 'ignore'],
     })

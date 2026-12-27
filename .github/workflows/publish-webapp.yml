@@ -85,11 +85,52 @@ jobs:
           ' "$VERSION"
           echo "Stamped $VERSION"
 
-      - name: Build
+      # Everything that runs code from node_modules, in one step that holds no
+      # secret: vite executes plugins, PostCSS and transforms in process, and any
+      # of them can read `process.env`. The steps below that carry a token run
+      # only git and gh.
+      #
+      # Two builds, because Vite bakes the public base path into every asset URL:
+      # `dist` for self-hosters at a domain root, `dist-app` for prinny.app/app/,
+      # where absolute '/assets/...' URLs would 404. Deep links need no rewrite
+      # there: hashRouter keeps the path at exactly /app/. Vite refuses a second
+      # build of the same project unless told otherwise; with an output directory
+      # each, the two give the same files as one after the other.
+      #
+      # tsc runs beside them because vite strips types without checking, and
+      # typecheck.yml does not hold this workflow up: a type error would go live
+      # here while prinny-client's build refuses it.
+      - name: Typecheck and build
         working-directory: source
         env:
           NODE_OPTIONS: '--max_old_space_size=4096'
-        run: npm run build
+        run: |
+          set -euo pipefail
+          npm run check:contexts
+          node scripts/element-call.mjs fetch
+          npx tsc --noEmit > tsc.log 2>&1 & tsc=$!
+          npx vite build --bypass-lock > root.log 2>&1 & root=$!
+          PRINNY_BASE=/app/ npx vite build --outDir dist-app --bypass-lock > app.log 2>&1 & app=$!
+          failed=0
+          wait "$tsc" || failed=1
+          wait "$root" || failed=1
+          wait "$app" || failed=1
+          for log in tsc root app; do
+            echo "::group::$log"
+            cat "$log.log"
+            echo "::endgroup::"
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::typecheck or build failed, see the groups above"
+            exit 1
+          fi
+          for dist in dist dist-app; do
+            test -s "$dist/index.html"
+            test -s "$dist/sw.js"
+            node scripts/check-csp.mjs "$dist"
+            node scripts/check-minified.mjs "$dist/assets"
+          done
+          grep -q '"/app/assets/' dist-app/index.html
 
       # The built app goes into a `dist/` subdirectory of the published branch,
       # never the branch root: self-hosters point nginx at the checkout, and a
@@ -167,20 +208,34 @@ jobs:
         run: |
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
           echo "::add-mask::${AUTH_HEADER#AUTHORIZATION: basic }"
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          # Only the tip: the history is hundreds of whole builds. ls-remote
+          # exits with 2 when the branch does not exist; anything else is an
+          # error, and must not be taken for a missing branch.
+          found=0
           git -c "http.extraheader=${AUTH_HEADER}" \
-            clone "https://github.com/${GITHUB_REPOSITORY}.git" release
+            ls-remote --exit-code --heads "$REPO_URL" webapp-release > /dev/null || found=$?
+          if [ "$found" -ne 0 ] && [ "$found" -ne 2 ]; then
+            echo "::error::could not look up webapp-release (git exit $found)"
+            exit 1
+          fi
+          if [ "$found" -eq 0 ]; then
+            git -c "http.extraheader=${AUTH_HEADER}" \
+              clone --depth 1 --branch webapp-release "$REPO_URL" release
+          else
+            git init -q release
+            git -C release remote add origin "$REPO_URL"
+          fi
           cd release
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if git -c "http.extraheader=${AUTH_HEADER}" ls-remote --exit-code --heads origin webapp-release > /dev/null; then
-            git checkout webapp-release
+          if [ "$found" -eq 0 ]; then
             # Drop every tracked file so removals propagate (keep .git).
             git ls-files -z | xargs -0r rm -f
             find . -mindepth 1 -type d -empty -not -path './.git*' -delete 2>/dev/null || true
           else
             echo "webapp-release branch missing — creating as orphan"
             git checkout --orphan webapp-release
-            git rm -rf . 2>/dev/null || true
           fi
           # Fail loudly if a credential ever ends up on disk again.
           if grep -q "x-access-token" .git/config; then
@@ -194,6 +249,7 @@ jobs:
         run: cp -a publish/. release/
 
       - name: Commit and push
+        id: push
         working-directory: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -212,38 +268,13 @@ jobs:
           echo "::add-mask::${AUTH_HEADER#AUTHORIZATION: basic }"
           git -c "http.extraheader=${AUTH_HEADER}" push origin webapp-release
 
-      # ---------------------------------------------------------------------
-      # Deploy the same build to https://prinny.app/app/
+      # https://prinny.app/app/ gets `dist-app`, the build with that base path.
       #
-      # This is a SECOND build, not a copy of the one above: Vite bakes the
-      # public base path into every emitted asset URL, and the webapp-release
-      # build uses '/' for self-hosters serving from a domain root. Served from
-      # a subdirectory, those absolute '/assets/...' URLs would 404. Setting
-      # PRINNY_BASE=/app/ re-emits them as '/app/assets/...'.
-      #
-      # Deep links work without any SPA rewrite because the app runs with
-      # hashRouter enabled, so the path is always exactly /app/.
-      # ---------------------------------------------------------------------
       # The token check lives inside `run`, not in an `if:`. A step's own
       # step-level `env:` is not in scope for its `if:` expression, so
       # `if: env.DEPLOY_TOKEN != ''` would read as empty and skip forever.
-      # Same in-script guard the dispatch step below uses.
-      #
-      # SPLIT INTO TWO STEPS ON PURPOSE. `npm run build` runs vite, which loads
-      # and executes plugin, PostCSS and transform code from node_modules in
-      # process. Any of that code can read `process.env`, so a step that holds
-      # DEPLOY_TOKEN must not also run the build - a single compromised
-      # transitive dependency would otherwise walk off with a Contents:write
-      # token for the repository that serves the live site. The build step below
-      # carries no secret; the deploy step that follows runs only git.
-      - name: Rebuild for prinny.app (no secrets in this step)
-        if: success()
-        env:
-          NODE_OPTIONS: '--max_old_space_size=4096'
-        run: |
-          set -euo pipefail
-          PRINNY_BASE=/app/ npm --prefix source run build
-
+      # Same in-script guard the dispatch step below uses. A fork has no token
+      # and skips; here a missing one is a fault, not a reason to pass.
       - name: Deploy to prinny.app
         if: success()
         env:
@@ -253,6 +284,10 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DEPLOY_TOKEN:-}" ]; then
+            if [ "$GITHUB_REPOSITORY" = coffeegrind123/prinny ]; then
+              echo "::error::PRINNY_APP_DEPLOY_TOKEN is not set; prinny.app/app was not updated"
+              exit 1
+            fi
             echo "::warning::PRINNY_APP_DEPLOY_TOKEN not set — skipping prinny.app/app deploy"
             exit 0
           fi
@@ -270,26 +305,42 @@ jobs:
           # Replace the whole directory so deleted assets do not linger.
           rm -rf app
           mkdir -p app
-          cp -a ../source/dist/. app/
+          cp -a ../source/dist-app/. app/
           git add -A app
           if git diff --cached --quiet; then
             echo "No changes vs. previous deploy — skipping commit"
             exit 0
           fi
           git commit -m "Deploy webapp v${VERSION} (cinny ${SOURCE_SHORT})"
-          git -c "http.extraheader=${AUTH_HEADER}" push origin HEAD:main
+          # The daily server refresh pushes there too. It touches other files, so
+          # a rejected push only needs replaying on top of it.
+          for attempt in 1 2 3 4 5; do
+            if git -c "http.extraheader=${AUTH_HEADER}" push origin HEAD:main; then
+              exit 0
+            fi
+            echo "::warning::push attempt $attempt failed; replaying on the current main"
+            sleep $((attempt * 3))
+            git -c "http.extraheader=${AUTH_HEADER}" fetch origin main || continue
+            git rebase FETCH_HEAD
+          done
+          echo "::error::could not push to prinny.app"
+          exit 1
 
       # Reactive submodule bump for prinny-client. PAT must have `Contents:
       # write` on coffeegrind123/prinny-client (fine-grained) or `repo` scope
       # (classic). Stored as a secret in this repo. If unset, this step
-      # quietly skips so the workflow still passes for the webapp-release
-      # publish.
+      # skips in a fork and fails here. It depends on webapp-release alone: a
+      # failed prinny.app deploy is no reason to hold back the desktop build.
       - name: Notify prinny-client to bump submodule
-        if: success()
+        if: ${{ !cancelled() && steps.push.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.PRINNY_CLIENT_DISPATCH_TOKEN }}
         run: |
           if [ -z "${GH_TOKEN:-}" ]; then
+            if [ "$GITHUB_REPOSITORY" = coffeegrind123/prinny ]; then
+              echo "::error::PRINNY_CLIENT_DISPATCH_TOKEN is not set; prinny-client was not told"
+              exit 1
+            fi
             echo "::warning::PRINNY_CLIENT_DISPATCH_TOKEN secret not set — skipping dispatch"
             exit 0
           fi
