@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 27.12.2026
 
+- `e6769d9` Fixed **links to a message sometimes opening the room at the newest one** instead, when Prinny was just starting and a lot had been missed.
 - `b7c2292` Fixed **other people's replies showing as unsupported in threads** of encrypted rooms. Stickers and polls show in threads too.
 - `7ff093b` Fixed **emoji missing from the picker** — it judged them by the wrong font, which hid the flags on Windows, among others.
 - `66e3dc2` Improved **the Mashup tab** — pick the first emoji from a full list, then search for the second; before, the first was in a strip that a mouse could not scroll.
