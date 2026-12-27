@@ -31,6 +31,7 @@ import { settingsAtom } from '../../state/settings';
 import { isYoutubeUrl, getYoutubeVideoId } from '../../utils/youtube';
 import { getTwitchTarget, twitchEmbedUrl, type TwitchTarget } from '../../utils/twitch';
 import { SitePlayer } from './SitePlayer';
+import { ExpandableText } from './ExpandableText';
 import { pipedEmbedUrl, usePipedInstance } from '../../utils/piped';
 import { useYoutubeMeta } from '../../hooks/useYoutubeMeta';
 import { fetchOgPreview } from '../../utils/tauri-og-preview';
@@ -908,7 +909,7 @@ export const UrlPreviewCard = as<
                 : ''}
               {tryDecodeURIComponent(url)}
             </Text>
-            {tweetText && <Text size="T300">{tweetText}</Text>}
+            {tweetText && <ExpandableText size="T300" text={tweetText} />}
             {quoted && (
               <Box
                 direction="Column"
@@ -939,9 +940,7 @@ export const UrlPreviewCard = as<
                   </Text>
                 )}
                 {typeof quoted.text === 'string' && quoted.text && (
-                  <Text size="T300" style={{ whiteSpace: 'pre-wrap' }}>
-                    {quoted.text}
-                  </Text>
+                  <ExpandableText size="T300" text={quoted.text} />
                 )}
                 {renderVxMedia(quotedMedia, typeof quoted.text === 'string' ? quoted.text : '')}
               </Box>
@@ -1139,10 +1138,8 @@ export const UrlPreviewCard = as<
                     {externalView.title}
                   </Text>
                 ))}
-              {externalView.description && (
-                <Text size="T200" priority="300">
-                  {externalView.description}
-                </Text>
+              {typeof externalView.description === 'string' && externalView.description && (
+                <ExpandableText size="T200" priority="300" text={externalView.description} />
               )}
             </Box>
           )}
@@ -1161,9 +1158,7 @@ export const UrlPreviewCard = as<
               {tryDecodeURIComponent(url)}
             </Text>
             {typeof record.text === 'string' && record.text.length > 0 && (
-              <Text size="T300" style={{ whiteSpace: 'pre-wrap' }}>
-                {record.text}
-              </Text>
+              <ExpandableText size="T300" text={record.text} />
             )}
             <Text size="T200" priority="300">
               {`${post?.likeCount ?? 0} likes · ${post?.repostCount ?? 0} reposts · ${post?.replyCount ?? 0} replies${
@@ -1199,17 +1194,17 @@ export const UrlPreviewCard = as<
     const description = typeof pr.description === 'string' ? pr.description.slice(0, 500) : '';
     const avatar = webUrlOrUndefined(pr.avatar);
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+    const profileLink = {
+      href: safeUrl,
+      target: '_blank',
+      rel: 'noreferrer noopener',
+      style: { textDecoration: 'none', color: 'inherit' },
+    };
 
     return (
       <UrlPreview {...props} ref={ref}>
-        <Box
-          as="a"
-          {...{ href: safeUrl, target: '_blank', rel: 'noreferrer noopener' }}
-          direction="Column"
-          gap="200"
-          style={{ padding: config.space.S300, textDecoration: 'none', color: 'inherit' }}
-        >
-          <Box gap="300" alignItems="Center">
+        <Box direction="Column" gap="200" grow="Yes" style={{ padding: config.space.S300 }}>
+          <Box as="a" {...profileLink} gap="300" alignItems="Center">
             {avatar && (
               <img
                 src={avatar}
@@ -1229,13 +1224,10 @@ export const UrlPreviewCard = as<
             </Box>
           </Box>
 
-          {description && (
-            <Text size="T200" style={{ whiteSpace: 'pre-wrap' }}>
-              {description}
-            </Text>
-          )}
+          {/* Outside the links: a button cannot be inside one. */}
+          {description && <ExpandableText size="T200" text={description} />}
 
-          <Box gap="300" wrap="Wrap">
+          <Box as="a" {...profileLink} gap="300" wrap="Wrap">
             <Text size="T200" priority="300">
               <b>{num(pr.followersCount).toLocaleString()}</b> followers
             </Text>
@@ -1611,9 +1603,12 @@ export const UrlPreviewCard = as<
               {tryDecodeURIComponent(url)}
             </Text>
             {post.title && (
-              <Text size="T300" priority="400" style={{ overflowWrap: 'anywhere' }}>
-                <b>{post.title}</b>
-              </Text>
+              <ExpandableText
+                size="T300"
+                priority="400"
+                style={{ fontWeight: config.fontWeight.W600 }}
+                text={post.title}
+              />
             )}
             <Box gap="300" wrap="Wrap" alignItems="Center">
               {post.nsfw && (
@@ -1738,11 +1733,7 @@ export const UrlPreviewCard = as<
               </Text>
             ))}
 
-          {body && (
-            <Text size="T200" style={{ whiteSpace: 'pre-wrap' }}>
-              {body}
-            </Text>
-          )}
+          {body && <ExpandableText size="T200" text={body} />}
 
           <Box gap="300" wrap="Wrap" alignItems="Center">
             {score !== null && (
@@ -2291,33 +2282,14 @@ export const UrlPreviewCard = as<
               {title}
             </Text>
           )}
-          {/* Description — shown in full up to 100 words; longer ones collapse
-              behind a Show all toggle. (Replaces the old og: metadata dump that
-              used to live behind this button.) */}
-          {description &&
-            (() => {
-              const words = description.trim().split(/\s+/);
-              const isLong = words.length > 100;
-              const shown = isLong && !expanded ? `${words.slice(0, 100).join(' ')}…` : description;
-              return (
-                <>
-                  <Text size="T200" priority="300" style={{ whiteSpace: 'pre-wrap' }}>
-                    {shown}
-                  </Text>
-                  {isLong && (
-                    <Button
-                      variant="Secondary"
-                      fill="Soft"
-                      size="300"
-                      radii="300"
-                      onClick={() => setExpanded(!expanded)}
-                    >
-                      <Text size="B300">{expanded ? 'Show less' : 'Show all'}</Text>
-                    </Button>
-                  )}
-                </>
-              );
-            })()}
+          {description && (
+            <ExpandableText
+              size="T200"
+              priority="300"
+              text={description}
+              onExpandedChange={setExpanded}
+            />
+          )}
         </UrlPreviewContent>
 
         {viewerSrc && (

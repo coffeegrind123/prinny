@@ -1,3 +1,5 @@
+import { graphemes } from './graphemes';
+
 /**
  * MSC4426 user status (open; Element Web and X ship it) and the MSC4532
  * persistent presence override (open; palpo implements it).
@@ -104,21 +106,6 @@ export const profileStatusLine = (profile: Content, now?: number): string | unde
 /** "🌴 On holiday", for places that show the status as one string. */
 export const formatProfileStatus = (status: ProfileStatus): string =>
   [status.emoji, status.text].filter(Boolean).join(' ');
-
-// The project's TS lib predates Intl.Segmenter; every engine we ship on has it.
-type GraphemeSegmenter = new (
-  locale: undefined,
-  options: { granularity: 'grapheme' },
-) => { segment(input: string): Iterable<{ segment: string }> };
-
-const graphemes = (value: string): string[] => {
-  const Segmenter = (Intl as unknown as { Segmenter?: GraphemeSegmenter }).Segmenter;
-  if (Segmenter) {
-    const segmenter = new Segmenter(undefined, { granularity: 'grapheme' });
-    return Array.from(segmenter.segment(value), (s) => s.segment);
-  }
-  return Array.from(value);
-};
 
 const EMOJI_GRAPHEME = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]️?⃣)/u;
 
