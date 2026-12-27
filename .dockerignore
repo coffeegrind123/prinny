@@ -19,6 +19,9 @@
 !docker-nginx.conf
 !src
 !public
+# Imported by src: the folds sources, and the changelog shown in the app.
+!vendor
+!CHANGELOG.md
 # `npm run build` fetches the patched call widget for this queue first.
 !element-call
 !scripts
