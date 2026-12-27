@@ -14,12 +14,11 @@ import { config } from 'folds';
  * still. Nothing was wrong with the hover tracking; the element was moving out
  * from under it.
  *
- * Since the city was dropped from the sender-local string the two are usually
- * the SAME width, and then this slot reserves nothing extra — which is the
- * point: the invisible copy used to hold a city's width open on every message,
- * visibly shoving the right-aligned gutter timestamp leftwards. It still earns
- * its place on the day-rollover case, where the string picks up a date and the
- * widths diverge again.
+ * Either string can be the wider one, so both are reserved:
+ *
+ *   timestamp              sender's clock
+ *   14:15                  03 Dec 2026 02:15    the day rolled over
+ *   02 Dec 2026 14:15      16:15                an older message, same day
  *
  * A grid with both strings in the SAME cell sizes that cell to the wider of the
  * two, and the visible one then changes inside a box that never moves. The
@@ -28,7 +27,7 @@ import { config } from 'folds';
  */
 export const SenderTimeSlot = style({
   display: 'inline-grid',
-  // One cell. Both children are placed into it below.
+  // One cell. Every child is placed into it below.
   gridTemplateAreas: '"time"',
   // Baseline, not stretch: this sits in a row aligned to the text baseline, and
   // a stretched grid item would drag the timestamp off the line the name is on.

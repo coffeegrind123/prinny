@@ -125,6 +125,14 @@ export function SenderTime({
           {trailing}
         </span>
       )}
+      {showing && (
+        // While the swap shows, nothing else holds the timestamp's own width, and
+        // one with a date is wider than the sender's bare time.
+        <span className={css.SenderTimeSizer} aria-hidden>
+          <Time {...timeProps} />
+          {trailing}
+        </span>
+      )}
     </span>
   );
 }
