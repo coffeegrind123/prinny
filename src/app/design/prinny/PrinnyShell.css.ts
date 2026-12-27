@@ -19,6 +19,7 @@ import * as timeline from '../../features/room/RoomTimeline.css';
 import * as message from '../../features/room/message/styles.css';
 import * as auth from '../../pages/auth/styles.css';
 import { MOBILE_MEDIA, PRINNY } from '../scope';
+import { MENTION_AMBER } from './palette';
 import { FAST, design } from './PrinnyTokens.css';
 import { base, scoped, sel } from './selector';
 
@@ -52,10 +53,16 @@ const railItem = base(sidebar.SidebarItem);
 const railTile = base(sidebar.SidebarAvatar);
 const activeItem = sel(sidebar.SidebarItem.classNames.variants.active.true);
 
-// Selection is the raised tile, as in every other list; the edge marker and the
-// hover nudge that point at it in Classic go.
+// Selection is the raised tile, as in every other list, and Classic's marker on
+// the window's edge: short while pointed at, tall on where you are. Its hover
+// nudge goes, so the marker has no gap to cover.
 globalStyle(scoped(`${railItem}`, `${railItem}:hover`), { transform: 'none' });
-globalStyle(scoped(`${railItem}::before`, `${railItem}:hover::before`), { display: 'none' });
+globalStyle(scoped(`${railItem}::before`, `${railItem}:hover::before`), {
+  left: toRem(-7.5),
+  width: toRem(4),
+  height: toRem(18),
+});
+globalStyle(scoped(`${railItem}${activeItem}::before`), { height: toRem(32) });
 globalStyle(scoped(railItem), {
   width: toRem(48),
   height: toRem(48),
@@ -306,18 +313,48 @@ globalStyle(scoped(`${dot}[data-presence=offline]`), {
 
 /* ── Messages ─────────────────────────────────────────────────────────────── */
 
+const ROW_INSET = 8;
+const ROW_INSET_PHONE = 3.5;
+const ROW_PADDING = 10;
 const messageRow = base(layout.MessageBase);
 globalStyle(scoped(messageRow), {
-  marginLeft: toRem(8),
-  marginRight: toRem(8),
-  padding: `${toRem(4)} ${toRem(10)}`,
+  marginLeft: toRem(ROW_INSET),
+  marginRight: toRem(ROW_INSET),
+  padding: `${toRem(4)} ${toRem(ROW_PADDING)}`,
   borderRadius: design.Radius.Medium,
-  '@media': { [MOBILE_MEDIA]: { marginLeft: toRem(3.5), marginRight: toRem(3.5) } },
+  '@media': {
+    [MOBILE_MEDIA]: { marginLeft: toRem(ROW_INSET_PHONE), marginRight: toRem(ROW_INSET_PHONE) },
+  },
 });
 globalStyle(scoped(`${messageRow}:hover`), { backgroundColor: design.Tint.MessageHover });
-globalStyle(scoped(sel(message.MessageReplyHighlight)), {
-  background: design.Tint.Mention,
-  borderLeft: 'none',
+
+/*
+ * A message that mentions you, or replies to you, keeps Classic's amber and its
+ * bar. The bar is on the page's own edge, so the row reaches out to it and the
+ * text stays in line with the messages around it:
+ *
+ *   │  Alice 14:09
+ *   ┃▒▒Bob  14:10▒▒▒▒▒▒▒▒▒▒╮
+ *   ┃▒▒@you look at this▒▒▒╯
+ */
+const BAR = 2;
+/** Classic's is 8%, and is lost while the row is hovered. */
+const MENTION_HOVER = `color-mix(in srgb, ${MENTION_AMBER} 13%, transparent)`;
+const mention = sel(message.MessageReplyHighlight);
+globalStyle(scoped(mention), {
+  marginLeft: 0,
+  paddingLeft: toRem(ROW_INSET + ROW_PADDING - BAR),
+  borderTopLeftRadius: 0,
+  borderBottomLeftRadius: 0,
+  '@media': {
+    [MOBILE_MEDIA]: { marginLeft: 0, paddingLeft: toRem(ROW_INSET_PHONE + ROW_PADDING - BAR) },
+  },
+});
+globalStyle(scoped(`${mention}:hover`), { backgroundColor: MENTION_HOVER });
+// This label covers text, so it paints the row's colour over the page's.
+globalStyle(scoped(`${mention}:hover > ${base(message.MessageSenderMxId)}`), {
+  backgroundColor: design.Surface.Page,
+  backgroundImage: `linear-gradient(${MENTION_HOVER}, ${MENTION_HOVER})`,
 });
 
 globalStyle(scoped(sel(layout.AvatarBase)), { paddingTop: toRem(2) });

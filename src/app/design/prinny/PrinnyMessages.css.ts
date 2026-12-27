@@ -66,14 +66,12 @@ const listAvatar = [base(nav.NavItem), sel(members.DrawerVirtualItem)].map(
 );
 globalStyle(scoped(...listAvatar), { width: toRem(28), height: toRem(28) });
 
-/* ── A thread under its first message: a link, not a box ──────────────────── */
+/* ── A thread under its first message: Classic's outlined box ─────────────── */
 
 globalStyle(scoped('[data-thread-summary]'), {
   height: toRem(32),
-  marginTop: '0 !important',
-  marginLeft: toRem(-6),
-  padding: `0 ${toRem(10)} 0 ${toRem(6)} !important`,
-  border: 'none !important',
+  padding: `0 ${toRem(10)} !important`,
+  borderColor: `${design.Tint.Line} !important`,
   boxShadow: 'none',
   borderRadius: `${design.Radius.Small} !important`,
 });
@@ -81,26 +79,17 @@ globalStyle(scoped('[data-thread-summary]:hover'), {
   backgroundColor: `${design.Tint.Hover} !important`,
 });
 
-/* ── Dividers: a day is a label, new messages a line that ends in a word ──── */
+/* ── Dividers: a day between two lines, new messages a line with a tag ────── */
 
 const divider = (kind: string) => `[data-divider=${kind}]`;
-globalStyle(scoped(`${divider('day')}, ${divider('new')}`), { gap: toRem(12) });
-globalStyle(scoped(`${divider('day')} > ${base(Line)}`), { display: 'none' });
-globalStyle(scoped(divider('day')), { justifyContent: 'flex-start' });
-globalStyle(scoped(`${divider('new')} > ${base(Line)}`), {
-  borderColor: `color-mix(in srgb, ${design.Ink.Main} 45%, transparent)`,
-});
-globalStyle(scoped(`${divider('day')} > ${base(Badge)}`, `${divider('new')} > ${base(Badge)}`), {
+globalStyle(scoped(divider('day')), { gap: toRem(12) });
+globalStyle(scoped(`${divider('day')} > ${base(Badge)}`), {
   height: 'auto',
   padding: 0,
   backgroundColor: 'transparent',
 });
+globalStyle(scoped(`${divider('new')} > ${base(Line)}`), { borderColor: color.Success.Main });
 globalStyle(scoped(`${divider('day')} p`), { ...small, color: design.Ink.Dim });
-globalStyle(scoped(`${divider('new')} p`), {
-  ...small,
-  color: design.Ink.Main,
-  textTransform: 'none !important' as 'none',
-});
 
 /* ── A mention is a tinted word ───────────────────────────────────────────── */
 

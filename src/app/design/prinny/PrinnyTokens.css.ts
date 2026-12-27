@@ -29,8 +29,6 @@ export const design = createThemeContract({
     Hover: '',
     Press: '',
     Line: '',
-    /** A message that mentions you. */
-    Mention: '',
     MessageHover: '',
   },
   Radius: { Small: '', Medium: '', Large: '', Bubble: '', Touch: '' },
@@ -133,7 +131,7 @@ globalStyle(PRINNY, {
 
 Object.entries(prinnyPalettes).forEach(([themeId, palette]) => {
   const tokens = derivePrinnyTokens(palette);
-  const { canvas, page, inset, raised, ink, ink2, accent, link, users, code } = tokens;
+  const { canvas, page, inset, raised, ink, ink2, link, users, code } = tokens;
   const shade = palette.light ? '30, 34, 42' : '0, 0, 0';
   const tint = (amount: number) =>
     `color-mix(in srgb, ${ink} ${Math.round(amount * 100)}%, transparent)`;
@@ -151,7 +149,6 @@ Object.entries(prinnyPalettes).forEach(([themeId, palette]) => {
         Hover: tint(0.06),
         Press: tint(0.12),
         Line: tint(0.12),
-        Mention: mix(page, accent, palette.light ? 0.09 : 0.17),
         MessageHover: mix(page, ink, 0.035),
       }),
       '--tc-link': link,

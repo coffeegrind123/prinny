@@ -192,9 +192,11 @@ globalStyle(scoped(sel(html.CodeBlockHeader)), {
   // The message around it is at 90% already, which dim ink alone has no room for.
   color: `color-mix(in srgb, ${design.Ink.Dim} 80%, ${design.Ink.Main})`,
 });
-// No coloured strip down the side: an embed is an inset box, like code.
+// An inset box, like code, with Classic's coloured bar.
 globalStyle(scoped(sel(preview.UrlPreview)), {
-  border: `1px solid ${design.Tint.Line}`,
+  borderStyle: 'solid',
+  borderWidth: '1px 1px 1px 4px',
+  borderColor: `${design.Tint.Line} ${design.Tint.Line} ${design.Tint.Line} ${color.Success.Main}`,
   borderRadius: design.Radius.Medium,
   backgroundColor: design.Surface.Inset,
 });

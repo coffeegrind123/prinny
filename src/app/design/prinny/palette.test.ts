@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, derivePrinnyTokens, mix, prinnyColorData, readableNameColor } from './palette';
+import {
+  contrast,
+  derivePrinnyTokens,
+  MENTION_AMBER,
+  mix,
+  prinnyColorData,
+  readableNameColor,
+} from './palette';
 import { prinnyPalettes } from './themes';
 
 const AA = 4.5;
@@ -49,11 +56,16 @@ describe.each(Object.entries(prinnyPalettes))('%s in the Prinny design', (_id, p
   });
 
   it('gives eight name colours that read on the page and on a mention', () => {
-    const mention = mix(tokens.page, tokens.accent, 0.17);
+    // PrinnyShell.css.ts washes a mention with this much amber, the second while hovered.
+    const mentions = [0.08, 0.13].map((amount) => mix(tokens.page, MENTION_AMBER, amount));
     expect(new Set(tokens.users).size).toBe(8);
-    tokens.users.forEach((name) => {
-      expect(contrast(name, tokens.page)).toBeGreaterThanOrEqual(AA);
-      expect(contrast(name, mention)).toBeGreaterThanOrEqual(AA);
+    [tokens.page, ...mentions].forEach((background) => {
+      [...tokens.users, tokens.ink, tokens.ink2, tokens.link].forEach((text) => {
+        expect(contrast(text, background)).toBeGreaterThanOrEqual(AA);
+      });
+      expect(contrast(readableNameColor('#8a2be2', palette), background)).toBeGreaterThanOrEqual(
+        AA,
+      );
     });
   });
 });

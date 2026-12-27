@@ -52,8 +52,11 @@ const READABLE = 4.7;
 /** Main text is held to more than AA, because everything dimmer is mixed from it. */
 const READABLE_INK = 7.5;
 
-/** How much accent is behind a message that mentions you, with a little to spare. */
-const MENTION_WASH = 0.19;
+/** Classic's amber behind a message that mentions you (`MessageReplyHighlight`). */
+export const MENTION_AMBER = '#eb9900';
+
+/** How much of it is there while hovered, with a little to spare. */
+const MENTION_WASH = 0.15;
 
 /** A faint shadow lies over the last lines of a code block and costs them about half a point. */
 const READABLE_CODE = 5.4;
@@ -168,7 +171,7 @@ export const derivePrinnyTokens = (palette: PrinnyPalette): PrinnyTokens => {
   const bad = readableHue(palette.red, worst, light);
 
   // Names sit on the page or on a mention, never on a menu.
-  const behindNames = mix(page, palette.accent, MENTION_WASH);
+  const behindNames = mix(page, MENTION_AMBER, MENTION_WASH);
   const users = light
     ? USER_COLORS_ON_LIGHT.map((c) => readableHue(c, behindNames, light))
     : USER_COLORS_ON_DARK.map((c) => readableHue(mix(c, page, 0.14), behindNames, light));
@@ -204,8 +207,8 @@ export const readableNameColor = (hue: string, palette: PrinnyPalette): string =
   if (!chroma.valid(hue)) {
     return hue;
   }
-  const { page, accent } = derivePrinnyTokens(palette);
-  return readableHue(chroma(hue).hex(), mix(page, accent, MENTION_WASH), !!palette.light);
+  const { page } = derivePrinnyTokens(palette);
+  return readableHue(chroma(hue).hex(), mix(page, MENTION_AMBER, MENTION_WASH), !!palette.light);
 };
 
 const surface = (container: string, tokens: PrinnyTokens) => ({
