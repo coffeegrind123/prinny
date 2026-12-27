@@ -2,6 +2,16 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 27.12.2026
+
+- `ccbd2d7` Added **Classic's chat cues to the Prinny design** — messages that mention or answer you are amber with a bar, also while hovered; embeds have their coloured bar; the space rail marks where you are; days stand between two lines, new messages have the NEW tag, and a thread its box.
+- `32c6565` Fixed **the status bubble on profile cards being hard to see** in the Prinny design.
+- `9f79816` Added **Show more to every embed** — text over 140 characters is cut and fades out: X, Bluesky, Reddit titles, Hacker News and ordinary links. Posts on X keep their line breaks.
+- `fae73d9` Improved **quoted posts in embeds** — two lines and one thumbnail instead of a second full-size post. The thumbnail opens the media feed, Show more opens the rest in place.
+- `fae73d9` Added **quoted posts on Bluesky**, which were not shown at all.
+- `d3f3f18` Added **profile cards from every avatar and name** — in threads, pins, bookmarks, search, the inbox, join requests, the media feed and a direct chat's header. Names in lines such as "changed room topic" can be clicked too.
+- `1cb1b25` Fixed **timestamps flickering while hovered**, when they showed a date.
+
 ## 25.12.2026
 
 - `1af6f58` Fixed **Prinny ringing on start for a call that is already over**, when the caller gave up or you declined just before.
