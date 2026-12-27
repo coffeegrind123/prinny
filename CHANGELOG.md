@@ -4,6 +4,8 @@ User-facing changes per commit. Most recent at the top.
 
 ## 27.12.2026
 
+- `4689bbe` Fixed **the Mashup tab seeming to have only normal emoji** — a face mixed with another face mostly looks like one, and those came first. They are last now.
+- `3ac6d22` Fixed **the name of a custom emoji running out of its label** when you point at it in a chat.
 - `e6769d9` Fixed **links to a message sometimes opening the room at the newest one** instead, when Prinny was just starting and a lot had been missed.
 - `b7c2292` Fixed **other people's replies showing as unsupported in threads** of encrypted rooms. Stickers and polls show in threads too.
 - `7ff093b` Fixed **emoji missing from the picker** — it judged them by the wrong font, which hid the flags on Windows, among others.
