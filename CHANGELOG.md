@@ -4,6 +4,13 @@ User-facing changes per commit. Most recent at the top.
 
 ## 27.12.2026
 
+- `b7c2292` Fixed **other people's replies showing as unsupported in threads** of encrypted rooms. Stickers and polls show in threads too.
+- `7ff093b` Fixed **emoji missing from the picker** — it judged them by the wrong font, which hid the flags on Windows, among others.
+- `66e3dc2` Improved **the Mashup tab** — pick the first emoji from a full list, then search for the second; before, the first was in a strip that a mouse could not scroll.
+- `66e3dc2` Improved **the emoji board** — favourite GIFs can be searched, GIFs can be reached with the keyboard, the star shows on touch screens, and the search field stays in one place on every tab.
+- `9465898` Added **the author's picture beside posts that are only text**, on X and Bluesky, and **replies, reposts and likes as on X**, with their icons.
+- `9465898` Added **Bluesky galleries**, posts with more than four pictures, which showed none. `0824521` puts them in the media feed.
+- `df406e7` Fixed **the name in a reply being white** in the Prinny design instead of the person's own colour.
 - `ccbd2d7` Added **Classic's chat cues to the Prinny design** — messages that mention or answer you are amber with a bar, also while hovered; embeds have their coloured bar; the space rail marks where you are; days stand between two lines, new messages have the NEW tag, and a thread its box.
 - `32c6565` Fixed **the status bubble on profile cards being hard to see** in the Prinny design.
 - `9f79816` Added **Show more to every embed** — text over 140 characters is cut and fades out: X, Bluesky, Reddit titles, Hacker News and ordinary links. Posts on X keep their line breaks.
