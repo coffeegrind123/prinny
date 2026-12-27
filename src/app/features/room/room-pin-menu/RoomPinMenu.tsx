@@ -27,6 +27,7 @@ import * as css from './RoomPinMenu.css';
 import { SequenceCard } from '../../../components/sequence-card';
 import { useRoomEvent } from '../../../hooks/useRoomEvent';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../../hooks/useUserProfileClick';
 import { useMediaAutoLoad } from '../../../hooks/useMediaPreview';
 import {
   AvatarBase,
@@ -118,6 +119,7 @@ function PinnedMessage({
 }: PinnedMessageProps) {
   const pinnedEvent = useRoomEvent(room, eventId);
   const useAuthentication = useMediaAuthentication();
+  const handleUserClick = useUserProfileClick(room.roomId);
   const mx = useMatrixClient();
 
   const [unpinState, unpin] = useAsyncCallback(
@@ -198,7 +200,15 @@ function PinnedMessage({
     <ModernLayout
       before={
         <AvatarBase>
-          <Avatar size="300">
+          <Avatar
+            as="button"
+            type="button"
+            size="300"
+            style={{ cursor: 'pointer' }}
+            data-user-id={sender}
+            aria-label={displayName}
+            onClick={handleUserClick}
+          >
             <UserAvatar
               userId={sender}
               src={
@@ -217,7 +227,13 @@ function PinnedMessage({
       <Box gap="300" justifyContent="SpaceBetween" alignItems="Center" grow="Yes">
         <Box gap="200" alignItems="Baseline">
           <Box alignItems="Center" gap="200">
-            <Username style={{ color: usernameColor }}>
+            <Username
+              as="button"
+              type="button"
+              style={{ color: usernameColor }}
+              data-user-id={sender}
+              onClick={handleUserClick}
+            >
               <Text as="span" truncate>
                 <UsernameBold>{displayName}</UsernameBold>
               </Text>

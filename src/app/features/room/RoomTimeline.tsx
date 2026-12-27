@@ -63,6 +63,7 @@ import {
   DefaultPlaceholder,
   CompactPlaceholder,
   Reply,
+  InlineUsername,
   MessageBase,
   MessageUnsupportedContent,
   MessageFailedContent,
@@ -156,8 +157,7 @@ import { manageRows } from './rovingRows';
 import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { useImagePackRooms } from '../../hooks/useImagePackRooms';
 import { useIsDirectRoom } from '../../hooks/useRoom';
-import { useOpenUserRoomProfile } from '../../state/hooks/userRoomProfile';
-import { useSpaceOptionally } from '../../hooks/useSpace';
+import { useUserProfileClick } from '../../hooks/useUserProfileClick';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useAccessiblePowerTagColors, useGetMemberPowerTag } from '../../hooks/useMemberPowerTag';
@@ -817,8 +817,6 @@ export function RoomTimeline({
   const { navigateRoom } = useRoomNavigate();
   const mentionClickHandler = useMentionClickHandler(room.roomId);
   const spoilerClickHandler = useSpoilerClickHandler();
-  const openUserRoomProfile = useOpenUserRoomProfile();
-  const space = useSpaceOptionally();
 
   const imagePackRooms: Room[] = useImagePackRooms(room.roomId, roomToParents);
 
@@ -1725,26 +1723,18 @@ export function RoomTimeline({
     handleOpenEventRef.current(targetId);
   }, []);
 
-  const handleUserClick: MouseEventHandler<HTMLButtonElement> = useCallback(
-    (evt) => {
-      evt.preventDefault();
-      evt.stopPropagation();
-      const userId = evt.currentTarget.getAttribute('data-user-id');
-      if (!userId) {
-        console.warn('Button should have "data-user-id" attribute!');
-        return;
-      }
-      openUserRoomProfile(
-        room.roomId,
-        space?.roomId,
-        userId,
-        evt.currentTarget.getBoundingClientRect(),
-      );
-    },
-    [room, space, openUserRoomProfile],
-  );
-  // Names in membership lines ("alice invited bob") open profiles the same way.
+  const handleUserClick = useUserProfileClick(room.roomId);
+  // Names in state lines ("alice invited bob") open profiles the same way.
   const parseMemberEvent = useMemberEventParser(handleUserClick);
+  const renderSenderName = (senderId: string, senderName?: string) => (
+    <InlineUsername
+      data-user-id={senderId}
+      onClick={handleUserClick}
+      onContextMenu={handleUserClick}
+    >
+      {senderName}
+    </InlineUsername>
+  );
   // Clicking a sender's name opens their profile, the same as clicking their
   // avatar, rather than inserting a mention into the composer. Mentioning is
   // still a keystroke away through composer autocomplete, and is also an action
@@ -2341,7 +2331,7 @@ export function RoomTimeline({
                   content={
                     <Box grow="Yes" direction="Column">
                       <Text size="T300" priority="300">
-                        <b>{senderName}</b>
+                        {renderSenderName(senderId, senderName)}
                         <PolicyRuleChangeText mEvent={mEvent} codeClassName={customHtmlCss.Code} />
                       </Text>
                     </Box>
@@ -2443,7 +2433,7 @@ export function RoomTimeline({
                 ) : (
                   <Box grow="Yes" direction="Column">
                     <Text size="T300" priority="300">
-                      <b>{senderName}</b>
+                      {renderSenderName(senderId, senderName)}
                       {t('Organisms.RoomCommon.changed_room_name')}
                     </Text>
                   </Box>
@@ -2490,7 +2480,7 @@ export function RoomTimeline({
                 ) : (
                   <Box grow="Yes" direction="Column">
                     <Text size="T300" priority="300">
-                      <b>{senderName}</b>
+                      {renderSenderName(senderId, senderName)}
                       {' changed room topic'}
                     </Text>
                   </Box>
@@ -2537,7 +2527,7 @@ export function RoomTimeline({
                 ) : (
                   <Box grow="Yes" direction="Column">
                     <Text size="T300" priority="300">
-                      <b>{senderName}</b>
+                      {renderSenderName(senderId, senderName)}
                       {' changed room avatar'}
                     </Text>
                   </Box>
@@ -2589,7 +2579,7 @@ export function RoomTimeline({
               content={
                 <Box grow="Yes" direction="Column">
                   <Text size="T300" priority="300">
-                    <b>{senderName}</b>
+                    {renderSenderName(senderId, senderName)}
                     {callJoined ? ' joined the call' : ' ended the call'}
                   </Text>
                 </Box>
@@ -2634,7 +2624,7 @@ export function RoomTimeline({
             content={
               <Box grow="Yes" direction="Column">
                 <Text size="T300" priority="300">
-                  <b>{senderName}</b>
+                  {renderSenderName(senderId, senderName)}
                   {' sent '}
                   <code className={customHtmlCss.Code}>{mEvent.getType()}</code>
                   {' state event'}
@@ -2684,7 +2674,7 @@ export function RoomTimeline({
             content={
               <Box grow="Yes" direction="Column">
                 <Text size="T300" priority="300">
-                  <b>{senderName}</b>
+                  {renderSenderName(senderId, senderName)}
                   {' sent '}
                   <code className={customHtmlCss.Code}>{mEvent.getType()}</code>
                   {' event'}

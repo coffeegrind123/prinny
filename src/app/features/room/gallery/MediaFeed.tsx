@@ -36,6 +36,7 @@ import { useHlsPlayback } from '../../../components/url-preview/useHlsPlayback';
 import { useMediaDownload } from '../../../hooks/useMediaDownload';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../../hooks/useUserProfileClick';
 import { useMediaThumbnail } from './useMediaThumbnail';
 import { useMediaReaction } from './useMediaReaction';
 import { AsyncStatus } from '../../../hooks/useAsyncCallback';
@@ -294,6 +295,7 @@ function MediaFeedContent({
       item.embed ? SOCIAL_EMBED_PROVIDER_LABEL[item.embed.provider] : 'the linked post'
     }.`;
 
+  const handleUserClick = useUserProfileClick(room.roomId);
   const senderName =
     getMemberDisplayName(room, item.sender) ?? getMxIdLocalPart(item.sender) ?? item.sender;
   const senderAvatarMxc = getMemberAvatarMxc(room, item.sender);
@@ -716,7 +718,15 @@ function MediaFeedContent({
 
       <Box className={chromeClass(css.FeedInfo, chromeHidden)} direction="Column" gap="100">
         <Box alignItems="Center" gap="200">
-          <Avatar size="200">
+          <Avatar
+            as="button"
+            type="button"
+            size="200"
+            style={{ cursor: 'pointer' }}
+            data-user-id={item.sender}
+            aria-label={senderName}
+            onClick={handleUserClick}
+          >
             <UserAvatar
               userId={item.sender}
               src={senderAvatarUrl}
@@ -724,7 +734,15 @@ function MediaFeedContent({
               renderFallback={() => <Text size="H6">{nameInitials(senderName)}</Text>}
             />
           </Avatar>
-          <Text size="H5" truncate>
+          <Text
+            as="button"
+            type="button"
+            size="H5"
+            truncate
+            style={{ cursor: 'pointer' }}
+            data-user-id={item.sender}
+            onClick={handleUserClick}
+          >
             {senderName}
           </Text>
         </Box>

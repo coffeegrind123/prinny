@@ -103,6 +103,7 @@ import { useSpoilerClickHandler } from '../../../hooks/useSpoilerClickHandler';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../../hooks/useUserProfileClick';
 import { useMediaPreviewsAllowed } from '../../../hooks/useMediaPreview';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { usePowerLevels } from '../../../hooks/usePowerLevels';
@@ -375,7 +376,8 @@ function RoomNotificationsGroupComp({
   const accessibleTagColors = useAccessiblePowerTagColors(theme.kind, creatorsTag, powerLevelTags);
 
   const mentionClickHandler = useMentionClickHandler(room.roomId);
-  const parseMemberEvent = useMemberEventParser();
+  const handleUserClick = useUserProfileClick(room.roomId);
+  const parseMemberEvent = useMemberEventParser(handleUserClick);
   const spoilerClickHandler = useSpoilerClickHandler();
 
   const linkifyOpts = useMemo<LinkifyOpts>(
@@ -657,7 +659,15 @@ function RoomNotificationsGroupComp({
                 before={
                   <AvatarBase>
                     <SenderPresence userId={event.sender}>
-                      <Avatar size="300">
+                      <Avatar
+                        as="button"
+                        type="button"
+                        size="300"
+                        style={{ cursor: 'pointer' }}
+                        data-user-id={event.sender}
+                        aria-label={displayName}
+                        onClick={handleUserClick}
+                      >
                         <UserAvatar
                           userId={event.sender}
                           src={
@@ -683,7 +693,13 @@ function RoomNotificationsGroupComp({
                 <Box gap="300" justifyContent="SpaceBetween" alignItems="Center" grow="Yes">
                   <Box gap="200" alignItems="Baseline">
                     <Box alignItems="Center" gap="200">
-                      <Username style={{ color: usernameColor }}>
+                      <Username
+                        as="button"
+                        type="button"
+                        style={{ color: usernameColor }}
+                        data-user-id={event.sender}
+                        onClick={handleUserClick}
+                      >
                         <Text as="span" truncate>
                           <UsernameBold>{displayName}</UsernameBold>
                         </Text>

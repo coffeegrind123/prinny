@@ -7,11 +7,13 @@ import { RosterLoad, useRoomMembers } from '../../hooks/useRoomMembers';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
+import { InlineUsername } from '../../components/message/layout';
 import { UserAvatar } from '../../components/user-avatar';
 import { nameInitials } from '../../utils/common';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../hooks/useUserProfileClick';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 
 type RoomKnocksBarProps = {
@@ -35,6 +37,7 @@ export function RoomKnocksBar({ room }: RoomKnocksBarProps) {
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
   const userId = mx.getSafeUserId();
+  const handleUserClick = useUserProfileClick(room.roomId);
 
   const canInvite = permissions.action('invite', userId);
   const canKick = permissions.action('kick', userId);
@@ -100,7 +103,15 @@ export function RoomKnocksBar({ room }: RoomKnocksBarProps) {
       }}
     >
       <Box shrink="No">
-        <Avatar size="200">
+        <Avatar
+          as="button"
+          type="button"
+          size="200"
+          style={{ cursor: 'pointer' }}
+          data-user-id={member.userId}
+          aria-label={name}
+          onClick={handleUserClick}
+        >
           <UserAvatar
             userId={member.userId}
             src={
@@ -116,7 +127,10 @@ export function RoomKnocksBar({ room }: RoomKnocksBarProps) {
 
       <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
         <Text size="T300" truncate>
-          <b>{name}</b> is asking to join
+          <InlineUsername data-user-id={member.userId} onClick={handleUserClick}>
+            {name}
+          </InlineUsername>{' '}
+          is asking to join
         </Text>
         {knocks.length > 1 && (
           <Text size="T200" priority="300">

@@ -23,6 +23,7 @@ import { useRoomEvent } from '../../../hooks/useRoomEvent';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../../hooks/useUserProfileClick';
 import { useMediaAutoLoad } from '../../../hooks/useMediaPreview';
 import { useEditor } from '../../../components/editor';
 import { RoomInput } from '../RoomInput';
@@ -87,6 +88,8 @@ function ThreadMessage({
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
+  const handleUserClick = useUserProfileClick(room.roomId);
+
   const senderId = mEvent.getSender() ?? '';
   const profile = getPerMessageProfile(mEvent.getContent());
   const displayName =
@@ -105,7 +108,15 @@ function ThreadMessage({
           // Must sit inside a sized <Avatar>: UserAvatar renders a fill-parent
           // AvatarImage, so without the fixed box it expanded to the column
           // width — the "avatar fills the whole thing" in the thread panel.
-          <Avatar size="300">
+          <Avatar
+            as="button"
+            type="button"
+            size="300"
+            style={{ cursor: 'pointer' }}
+            data-user-id={senderId}
+            aria-label={displayName}
+            onClick={handleUserClick}
+          >
             <UserAvatar
               userId={senderId}
               src={
@@ -120,7 +131,13 @@ function ThreadMessage({
         }
       >
         <Box gap="200" alignItems="Baseline">
-          <Username style={{ color: colorMXID(senderId) }}>
+          <Username
+            as="button"
+            type="button"
+            style={{ color: colorMXID(senderId) }}
+            data-user-id={senderId}
+            onClick={handleUserClick}
+          >
             <Text as="span" size="T300" truncate>
               <b>{displayName}</b>
             </Text>

@@ -45,6 +45,7 @@ import {
   mxcUrlToHttp,
 } from '../../utils/matrix';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';
+import { InlineUsername } from '../../components/message/layout';
 import { UserAvatar } from '../../components/user-avatar';
 import { useUserPresence } from '../../hooks/useUserPresence';
 import { AvatarPresence, PresenceBadge } from '../../components/presence';
@@ -68,6 +69,7 @@ import { getMatrixToRoom } from '../../plugins/matrix-to';
 import { getViaServers } from '../../plugins/via-servers';
 import { BackRouteHandler } from '../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../hooks/useUserProfileClick';
 import { useRoomPinnedEvents } from '../../hooks/useRoomPinnedEvents';
 import { RoomPinMenu } from './room-pin-menu';
 import { threadViewAtom } from '../../state/threadView';
@@ -794,6 +796,19 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const dmPresenceJSX = dmUserId && dmUserPresence && (
     <PresenceBadge presence={dmUserPresence.presence} status={dmUserPresence.status} size="300" />
   );
+  const handleUserClick = useUserProfileClick(room.roomId);
+  /** Makes a picture of one person the button to their card. */
+  const profileButton = (userId: string | undefined, label: string) =>
+    userId
+      ? {
+          as: 'button' as const,
+          type: 'button' as const,
+          style: { cursor: 'pointer' },
+          'data-user-id': userId,
+          'aria-label': label,
+          onClick: handleUserClick,
+        }
+      : undefined;
   const shortHeader = design === Design.Prinny && screenSize === ScreenSize.Mobile && !callView;
   const moreRef = useRef<HTMLButtonElement>(null);
   const startCall = useCallStart(direct);
@@ -873,7 +888,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
           {redesignedCall && <Icon size="300" src={Icons.VolumeHigh} />}
           {!redesignedCall && (screenSize !== ScreenSize.Mobile || shortHeader) && (
             <AvatarPresence badge={design === Design.Prinny && dmPresenceJSX}>
-              <Avatar size="300" className={css.HeaderAvatar}>
+              <Avatar size="300" className={css.HeaderAvatar} {...profileButton(dmUserId, name)}>
                 <RoomAvatar
                   roomId={room.roomId}
                   colorId={dmUserId}
@@ -910,7 +925,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                   <Text size="H3" priority="300">
                     •
                   </Text>
-                  <Avatar size="200" radii="Pill">
+                  <Avatar size="200" radii="Pill" {...profileButton(sharerId, sharerName)}>
                     <UserAvatar
                       userId={sharerId}
                       src={sharerAvatarUrl}
@@ -919,7 +934,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                     />
                   </Avatar>
                   <Text size="H5" truncate>
-                    {sharerName}&apos;s Screen
+                    <InlineUsername data-user-id={sharerId} onClick={handleUserClick}>
+                      {sharerName}
+                    </InlineUsername>
+                    &apos;s Screen
                   </Text>
                 </>
               )}

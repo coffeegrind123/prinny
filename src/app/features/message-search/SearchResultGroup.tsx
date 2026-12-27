@@ -54,6 +54,7 @@ import { UserAvatar } from '../../components/user-avatar';
 import { useMentionClickHandler } from '../../hooks/useMentionClickHandler';
 import { useSpoilerClickHandler } from '../../hooks/useSpoilerClickHandler';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import { useUserProfileClick } from '../../hooks/useUserProfileClick';
 import { useMediaPreviewsAllowed } from '../../hooks/useMediaPreview';
 import { usePowerLevels } from '../../hooks/usePowerLevels';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
@@ -106,6 +107,7 @@ export function SearchResultGroup({
 }: SearchResultGroupProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
+  const handleUserClick = useUserProfileClick(room.roomId);
   const mediaPreviewsAllowed = useMediaPreviewsAllowed(room);
   const mediaAutoLoad = (mediaAutoLoadSetting ?? false) && mediaPreviewsAllowed;
   const highlightRegex = useMemo(() => makeHighlightRegex(highlights), [highlights]);
@@ -342,7 +344,15 @@ export function SearchResultGroup({
                 onContextMenu={handleContextMenu(event)}
                 before={
                   <AvatarBase>
-                    <Avatar size="300">
+                    <Avatar
+                      as="button"
+                      type="button"
+                      size="300"
+                      style={{ cursor: 'pointer' }}
+                      data-user-id={event.sender}
+                      aria-label={displayName}
+                      onClick={handleUserClick}
+                    >
                       <UserAvatar
                         userId={event.sender}
                         src={
@@ -367,7 +377,13 @@ export function SearchResultGroup({
                 <Box gap="300" justifyContent="SpaceBetween" alignItems="Center" grow="Yes">
                   <Box gap="200" alignItems="Baseline">
                     <Box alignItems="Center" gap="200">
-                      <Username style={{ color: usernameColor }}>
+                      <Username
+                        as="button"
+                        type="button"
+                        style={{ color: usernameColor }}
+                        data-user-id={event.sender}
+                        onClick={handleUserClick}
+                      >
                         <Text as="span" truncate>
                           <UsernameBold>{displayName}</UsernameBold>
                         </Text>
