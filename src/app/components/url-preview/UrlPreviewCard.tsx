@@ -33,6 +33,7 @@ import { getTwitchTarget, twitchEmbedUrl, type TwitchTarget } from '../../utils/
 import { SitePlayer } from './SitePlayer';
 import { ExpandableText } from './ExpandableText';
 import { QuotedPostBox } from './QuotedPostBox';
+import { PostContent, PostStats } from './PostParts';
 import { pipedEmbedUrl, usePipedInstance } from '../../utils/piped';
 import { useYoutubeMeta } from '../../hooks/useYoutubeMeta';
 import { fetchOgPreview } from '../../utils/tauri-og-preview';
@@ -61,6 +62,7 @@ import {
   redditToPost,
   rule34ToPost,
   SocialEmbedPost,
+  bskyEmbedImages,
   bskyQuotedPost,
   vxQuotedPost,
   vxQuotedTweet,
@@ -390,7 +392,7 @@ function RedditVideo({
 }
 
 /** Gallery images drawn before a "Show all" button takes over. */
-const REDDIT_GALLERY_PREVIEW = 4;
+const GALLERY_PREVIEW = 4;
 
 export const UrlPreviewCard = as<
   'div',
@@ -691,6 +693,23 @@ export const UrlPreviewCard = as<
     );
   };
 
+  const renderShowAll = (imageCount: number) =>
+    imageCount > GALLERY_PREVIEW && (
+      <Box style={{ padding: `${config.space.S100} ${config.space.S200}` }}>
+        <Button
+          variant="Secondary"
+          fill="Soft"
+          size="300"
+          radii="300"
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Text size="B300">
+            {expanded ? 'Show fewer images' : `Show all ${imageCount} images`}
+          </Text>
+        </Button>
+      </Box>
+    );
+
   /** Where there is no feed, a picture opens on its own and a video plays in the card. */
   const renderQuote = (quote: QuotedPost | undefined, post: SocialEmbedPost | undefined) =>
     quote && (
@@ -920,7 +939,7 @@ export const UrlPreviewCard = as<
               renderOverlay={renderFeedChip(twPost, m.url)}
             />
           ))}
-          <UrlPreviewContent>
+          <PostContent avatar={allMedia.length === 0 ? vxData.user_profile_image_url : undefined}>
             <Text
               style={linkStyles}
               truncate
@@ -938,10 +957,8 @@ export const UrlPreviewCard = as<
             </Text>
             {tweetText && <ExpandableText size="T300" text={tweetText} />}
             {renderQuote(vxQuotedPost(vxData), twPost)}
-            <Text size="T200" priority="300">
-              {`${vxData.likes ?? 0} likes · ${vxData.retweets ?? 0} retweets · ${vxData.replies ?? 0} replies`}
-            </Text>
-          </UrlPreviewContent>
+            <PostStats replies={vxData.replies} reposts={vxData.retweets} likes={vxData.likes} />
+          </PostContent>
           {viewerSrc && (
             <PhotoViewer
               src={viewerSrc}
@@ -978,15 +995,8 @@ export const UrlPreviewCard = as<
     const author = post?.author;
     const record = post?.record ?? {};
     const embed = post?.embed ?? {};
-    const images: Array<{
-      thumb: string;
-      fullsize: string;
-      alt?: string;
-      aspectRatio?: { height: number; width: number };
-    }> = Array.isArray(embed.images) ? embed.images : [];
-    // recordWithMedia#view: media nested under embed.media
-    const mediaImages: typeof images = Array.isArray(embed.media?.images) ? embed.media.images : [];
-    const allImages = images.length ? images : mediaImages;
+    const allImages = bskyEmbedImages(embed);
+    const shownImages = expanded ? allImages : allImages.slice(0, GALLERY_PREVIEW);
 
     const videoView =
       embed.$type === 'app.bsky.embed.video#view' ||
@@ -1002,6 +1012,7 @@ export const UrlPreviewCard = as<
           ? embed.media.external
           : null;
 
+    const textOnly = allImages.length === 0 && !videoView && !externalView;
     const displayName = author?.displayName || author?.handle || 'Bluesky';
     const handle = author?.handle ? `@${author.handle}` : '';
     // As on the Twitter path: the post exactly as the media scan builds it,
@@ -1026,7 +1037,7 @@ export const UrlPreviewCard = as<
           </IconButton>
           {allImages.length > 0 && (
             <Box direction="Row" gap="100" style={{ width: '100%', flexWrap: 'wrap' }}>
-              {allImages.map((img, i) => {
+              {shownImages.map((img, i) => {
                 // 1 image: full width. 2+: 2-column grid that fills.
                 const basis = allImages.length === 1 ? '100%' : 'calc(50% - 2px)';
                 return (
@@ -1042,12 +1053,12 @@ export const UrlPreviewCard = as<
                     }}
                   >
                     <ProxiedImg
-                      src={img.fullsize || img.thumb}
+                      src={img.fullsize}
                       alt={img.alt || ''}
                       title={img.alt}
                       onView={() => {
-                        const src = img.fullsize || img.thumb;
-                        if (!openPostMediaInFeed(bskySocialPost, src)) setViewerSrc(src);
+                        if (!openPostMediaInFeed(bskySocialPost, img.fullsize))
+                          setViewerSrc(img.fullsize);
                       }}
                     />
                   </Box>
@@ -1055,6 +1066,7 @@ export const UrlPreviewCard = as<
               })}
             </Box>
           )}
+          {renderShowAll(allImages.length)}
           {videoView && videoView.playlist && (
             <HlsVideo
               src={videoView.playlist}
@@ -1136,7 +1148,7 @@ export const UrlPreviewCard = as<
               )}
             </Box>
           )}
-          <UrlPreviewContent>
+          <PostContent avatar={textOnly ? author?.avatar : undefined}>
             <Text
               style={linkStyles}
               truncate
@@ -1154,14 +1166,13 @@ export const UrlPreviewCard = as<
               <ExpandableText size="T300" text={record.text} />
             )}
             {renderQuote(bskyQuotedPost(bskyData), bskySocialPost)}
-            <Text size="T200" priority="300">
-              {`${post?.likeCount ?? 0} likes · ${post?.repostCount ?? 0} reposts · ${post?.replyCount ?? 0} replies${
-                typeof post?.quoteCount === 'number' && post.quoteCount > 0
-                  ? ` · ${post.quoteCount} quotes`
-                  : ''
-              }`}
-            </Text>
-          </UrlPreviewContent>
+            <PostStats
+              replies={post?.replyCount}
+              // The two are one number under a post on Bluesky.
+              reposts={(post?.repostCount ?? 0) + (post?.quoteCount ?? 0)}
+              likes={post?.likeCount}
+            />
+          </PostContent>
           {viewerSrc && (
             <PhotoViewer
               src={viewerSrc}
@@ -1492,8 +1503,7 @@ export const UrlPreviewCard = as<
     const mediaAlt = post.title || `Reddit post in r/${post.subreddit}`;
     const videos = post.media.filter((m) => m.kind === 'video' || m.kind === 'clip');
     const images = post.media.filter((m) => m.kind === 'image' || m.kind === 'gif');
-    const shownImages = expanded ? images : images.slice(0, REDDIT_GALLERY_PREVIEW);
-    const hiddenImageCount = images.length - shownImages.length;
+    const shownImages = expanded ? images : images.slice(0, GALLERY_PREVIEW);
     // The full file is what the feed and the viewer open — it is the media's
     // identity in `redditPostMedia` — even where the card drew the preview.
     const openFull = (fullUrl: string) => {
@@ -1566,21 +1576,7 @@ export const UrlPreviewCard = as<
               })}
             </Box>
           )}
-          {(hiddenImageCount > 0 || (expanded && images.length > REDDIT_GALLERY_PREVIEW)) && (
-            <Box style={{ padding: `${config.space.S100} ${config.space.S200}` }}>
-              <Button
-                variant="Secondary"
-                fill="Soft"
-                size="300"
-                radii="300"
-                onClick={() => setExpanded(!expanded)}
-              >
-                <Text size="B300">
-                  {expanded ? 'Show fewer images' : `Show all ${images.length} images`}
-                </Text>
-              </Button>
-            </Box>
-          )}
+          {renderShowAll(images.length)}
 
           <UrlPreviewContent>
             <Text

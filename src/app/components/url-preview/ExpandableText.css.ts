@@ -12,7 +12,14 @@ const fade = (height: string) => ({
 /** The last two lines fade: the last one alone is often a word or two. */
 export const Clipped = style(fade('2.8em'));
 /** For a text of two lines, whose first has to stay readable. */
-export const ClippedShort = style(fade('1.6em'));
+export const ClippedShort = style({
+  ...fade('1.6em'),
+  // A narrow card would wrap it to more.
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 2,
+  overflow: 'hidden',
+});
 
 export const Toggle = style([
   DefaultReset,
