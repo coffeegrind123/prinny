@@ -253,8 +253,11 @@ function EmoticonTooltip({ shortcode, children }: { shortcode?: string; children
     <TooltipProvider
       position="Top"
       tooltip={
-        <Tooltip style={{ maxWidth: toRem(200) }}>
-          <Text size="T300">{shortcodeLabel(shortcode)}</Text>
+        <Tooltip style={{ maxWidth: toRem(320) }}>
+          {/* A shortcode is one word, and a mashup's holds two names. */}
+          <Text size="T300" style={{ overflowWrap: 'anywhere' }}>
+            {shortcodeLabel(shortcode)}
+          </Text>
         </Tooltip>
       }
     >
