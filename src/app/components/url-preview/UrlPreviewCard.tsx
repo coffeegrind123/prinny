@@ -32,6 +32,7 @@ import { isYoutubeUrl, getYoutubeVideoId } from '../../utils/youtube';
 import { getTwitchTarget, twitchEmbedUrl, type TwitchTarget } from '../../utils/twitch';
 import { SitePlayer } from './SitePlayer';
 import { ExpandableText } from './ExpandableText';
+import { QuotedPostBox } from './QuotedPostBox';
 import { pipedEmbedUrl, usePipedInstance } from '../../utils/piped';
 import { useYoutubeMeta } from '../../hooks/useYoutubeMeta';
 import { fetchOgPreview } from '../../utils/tauri-og-preview';
@@ -60,7 +61,11 @@ import {
   redditToPost,
   rule34ToPost,
   SocialEmbedPost,
+  bskyQuotedPost,
+  vxQuotedPost,
   vxQuotedTweet,
+  QuotedPost,
+  SocialEmbedMedia,
   stripVxQuoteLink,
   vxTweetToPost,
 } from '../../utils/socialEmbed';
@@ -686,6 +691,40 @@ export const UrlPreviewCard = as<
     );
   };
 
+  /** Where there is no feed, a picture opens on its own and a video plays in the card. */
+  const renderQuote = (quote: QuotedPost | undefined, post: SocialEmbedPost | undefined) =>
+    quote && (
+      <QuotedPostBox
+        quote={quote}
+        onOpenMedia={(media: SocialEmbedMedia) => {
+          if (openPostMediaInFeed(post, media.url)) return true;
+          if (media.type === 'video') return false;
+          setViewerSrc(media.url);
+          return true;
+        }}
+        renderPlayer={(media: SocialEmbedMedia) =>
+          media.hls ? (
+            <HlsVideo
+              src={media.url}
+              poster={media.thumbnailUrl}
+              width={media.width}
+              height={media.height}
+              className={urlPreviewCss.UrlPreviewVideo}
+            />
+          ) : (
+            <ProxiedVideo
+              src={media.url}
+              poster={media.thumbnailUrl}
+              isGif={media.gif}
+              width={media.width}
+              height={media.height}
+              className={urlPreviewCss.UrlPreviewVideo}
+            />
+          )
+        }
+      />
+    );
+
   const isYt = isYoutubeUrl(url);
   const ytVideoId = isYt ? getYoutubeVideoId(url) : null;
   // A Twitch stream, VOD or clip plays in Twitch's own player, which needs the
@@ -819,18 +858,26 @@ export const UrlPreviewCard = as<
     // clicked here and the gallery entry for it are one and the same.
     const twPost = vxTweetToPost(url, twId, vxData);
     const quoted = vxQuotedTweet(vxData);
-    const quotedMedia = (quoted?.media_extended ?? []) as typeof allMedia;
-    const quotedUrl = webUrlOrUndefined(quoted?.tweetURL);
-    const quotedAuthor = `${typeof quoted?.user_name === 'string' ? quoted.user_name : 'Quoted tweet'}${
-      typeof quoted?.user_screen_name === 'string' ? ` (@${quoted.user_screen_name})` : ''
-    }`;
     const tweetText =
       typeof vxData.text === 'string' ? stripVxQuoteLink(vxData.text, quoted?.tweetID) : '';
-    const renderVxMedia = (items: typeof allMedia, fallbackAlt: string) => {
-      const imgs = items.filter((m) => m.type === 'image' || m.type === 'photo');
-      const vids = items.filter((m) => m.type === 'video' || m.type === 'gif');
-      return (
-        <>
+    const imgs = allMedia.filter((m) => m.type === 'image' || m.type === 'photo');
+    const vids = allMedia.filter((m) => m.type === 'video' || m.type === 'gif');
+    return (
+      <UrlPreview {...props} ref={ref}>
+        <Box grow="Yes" direction="Column" style={{ position: 'relative', minWidth: 0 }}>
+          <IconButton
+            size="300"
+            radii="300"
+            variant="SurfaceVariant"
+            onClick={(e) => {
+              e.stopPropagation();
+              dismiss();
+            }}
+            aria-label="Dismiss embed"
+            style={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}
+          >
+            <Icon size="50" src={Icons.Cross} />
+          </IconButton>
           {imgs.length > 0 && (
             <Box direction="Row" gap="100" style={{ width: '100%', flexWrap: 'wrap' }}>
               {imgs.map((m, i) => {
@@ -850,8 +897,8 @@ export const UrlPreviewCard = as<
                   >
                     <ProxiedImg
                       src={m.url}
-                      alt={m.altText || fallbackAlt}
-                      title={m.altText || fallbackAlt || undefined}
+                      alt={m.altText || tweetText}
+                      title={m.altText || tweetText || undefined}
                       onView={() => {
                         if (!openPostMediaInFeed(twPost, m.url)) setViewerSrc(m.url);
                       }}
@@ -873,26 +920,6 @@ export const UrlPreviewCard = as<
               renderOverlay={renderFeedChip(twPost, m.url)}
             />
           ))}
-        </>
-      );
-    };
-    return (
-      <UrlPreview {...props} ref={ref}>
-        <Box grow="Yes" direction="Column" style={{ position: 'relative', minWidth: 0 }}>
-          <IconButton
-            size="300"
-            radii="300"
-            variant="SurfaceVariant"
-            onClick={(e) => {
-              e.stopPropagation();
-              dismiss();
-            }}
-            aria-label="Dismiss embed"
-            style={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}
-          >
-            <Icon size="50" src={Icons.Cross} />
-          </IconButton>
-          {renderVxMedia(allMedia, tweetText)}
           <UrlPreviewContent>
             <Text
               style={linkStyles}
@@ -910,41 +937,7 @@ export const UrlPreviewCard = as<
               {tryDecodeURIComponent(url)}
             </Text>
             {tweetText && <ExpandableText size="T300" text={tweetText} />}
-            {quoted && (
-              <Box
-                direction="Column"
-                gap="200"
-                style={{
-                  padding: config.space.S200,
-                  border: `${config.borderWidth.B300} solid ${color.SurfaceVariant.ContainerLine}`,
-                  borderRadius: config.radii.R400,
-                  minWidth: 0,
-                }}
-              >
-                {quotedUrl ? (
-                  <Text
-                    style={linkStyles}
-                    truncate
-                    as="a"
-                    href={quotedUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    size="T200"
-                    priority="400"
-                  >
-                    {quotedAuthor}
-                  </Text>
-                ) : (
-                  <Text truncate size="T200" priority="400">
-                    {quotedAuthor}
-                  </Text>
-                )}
-                {typeof quoted.text === 'string' && quoted.text && (
-                  <ExpandableText size="T300" text={quoted.text} />
-                )}
-                {renderVxMedia(quotedMedia, typeof quoted.text === 'string' ? quoted.text : '')}
-              </Box>
-            )}
+            {renderQuote(vxQuotedPost(vxData), twPost)}
             <Text size="T200" priority="300">
               {`${vxData.likes ?? 0} likes · ${vxData.retweets ?? 0} retweets · ${vxData.replies ?? 0} replies`}
             </Text>
@@ -1160,6 +1153,7 @@ export const UrlPreviewCard = as<
             {typeof record.text === 'string' && record.text.length > 0 && (
               <ExpandableText size="T300" text={record.text} />
             )}
+            {renderQuote(bskyQuotedPost(bskyData), bskySocialPost)}
             <Text size="T200" priority="300">
               {`${post?.likeCount ?? 0} likes · ${post?.repostCount ?? 0} reposts · ${post?.replyCount ?? 0} replies${
                 typeof post?.quoteCount === 'number' && post.quoteCount > 0

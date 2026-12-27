@@ -215,6 +215,8 @@ export function fetchVxTweet(id: string): Promise<any> {
 
 const webUrl = (value: unknown): string | undefined => (isWebUrl(value) ? value : undefined);
 
+const str = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+
 const positive = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 
@@ -279,6 +281,20 @@ export const vxQuotedTweet = (data: any): any | undefined => {
   return qrt;
 };
 
+/** The tweet a quote tweet quotes, in the shape the card draws. */
+export const vxQuotedPost = (data: any): QuotedPost | undefined => {
+  const qrt = vxQuotedTweet(data);
+  return (
+    qrt && {
+      authorName: str(qrt.user_name) || str(qrt.user_screen_name),
+      authorHandle: str(qrt.user_screen_name),
+      url: webUrl(qrt.tweetURL),
+      text: str(qrt.text),
+      media: vxTweetMedia(qrt),
+    }
+  );
+};
+
 /**
  * `text` without the trailing link to the tweet it quotes.
  *
@@ -297,7 +313,7 @@ export const stripVxQuoteLink = (text: string, quotedId: unknown): string => {
 };
 
 /**
- * Normalise a Bluesky `getPostThread` response into this module's media shape.
+ * Normalise a Bluesky post's embed view into this module's media shape.
  *
  * Handles the three embed views a post's pictures can arrive in: `images#view`
  * directly, the same nested under `recordWithMedia#view`, and `video#view`
@@ -306,9 +322,8 @@ export const stripVxQuoteLink = (text: string, quotedId: unknown): string => {
  * animated image — and not when it is a link card, which is the site-meta
  * furniture this gallery deliberately leaves out.
  */
-export const bskyPostMedia = (data: any): SocialEmbedMedia[] => {
-  const post = data?.thread?.post;
-  const embed = post?.embed ?? {};
+const bskyEmbedMedia = (view: any): SocialEmbedMedia[] => {
+  const embed = view ?? {};
   const media: SocialEmbedMedia[] = [];
 
   const images: any[] = Array.isArray(embed.images)
@@ -391,6 +406,66 @@ export const bskyPostMedia = (data: any): SocialEmbedMedia[] => {
   }
 
   return media;
+};
+
+export const bskyPostMedia = (data: any): SocialEmbedMedia[] =>
+  bskyEmbedMedia(data?.thread?.post?.embed);
+
+/** A post quoted by another, as the card draws it. */
+export type QuotedPost = {
+  /** The network says there was one and will not show it: deleted, blocked or detached. */
+  unavailable?: true;
+  authorName?: string;
+  authorHandle?: string;
+  url?: string;
+  text?: string;
+  media: SocialEmbedMedia[];
+};
+
+const BSKY_RECORD = 'app.bsky.embed.record';
+const BSKY_GONE = ['viewNotFound', 'viewBlocked', 'viewDetached'].map(
+  (kind) => `${BSKY_RECORD}#${kind}`,
+);
+
+/** `at://<did>/app.bsky.feed.post/<rkey>` as the post's page. */
+const bskyPostUrl = (uri: unknown, handle: unknown): string | undefined => {
+  const rkey =
+    typeof uri === 'string'
+      ? /^at:\/\/[^/]+\/app\.bsky\.feed\.post\/([\w.~:-]+)$/.exec(uri)?.[1]
+      : undefined;
+  return rkey && typeof handle === 'string'
+    ? webUrl(`https://bsky.app/profile/${encodeURIComponent(handle)}/post/${rkey}`)
+    : undefined;
+};
+
+/**
+ * The post a Bluesky post quotes, or undefined when it quotes none. The same
+ * embed also carries feeds, lists and starter packs, which are not quotes.
+ *
+ *   record#view            embed.record          the quote alone
+ *   recordWithMedia#view   embed.record.record   beside the post's own media
+ */
+export const bskyQuotedPost = (data: any): QuotedPost | undefined => {
+  const embed = data?.thread?.post?.embed;
+  const record =
+    embed?.$type === `${BSKY_RECORD}WithMedia#view` ? embed.record?.record : embed?.record;
+  if (BSKY_GONE.includes(record?.$type)) {
+    return { unavailable: true, media: [] };
+  }
+  if (record?.$type !== `${BSKY_RECORD}#viewRecord`) {
+    return undefined;
+  }
+
+  const { author, value } = record;
+  const quotedEmbed = Array.isArray(record.embeds) ? record.embeds[0] : undefined;
+  const linkTitle = (quotedEmbed?.external ?? quotedEmbed?.media?.external)?.title;
+  return {
+    authorName: str(author?.displayName) || str(author?.handle),
+    authorHandle: str(author?.handle),
+    url: bskyPostUrl(record.uri, author?.handle),
+    text: str(value?.text) || str(linkTitle),
+    media: bskyEmbedMedia(quotedEmbed),
+  };
 };
 
 /**
@@ -553,7 +628,7 @@ export const bskyThreadToPost = (
   rkey: string,
   data: any,
 ): SocialEmbedPost | undefined => {
-  const media = bskyPostMedia(data);
+  const media = [...bskyPostMedia(data), ...(bskyQuotedPost(data)?.media ?? [])];
   if (media.length === 0) return undefined;
   const author = data?.thread?.post?.author;
   const record = data?.thread?.post?.record;
