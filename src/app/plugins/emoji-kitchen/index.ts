@@ -215,8 +215,13 @@ const comboUrl = (left: string, right: string, dateIndex: number): string => {
   return `${baseUrl}${dates[dateIndex]}/${from}/${from}_${urlToken(right)}.png`;
 };
 
+/** emojibase's Smileys & Emotion. */
+const SMILEYS_GROUP = 0;
+
 /**
- * Everything this emoji can be mashed with, in the picker's display order.
+ * Everything this emoji can be mashed with, in the picker's display order, except
+ * that a face's mixes with other faces come last. Most of those are pictures of an
+ * ordinary face (😀 + 😂 is 😂), and a hundred of them hid the rest.
  *
  * Google drew a specific set of pairings rather than every combination, so
  * this is also what stops the grid offering dead ends.
@@ -240,7 +245,13 @@ export const kitchenPartners = (subject: KitchenEmoji): KitchenCombo[] => {
     });
   }
 
-  combos.sort((a, b) => displayRank[a.partner.index] - displayRank[b.partner.index]);
+  const isPlain = ({ partner }: KitchenCombo) =>
+    subject.emoji.group === SMILEYS_GROUP && partner.emoji.group === SMILEYS_GROUP;
+  combos.sort(
+    (a, b) =>
+      Number(isPlain(a)) - Number(isPlain(b)) ||
+      displayRank[a.partner.index] - displayRank[b.partner.index],
+  );
   return combos;
 };
 
