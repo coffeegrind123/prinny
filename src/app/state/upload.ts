@@ -1,9 +1,10 @@
 import { atom, useAtom } from 'jotai';
 import { atomFamily } from 'jotai-family';
-import { MatrixClient, UploadResponse, UploadProgress, MatrixError } from 'matrix-js-sdk';
+import { MatrixClient, UploadProgress, MatrixError } from 'matrix-js-sdk';
 import { useCallback, useEffect, useRef } from 'react';
 import { useThrottle } from '../hooks/useThrottle';
 import { uploadContent, TUploadContent } from '../utils/matrix';
+import { createTaskQueue } from '../utils/taskQueue';
 
 export enum UploadStatus {
   Idle = 'idle',
@@ -20,7 +21,7 @@ export type UploadIdle = {
 export type UploadLoading = {
   file: TUploadContent;
   status: UploadStatus.Loading;
-  promise: Promise<UploadResponse>;
+  abortController: AbortController;
   progress: UploadProgress;
 };
 
@@ -40,7 +41,7 @@ export type Upload = UploadIdle | UploadLoading | UploadSuccess | UploadError;
 
 export type UploadAtomAction =
   | {
-      promise: Promise<UploadResponse>;
+      abortController: AbortController;
     }
   | {
       progress: UploadProgress;
@@ -61,11 +62,11 @@ export const createUploadAtom = (file: TUploadContent) => {
     (get) => get(baseUploadAtom),
     (get, set, update) => {
       const uploadState = get(baseUploadAtom);
-      if ('promise' in update) {
+      if ('abortController' in update) {
         set(baseUploadAtom, {
           status: UploadStatus.Loading,
           file,
-          promise: update.promise,
+          abortController: update.abortController,
           progress: { loaded: 0, total: file.size },
         });
         return;
@@ -97,6 +98,41 @@ export const createUploadAtom = (file: TUploadContent) => {
 };
 export type TUploadAtom = ReturnType<typeof createUploadAtom>;
 
+/**
+ * The SDK drops an upload that makes no progress for 30 s, counted from the call, not from when
+ * the browser gets to it. Over HTTP/1.1 a browser sends six requests per host and holds the rest,
+ * so with every file started at once the held ones timed out unsent. Three leaves room for sync,
+ * message sends and downloads.
+ */
+const MAX_CONCURRENT_UPLOADS = 3;
+const enqueueUpload = createTaskQueue(MAX_CONCURRENT_UPLOADS);
+
+type StartUploadOptions = {
+  hideFilename?: boolean;
+  onUpdate: (update: UploadAtomAction) => void;
+  onProgress: (progress: UploadProgress) => void;
+};
+
+export const queueUpload = async (
+  mx: MatrixClient,
+  file: TUploadContent,
+  { hideFilename, onUpdate, onProgress }: StartUploadOptions,
+): Promise<void> => {
+  const abortController = new AbortController();
+  onUpdate({ abortController });
+  await enqueueUpload(
+    () =>
+      uploadContent(mx, file, {
+        hideFilename,
+        abortController,
+        onProgress,
+        onSuccess: (mxc) => onUpdate({ mxc }),
+        onError: (error) => onUpdate({ error }),
+      }),
+    abortController.signal,
+  );
+};
+
 export const useBindUploadAtom = (
   mx: MatrixClient,
   uploadAtom: TUploadAtom,
@@ -111,22 +147,15 @@ export const useBindUploadAtom = (
   );
 
   const startUpload = useCallback(
-    () =>
-      uploadContent(mx, file, {
-        hideFilename,
-        onPromise: (promise: Promise<UploadResponse>) => setUpload({ promise }),
-        onProgress: handleProgress,
-        onSuccess: (mxc) => setUpload({ mxc }),
-        onError: (error) => setUpload({ error }),
-      }),
+    () => queueUpload(mx, file, { hideFilename, onUpdate: setUpload, onProgress: handleProgress }),
     [mx, file, hideFilename, setUpload, handleProgress],
   );
 
-  const cancelUpload = useCallback(async () => {
+  const cancelUpload = useCallback(() => {
     if (upload.status === UploadStatus.Loading) {
-      await mx.cancelUpload(upload.promise);
+      upload.abortController.abort();
     }
-  }, [mx, upload]);
+  }, [upload]);
 
   return {
     upload,

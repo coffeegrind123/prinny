@@ -12,7 +12,6 @@ import {
   Room,
   RoomMember,
   UploadProgress,
-  UploadResponse,
 } from 'matrix-js-sdk';
 import to from './await-to';
 import { factoryRoomIdByActivity } from './sort';
@@ -221,7 +220,7 @@ export type ContentUploadOptions = {
   name?: string;
   fileType?: string;
   hideFilename?: boolean;
-  onPromise?: (promise: Promise<UploadResponse>) => void;
+  abortController?: AbortController;
   onProgress?: (progress: UploadProgress) => void;
   onSuccess: (mxc: string) => void;
   onError: (error: MatrixError) => void;
@@ -232,15 +231,15 @@ export const uploadContent = async (
   file: TUploadContent,
   options: ContentUploadOptions,
 ) => {
-  const { name, fileType, hideFilename, onProgress, onPromise, onSuccess, onError } = options;
+  const { name, fileType, hideFilename, abortController, onProgress, onSuccess, onError } = options;
 
   const uploadPromise = mx.uploadContent(file, {
     name,
     type: fileType,
     includeFilename: !hideFilename,
     progressHandler: onProgress,
+    abortController,
   });
-  onPromise?.(uploadPromise);
   try {
     const data = await uploadPromise;
     const mxc = data.content_uri;

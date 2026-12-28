@@ -614,7 +614,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const handleCancelUpload = (uploads: Upload[]) => {
       uploads.forEach((upload) => {
         if (upload.status === UploadStatus.Loading) {
-          mx.cancelUpload(upload.promise);
+          upload.abortController.abort();
         }
       });
       handleRemoveUpload(uploads.map((upload) => upload.file));
