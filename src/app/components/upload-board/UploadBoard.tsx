@@ -65,10 +65,13 @@ export function UploadBoardHeader({
   const handleSend = async () => {
     if (sendingRef.current) return;
     sendingRef.current = true;
-    await onSend(
-      uploads.filter((upload) => upload.status === UploadStatus.Success) as UploadSuccess[],
-    );
-    sendingRef.current = false;
+    try {
+      await onSend(
+        uploads.filter((upload) => upload.status === UploadStatus.Success) as UploadSuccess[],
+      );
+    } finally {
+      sendingRef.current = false;
+    }
   };
 
   useImperativeHandle(imperativeHandlerRef, () => ({

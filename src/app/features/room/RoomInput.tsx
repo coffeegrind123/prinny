@@ -473,10 +473,16 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const handleFiles = useCallback(
       async (files: File[]) => {
         setUploadBoard(true);
-        setSelectedFiles({
-          type: 'PUT',
-          item: await filesToUploadItems(room, files),
-        });
+        setPickedMediaError(undefined);
+        const { items, failed } = await filesToUploadItems(room, files);
+        setSelectedFiles({ type: 'PUT', item: items });
+        if (failed.length > 0) {
+          setPickedMediaError(
+            `Could not read ${failed.map((file) => file.name).join(', ')}. Try adding ${
+              failed.length === 1 ? 'it' : 'them'
+            } again.`,
+          );
+        }
       },
       [setSelectedFiles, room],
     );
@@ -621,7 +627,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     };
 
     const handleSendUpload = async (uploads: UploadSuccess[]) => {
-      const contentsPromises = uploads.map(async (upload) => {
+      const buildContent = async (upload: UploadSuccess): Promise<IContent> => {
         const fileItem = selectedFiles.find((f) => f.file === upload.file);
         if (!fileItem) throw new Error('Broken upload');
 
@@ -635,11 +641,17 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           return getAudioMsgContent(fileItem, upload.mxc);
         }
         return getFileMsgContent(fileItem, upload.mxc);
-      });
+      };
       // Every file's message is built before any leaves the composer: building an image or video
       // message uploads its thumbnail, so it can fail, and a failed file used to vanish with no
       // word. It now stays, marked with the reason, for a retry or a cancel.
-      const results = await Promise.allSettled(contentsPromises);
+      //
+      // One at a time: each one decodes a full-size picture, and a video uploads its thumbnail.
+      const results: PromiseSettledResult<IContent>[] = [];
+      for (const upload of uploads) {
+        const [result] = await Promise.allSettled([buildContent(upload)]);
+        results.push(result);
+      }
       results.forEach((result, index) => {
         if (result.status !== 'rejected') {
           return;

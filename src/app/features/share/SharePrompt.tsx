@@ -187,8 +187,10 @@ export function SharePrompt({ payload, requestClose }: SharePromptProps) {
           }
         }
 
+        let stagedCount = 0;
         if (files.length > 0) {
-          const uploadItems = await filesToUploadItems(room, files);
+          const { items: uploadItems } = await filesToUploadItems(room, files);
+          stagedCount = uploadItems.length;
           if (uploadItems.length > 0) {
             store.set(roomIdToUploadItemsAtomFamily(roomId), {
               type: 'PUT',
@@ -197,11 +199,11 @@ export function SharePrompt({ payload, requestClose }: SharePromptProps) {
           }
         }
 
-        if (!text && files.length === 0) {
+        if (!text && stagedCount === 0) {
           throw new Error('Nothing from that share could be read.');
         }
 
-        return { requested: payload.files.length, read: files.length };
+        return { requested: payload.files.length, read: stagedCount };
       },
       [getRoom, payload, store],
     ),

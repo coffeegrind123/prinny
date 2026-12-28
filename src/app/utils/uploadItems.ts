@@ -2,7 +2,6 @@ import { Room } from 'matrix-js-sdk';
 import { TUploadItem } from '../state/room/roomInputDrafts';
 import { encryptFile } from './matrix';
 import { safeFile } from './mimeTypes';
-import { fulfilledPromiseSettledResult } from './common';
 import { stripMetadata } from './stripMetadata';
 
 /**
@@ -23,30 +22,34 @@ import { stripMetadata } from './stripMetadata';
  * upload has to be stripped before it is encrypted, since nothing can read it
  * afterwards. Thumbnails and dimensions come from the same stripped file.
  *
- * A file whose encryption rejects is dropped rather than sent in the clear —
- * that is what `fulfilledPromiseSettledResult` is doing here.
+ * A file whose encryption rejects is never sent in the clear: it is left out
+ * and returned in `failed`, for the caller to report.
+ *
+ * One file at a time: each is held in memory whole, more than once, and a
+ * phone kills the WebView when a big selection is read in parallel.
  */
-export const filesToUploadItems = async (room: Room, files: File[]): Promise<TUploadItem[]> => {
-  const safeFiles = await Promise.all(files.map((f) => stripMetadata(safeFile(f))));
+export const filesToUploadItems = async (
+  room: Room,
+  files: File[],
+): Promise<{ items: TUploadItem[]; failed: File[] }> => {
+  const encrypt = room.hasEncryptionStateEvent();
+  const items: TUploadItem[] = [];
+  const failed: File[] = [];
 
-  if (room.hasEncryptionStateEvent()) {
-    const encryptedFiles = fulfilledPromiseSettledResult(
-      await Promise.allSettled(safeFiles.map((f) => encryptFile(f))),
-    );
-    return encryptedFiles.map((ef) => ({
-      ...ef,
-      metadata: {
-        markedAsSpoiler: false,
-      },
-    }));
+  for (const picked of files) {
+    const file = await stripMetadata(safeFile(picked));
+    const metadata = { markedAsSpoiler: false };
+    if (!encrypt) {
+      items.push({ file, originalFile: file, encInfo: undefined, metadata });
+      continue;
+    }
+    try {
+      items.push({ ...(await encryptFile(file)), metadata });
+    } catch (error) {
+      console.error(`Could not encrypt ${picked.name}`, error);
+      failed.push(picked);
+    }
   }
 
-  return safeFiles.map((f) => ({
-    file: f,
-    originalFile: f,
-    encInfo: undefined,
-    metadata: {
-      markedAsSpoiler: false,
-    },
-  }));
+  return { items, failed };
 };
