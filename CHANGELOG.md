@@ -4,6 +4,7 @@ User-facing changes per commit. Most recent at the top.
 
 ## 28.12.2026
 
+- `4221fe2` Added **a grid for pictures sent in a row** — two or more photos or videos someone sends one after another now share one grid of tiles instead of a long column. Each is still its own message: point at one to reply, react or delete, and reactions show on that picture. More than 12 fold behind a "+N" tile. Pictures with a caption, and replies, stay on their own. Settings → General → Group Pictures in a Row turns it off.
 - `75090e4` `b4cd0b0` Improved **how fast pictures and videos open full screen** — one that is already in the chat appears at once instead of being downloaded again, and what surrounds it loads after it. Files are also kept for a while, so scrolling back to one in an encrypted chat does not fetch it again.
 - `06a6825` Fixed **old pictures missing from the gallery and the media feed**, and another one opening in their place, after following a link to an old message.
 - `08d83ff` Fixed **sending many photos at once failing** — with some homeservers everything past the first few files waited in the browser until it timed out, without being uploaded at all. Files now upload three at a time, and one that is still waiting can be removed.
