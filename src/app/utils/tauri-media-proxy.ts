@@ -1,8 +1,7 @@
 import { isTauri } from './desktop-notifications';
 
 // Fetch a cross-origin media URL via our Rust `fetch_remote_bytes` command
-// and return a blob: URL the WebView can pass to <video src=...> /
-// <img src=...>.
+// and return a blob the WebView can show in a <video> or <img>.
 //
 // We don't use @tauri-apps/plugin-http here because its guest-js layer wraps
 // headers in a browser `Headers` object, which silently strips forbidden
@@ -47,7 +46,7 @@ export const ALLOWED_MEDIA_HOSTS: readonly string[] = [
 //
 //  - `video.twimg.com` answers 403 to any request carrying a cross-origin
 //    `Referer`, and a media element cannot express a referrer policy, so
-//    without the blob there is nothing to play. See `fetchNoReferrerBlobUrl`.
+//    without the blob there is nothing to play. See `fetchNoReferrerBlob`.
 //  - rule34's CDNs are the opposite case, measured rather than assumed: a
 //    ranged GET carrying `Referer: https://prinny.app/` is answered 206, and
 //    the response carries no CORS headers whatsoever. So the in-page fetch is
@@ -132,7 +131,7 @@ export async function fetchRemoteMediaBytes(url: string): Promise<ArrayBuffer> {
 }
 
 /**
- * Proxy `url` through Rust and return a `blob:` URL for it.
+ * Proxy `url` through Rust and return its bytes as a `Blob`.
  *
  * `mimeType` is not cosmetic. `fetch_remote_bytes` returns raw bytes with no
  * content type, and a `Blob` built without one produces a `blob:` URL that the
@@ -142,12 +141,11 @@ export async function fetchRemoteMediaBytes(url: string): Promise<ArrayBuffer> {
  * is one of the ways a proxied Twitter GIF renders as a blank box with no
  * error. Callers should pass `mimeTypeFromUrl(url)`.
  */
-export async function fetchAsBlobUrl(url: string, mimeType?: string): Promise<string | null> {
+export async function fetchNativeBlob(url: string, mimeType?: string): Promise<Blob | null> {
   if (!isTauri()) return null;
   try {
     const bytes = await fetchRemoteMediaBytes(url);
-    const blob = mimeType ? new Blob([bytes], { type: mimeType }) : new Blob([bytes]);
-    return URL.createObjectURL(blob);
+    return mimeType ? new Blob([bytes], { type: mimeType }) : new Blob([bytes]);
   } catch (err) {
     console.warn('[media-proxy] fetch failed for', url, err);
     return null;
@@ -156,7 +154,7 @@ export async function fetchAsBlobUrl(url: string, mimeType?: string): Promise<st
 
 /**
  * Fetch an allowlisted media URL from the page with the `Referer` stripped, and
- * return a `blob:` URL for the bytes. Works in any browser — no Tauri needed.
+ * return the bytes as a `Blob`. Works in any browser — no Tauri needed.
  *
  * **This is not a nicety, it is the only way a media element can suppress a
  * referrer.** `referrerpolicy` is a content attribute on `<img>`, `<iframe>`,
@@ -183,10 +181,11 @@ export async function fetchAsBlobUrl(url: string, mimeType?: string): Promise<st
  * handing the element a blob is the working path. No custom headers are sent,
  * so this stays a simple request and never triggers a preflight.
  */
-export async function fetchNoReferrerBlobUrl(
+export async function fetchNoReferrerBlob(
   url: string,
   mimeType?: string,
-): Promise<string | null> {
+  signal?: AbortSignal,
+): Promise<Blob | null> {
   if (!isAllowedMediaUrl(url)) {
     console.warn('[media-proxy] refusing to fetch non-allowlisted URL:', url);
     return null;
@@ -196,6 +195,7 @@ export async function fetchNoReferrerBlobUrl(
       referrerPolicy: 'no-referrer',
       mode: 'cors',
       credentials: 'omit',
+      signal,
     });
     if (!res.ok) {
       console.warn('[media-proxy] no-referrer fetch failed', res.status, url);
@@ -217,9 +217,10 @@ export async function fetchNoReferrerBlobUrl(
     // A blob with an empty `type` has no content type at all, and the stricter
     // engines refuse to decode one — same trap as the native path above. The
     // response's own Content-Type is preferred; `mimeType` is the fallback.
-    const typed = blob.type ? blob : new Blob([blob], { type: mimeType ?? '' });
-    return URL.createObjectURL(typed);
+    return blob.type ? blob : new Blob([blob], { type: mimeType ?? '' });
   } catch (err) {
+    // Nobody is waiting for it any more.
+    if (signal?.aborted) return null;
     console.warn('[media-proxy] no-referrer fetch threw for', url, err);
     return null;
   }
@@ -228,7 +229,7 @@ export async function fetchNoReferrerBlobUrl(
 /**
  * Fetch a remote media URL as a `Blob`, for saving to disk under a chosen name.
  *
- * The blob-URL helpers above exist to feed an element a `src`; a download needs
+ * The helpers above exist to feed an element a `src`; a download needs
  * the bytes plus a filename, and `FileSaver` sets the name itself. Same two
  * paths in the same order — the native proxy inside the shell, the in-page
  * no-referrer fetch otherwise — because a Twitter CDN URL answers 403 to a

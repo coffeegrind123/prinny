@@ -29,7 +29,8 @@ import { bytesToSize } from '../../../utils/common';
 import { FALLBACK_MIMETYPE } from '../../../utils/mimeTypes';
 import { decryptFile, downloadEncryptedMedia, mxcUrlToHttp } from '../../../utils/matrix';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
-import { useObjectURL } from '../../../hooks/useObjectURL';
+import { useCachedMedia } from '../../../hooks/useCachedMedia';
+import { attachmentCacheKey } from '../../../utils/mediaCache';
 import { validBlurHash } from '../../../utils/blurHash';
 import { isMediaRevealed, revealMedia } from '../../../utils/mediaConsent';
 import { AttachmentLoadError } from './AttachmentLoadError';
@@ -83,8 +84,8 @@ export const ImageContent = as<'div', ImageContentProps>(
     const [viewer, setViewer] = useState(false);
     const [blurred, setBlurred] = useState(markedAsSpoiler ?? false);
 
-    const [srcState, loadSrc] = useAsyncLoad(
-      useCallback(async (): Promise<string | Blob> => {
+    const [urlState, loadSrc] = useAsyncLoad<string, Error, []>(
+      useCallback(async () => {
         const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
         if (!mediaUrl) throw new Error('Invalid media URL');
         // A URL that just failed is not asked again until its wait is over (a remount would ask
@@ -92,28 +93,35 @@ export const ImageContent = as<'div', ImageContentProps>(
         if (isBackedOff(mediaUrl)) {
           throw new Error('This image failed to load a moment ago');
         }
-        if (encInfo) {
-          try {
-            const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
-              decryptFile(encBuf, mimeType ?? FALLBACK_MIMETYPE, encInfo),
-            );
-            clearFailure(mediaUrl);
-            return fileContent;
-          } catch (err) {
-            recordFailure(mediaUrl);
-            throw err;
-          }
-        }
         return mediaUrl;
-      }, [mx, url, useAuthentication, mimeType, encInfo]),
+      }, [mx, url, useAuthentication]),
     );
 
-    // A plain URL is used as it is; decrypted media is shown through an object URL tied to its
-    // blob, revoked once nothing shows it. Each one used to stay alive until the page closed, so a
-    // long scroll through encrypted media kept every image in memory.
-    const loaded = srcState.status === AsyncStatus.Success ? srcState.data : undefined;
-    const blobUrl = useObjectURL(loaded instanceof Blob ? loaded : undefined);
-    const src = typeof loaded === 'string' ? loaded : blobUrl;
+    // A plain URL is used as it is; decrypted media is shown through an object URL shared with
+    // everything else that shows the file, such as the media feed. See `mediaCache`.
+    const mediaUrl = urlState.status === AsyncStatus.Success ? urlState.data : undefined;
+    const safeMimeType = mimeType ?? FALLBACK_MIMETYPE;
+    const [decryptedState] = useCachedMedia(
+      mediaUrl && encInfo ? attachmentCacheKey(mediaUrl, safeMimeType, encInfo) : undefined,
+      async (signal) => {
+        if (!mediaUrl || !encInfo) throw new Error('Invalid media URL');
+        try {
+          const fileContent = await downloadEncryptedMedia(
+            mediaUrl,
+            (encBuf) => decryptFile(encBuf, safeMimeType, encInfo),
+            signal,
+          );
+          clearFailure(mediaUrl);
+          return fileContent;
+        } catch (err) {
+          // Scrolled away before it finished: that is not a failure to wait out.
+          if (!signal.aborted) recordFailure(mediaUrl);
+          throw err;
+        }
+      },
+    );
+    const srcState = mediaUrl && encInfo ? decryptedState : urlState;
+    const src = srcState.status === AsyncStatus.Success ? srcState.data : undefined;
 
     // `is_animated` is the sender's claim; it decides only the badge and the pause, so it is not
     // verified. In low animation mode an animated image holds still until pointed at or focused:
@@ -130,7 +138,7 @@ export const ImageContent = as<'div', ImageContentProps>(
 
     // The URL the <img> loads directly; encrypted media arrives as a blob, whose failures are
     // recorded where it is downloaded.
-    const directSrc = !encInfo && typeof loaded === 'string' ? loaded : undefined;
+    const directSrc = encInfo ? undefined : src;
 
     const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
       if (directSrc) {
@@ -148,9 +156,9 @@ export const ImageContent = as<'div', ImageContentProps>(
     };
 
     const handleRetry = () => {
-      const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
-      if (mediaUrl) {
-        clearFailure(mediaUrl);
+      const failedUrl = mxcUrlToHttp(mx, url, useAuthentication);
+      if (failedUrl) {
+        clearFailure(failedUrl);
       }
       setError(false);
       loadSrc();

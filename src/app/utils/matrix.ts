@@ -440,7 +440,7 @@ export const mxcUrlToHttp = (
   );
 };
 
-export const downloadMedia = async (src: string): Promise<Blob> => {
+export const downloadMedia = async (src: string, signal?: AbortSignal): Promise<Blob> => {
   // Authenticated twice over, deliberately. The service worker rewrites media
   // requests with its own token and is the ONLY mechanism available to an
   // `<img src>`, but it is missing on an uncontrolled page and empty until the
@@ -451,6 +451,7 @@ export const downloadMedia = async (src: string): Promise<Blob> => {
   const res = await fetch(src, {
     method: 'GET',
     headers: getMediaAuthHeaders(src),
+    signal,
   });
   // Without this guard a non-2xx response (e.g. a 401 whose body is
   // `{"errcode":"M_MISSING_TOKEN"}`) flows on as if it were the media: the
@@ -470,8 +471,9 @@ export const downloadMedia = async (src: string): Promise<Blob> => {
 export const downloadEncryptedMedia = async (
   src: string,
   decryptContent: (buf: ArrayBuffer) => Promise<Blob>,
+  signal?: AbortSignal,
 ): Promise<Blob> => {
-  const encryptedContent = await downloadMedia(src);
+  const encryptedContent = await downloadMedia(src, signal);
   const decryptedContent = await decryptContent(await encryptedContent.arrayBuffer());
 
   return decryptedContent;

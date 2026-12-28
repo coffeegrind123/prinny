@@ -2,11 +2,13 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Box, Icon, Icons, Spinner, Text, color, toRem } from 'folds';
 import { UrlPreviewImg } from './UrlPreview';
 import {
-  fetchAsBlobUrl,
-  fetchNoReferrerBlobUrl,
+  fetchNativeBlob,
+  fetchNoReferrerBlob,
   needsMediaProxy,
 } from '../../utils/tauri-media-proxy';
 import { isTauri } from '../../utils/desktop-notifications';
+import { useCachedMedia } from '../../hooks/useCachedMedia';
+import { AsyncStatus } from '../../hooks/useAsyncCallback';
 import { isWebUrl, webUrlOrUndefined } from '../../utils/safeUrl';
 import { GifVideoSource, mimeTypeFromUrl } from '../../utils/animatedMedia';
 import { onEnterOrSpace } from '../../utils/keyboard';
@@ -24,7 +26,7 @@ import { onEnterOrSpace } from '../../utils/keyboard';
  *    on a `<video>` does nothing at all — so the element always sends the
  *    document referrer and always gets a 403. `fetch()` does honour the policy,
  *    and twimg serves CORS, so the bytes come through there. See
- *    `fetchNoReferrerBlobUrl` for the measured before/after.
+ *    `fetchNoReferrerBlob` for the measured before/after.
  *  - **The native proxy (Tauri only).** Rust's HTTP client is outside CORS
  *    entirely and sets a real browser UA, so it is preferred inside the shell
  *    and the in-page fetch becomes its fallback.
@@ -50,51 +52,24 @@ import { onEnterOrSpace } from '../../utils/keyboard';
  */
 export const useResolvedMediaSrc = (src: string, stripReferrer = false): string | null => {
   const proxied = needsMediaProxy(src) && (isTauri() || stripReferrer);
-  const [resolvedSrc, setResolvedSrc] = useState<string | null>(proxied ? null : src);
+  const [state] = useCachedMedia(proxied ? src : undefined, async (signal) => {
+    const mimeType = mimeTypeFromUrl(src);
+    const native = isTauri() ? await fetchNativeBlob(src, mimeType) : null;
+    // Falling back to the direct URL is useless for the hosts that need this
+    // — a 403 is exactly what the direct URL returns — so try the in-page
+    // no-referrer fetch before giving up on a blob.
+    const blob =
+      native ?? (stripReferrer ? await fetchNoReferrerBlob(src, mimeType, signal) : null);
+    if (!blob) throw new Error('No proxy could fetch this media');
+    return blob;
+  });
 
-  useEffect(() => {
-    const useNative = isTauri() && needsMediaProxy(src);
-    const useNoReferrer = stripReferrer && needsMediaProxy(src);
-    if (!useNative && !useNoReferrer) {
-      setResolvedSrc(src);
-      return undefined;
-    }
-    setResolvedSrc(null);
-    let cancelled = false;
-    let createdBlob: string | null = null;
-
-    const resolve = async (): Promise<string | null> => {
-      const mimeType = mimeTypeFromUrl(src);
-      const native = useNative ? await fetchAsBlobUrl(src, mimeType) : null;
-      if (native) return native;
-      // Falling back to the direct URL is useless for the hosts that need this
-      // — a 403 is exactly what the direct URL returns — so try the in-page
-      // no-referrer fetch before giving up on a blob.
-      if (useNoReferrer) return fetchNoReferrerBlobUrl(src, mimeType);
-      return null;
-    };
-
-    resolve().then((blobUrl) => {
-      if (cancelled) {
-        if (blobUrl) URL.revokeObjectURL(blobUrl);
-        return;
-      }
-      if (blobUrl) {
-        createdBlob = blobUrl;
-        setResolvedSrc(blobUrl);
-      } else {
-        // Every proxy failed — fall back to the direct URL so the engine can
-        // show its own error state instead of an indefinite spinner.
-        setResolvedSrc(src);
-      }
-    });
-    return () => {
-      cancelled = true;
-      if (createdBlob) URL.revokeObjectURL(createdBlob);
-    };
-  }, [src, stripReferrer]);
-
-  return resolvedSrc;
+  if (!proxied) return src;
+  if (state.status === AsyncStatus.Success) return state.data;
+  // Every proxy failed — fall back to the direct URL so the engine can show
+  // its own error state instead of an indefinite spinner.
+  if (state.status === AsyncStatus.Error) return src;
+  return null;
 };
 
 const MediaPlaceholder = ({ aspect }: { aspect: string }) => (

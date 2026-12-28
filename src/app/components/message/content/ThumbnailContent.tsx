@@ -1,7 +1,7 @@
-import { ReactNode, useCallback, useEffect } from 'react';
+import { ReactNode } from 'react';
 import { IThumbnailContent } from '../../../../types/matrix/common';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { AsyncStatus, useAsyncLoad } from '../../../hooks/useAsyncCallback';
+import { AsyncStatus } from '../../../hooks/useAsyncCallback';
 import {
   decryptFile,
   downloadEncryptedMedia,
@@ -9,7 +9,8 @@ import {
   mxcUrlToHttp,
 } from '../../../utils/matrix';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
-import { useObjectURL } from '../../../hooks/useObjectURL';
+import { useCachedMedia } from '../../../hooks/useCachedMedia';
+import { attachmentCacheKey } from '../../../utils/mediaCache';
 import { getImageSafeMimeType } from '../../../utils/mimeTypes';
 import { AttachmentLoadError } from './AttachmentLoadError';
 
@@ -21,43 +22,36 @@ export function ThumbnailContent({ info, renderImage }: ThumbnailContentProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
-  const [thumbSrcState, loadThumbSrc] = useAsyncLoad(
-    useCallback(async (): Promise<string | Blob> => {
-      const thumbInfo = info.thumbnail_info;
-      const thumbMxcUrl = info.thumbnail_file?.url ?? info.thumbnail_url;
-      const encInfo = info.thumbnail_file;
-      if (typeof thumbMxcUrl !== 'string' || typeof thumbInfo?.mimetype !== 'string') {
-        throw new Error('Failed to load thumbnail');
-      }
+  const thumbMimeType = info.thumbnail_info?.mimetype;
+  const thumbMxcUrl = info.thumbnail_file?.url ?? info.thumbnail_url;
+  const encInfo = info.thumbnail_file;
+  const mediaUrl =
+    typeof thumbMxcUrl === 'string' && typeof thumbMimeType === 'string'
+      ? mxcUrlToHttp(mx, thumbMxcUrl, useAuthentication)
+      : null;
+  const safeMimeType = getImageSafeMimeType(thumbMimeType);
 
-      const mediaUrl = mxcUrlToHttp(mx, thumbMxcUrl, useAuthentication);
-      if (!mediaUrl) throw new Error('Invalid media URL');
-      if (encInfo) {
-        const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
-          decryptFile(encBuf, getImageSafeMimeType(thumbInfo.mimetype), encInfo),
-        );
-        return fileContent;
-      }
-
-      return mediaUrl;
-    }, [mx, info, useAuthentication]),
+  const [decryptedState] = useCachedMedia(
+    mediaUrl && encInfo ? attachmentCacheKey(mediaUrl, safeMimeType, encInfo) : undefined,
+    async (signal) => {
+      if (!mediaUrl || !encInfo) throw new Error('Failed to load thumbnail');
+      return downloadEncryptedMedia(
+        mediaUrl,
+        (encBuf) => decryptFile(encBuf, safeMimeType, encInfo),
+        signal,
+      );
+    },
   );
-
-  // A decrypted thumbnail is shown through an object URL tied to its blob and revoked with it.
-  const loaded = thumbSrcState.status === AsyncStatus.Success ? thumbSrcState.data : undefined;
-  const blobUrl = useObjectURL(loaded instanceof Blob ? loaded : undefined);
-  const src = typeof loaded === 'string' ? loaded : blobUrl;
-
-  useEffect(() => {
-    loadThumbSrc();
-  }, [loadThumbSrc]);
+  const decryptedSrc =
+    decryptedState.status === AsyncStatus.Success ? decryptedState.data : undefined;
+  const src = encInfo ? decryptedSrc : mediaUrl;
 
   if (src) return renderImage(src);
   // A thumbnail is decoration: a missing one or a network failure stays silent, so it cannot cover
   // the media's own controls. A tampered or undecryptable one is said, because the reader must
   // know why nothing is shown.
-  if (thumbSrcState.status === AsyncStatus.Error && isFinalAttachmentError(thumbSrcState.error)) {
-    return <AttachmentLoadError error={thumbSrcState.error} />;
+  if (decryptedState.status === AsyncStatus.Error && isFinalAttachmentError(decryptedState.error)) {
+    return <AttachmentLoadError error={decryptedState.error} />;
   }
   return null;
 }

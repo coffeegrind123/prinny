@@ -27,7 +27,7 @@ import { fetchRemoteMediaBytes } from './tauri-media-proxy';
 // User-Agent and Referer are controlled.
 //
 // This is the same approach the Twitter video path uses (see
-// `fetchAsBlobUrl` in tauri-media-proxy.ts).
+// `fetchNativeBlob` in tauri-media-proxy.ts).
 
 type Stats = {
   aborted: boolean;

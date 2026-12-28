@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { AsyncStatus, useAsyncLoad } from '../../../hooks/useAsyncCallback';
+import { useEffect } from 'react';
+import { AsyncState, AsyncStatus } from '../../../hooks/useAsyncCallback';
+import { useCachedMedia } from '../../../hooks/useCachedMedia';
+import { attachmentCacheKey } from '../../../utils/mediaCache';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { decryptFile, downloadEncryptedMedia, mxcUrlToHttp } from '../../../utils/matrix';
@@ -8,6 +10,9 @@ import { MediaItem } from '../../../hooks/useRoomMedia';
 
 /** Longest edge, in device-independent pixels, asked of the server thumbnailer. */
 const THUMBNAIL_SIZE = 512;
+
+// One instance, so that the warning below is logged once and not per render.
+const INVALID_URL_ERROR = new Error('Invalid media URL');
 
 export type MediaThumbnail = {
   src?: string;
@@ -79,73 +84,53 @@ export const useMediaThumbnail = (item: MediaItem, load: boolean): MediaThumbnai
   // `videoPosterUrl` in RoomGallery.
   const unavailable = isEmbed ? !embedSrc : !hasSenderThumbnail && item.type === 'video';
 
-  const [state, loadSrc] = useAsyncLoad<string, Error, []>(
-    useCallback(async () => {
-      if (isEmbed) {
-        if (!embedSrc) throw new Error('No still for this embed');
-        return embedSrc;
-      }
-      if (hasSenderThumbnail) {
-        const mediaUrl = mxcUrlToHttp(mx, thumbMxc ?? '', useAuthentication);
-        if (!mediaUrl) throw new Error('Invalid media URL');
-        if (thumbEncInfo) {
-          const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
-            decryptFile(encBuf, thumbMimeType, thumbEncInfo),
-          );
-          return URL.createObjectURL(fileContent);
-        }
-        return mediaUrl;
-      }
-
-      if (item.type !== 'image') throw new Error('No thumbnail for this attachment');
-
-      const fileEncInfo = item.encInfo;
-      if (fileEncInfo) {
-        const mediaUrl = mxcUrlToHttp(mx, item.mxcUrl ?? '', useAuthentication);
-        if (!mediaUrl) throw new Error('Invalid media URL');
-        const fileContent = await downloadEncryptedMedia(mediaUrl, (encBuf) =>
-          decryptFile(encBuf, item.mimeType, fileEncInfo),
-        );
-        return URL.createObjectURL(fileContent);
-      }
-
-      const scaled = mxcUrlToHttp(
-        mx,
-        item.mxcUrl ?? '',
-        useAuthentication,
-        THUMBNAIL_SIZE,
-        THUMBNAIL_SIZE,
-        'crop',
-      );
-      if (!scaled) throw new Error('Invalid media URL');
-      return scaled;
-    }, [
+  // Only ciphertext has to be fetched by us; every other still is a URL the
+  // element loads itself. An encrypted image with no thumbnail of its own is
+  // the whole picture, which the chat has often decrypted already.
+  const encrypted = !isEmbed && !!(hasSenderThumbnail ? thumbEncInfo : item.encInfo);
+  let directUrl: string | null | undefined;
+  if (isEmbed) directUrl = embedSrc;
+  else if (hasSenderThumbnail) directUrl = mxcUrlToHttp(mx, thumbMxc, useAuthentication);
+  else if (encrypted) directUrl = mxcUrlToHttp(mx, item.mxcUrl ?? '', useAuthentication);
+  else {
+    directUrl = mxcUrlToHttp(
       mx,
+      item.mxcUrl ?? '',
       useAuthentication,
-      isEmbed,
-      embedSrc,
-      hasSenderThumbnail,
-      thumbMxc,
-      thumbEncInfo,
-      thumbMimeType,
-      item.type,
-      item.encInfo,
-      item.mxcUrl,
-      item.mimeType,
-    ]),
-  );
+      THUMBNAIL_SIZE,
+      THUMBNAIL_SIZE,
+      'crop',
+    );
+  }
 
-  useEffect(() => {
-    if (!load || unavailable) return;
-    if (state.status === AsyncStatus.Idle) loadSrc();
-  }, [load, unavailable, state.status, loadSrc]);
+  const encInfo = hasSenderThumbnail ? thumbEncInfo : item.encInfo;
+  const mimeType = hasSenderThumbnail ? thumbMimeType : item.mimeType;
+  const wanted = load && !unavailable;
+  const [decryptedState] = useCachedMedia(
+    wanted && encrypted ? attachmentCacheKey(directUrl ?? '', mimeType, encInfo) : undefined,
+    async (signal) => {
+      if (!directUrl || !encInfo) throw new Error('Invalid media URL');
+      return downloadEncryptedMedia(
+        directUrl,
+        (encBuf) => decryptFile(encBuf, mimeType, encInfo),
+        signal,
+      );
+    },
+  );
+  let state: AsyncState<string, Error> = decryptedState;
+  if (wanted && !encrypted) {
+    state = directUrl
+      ? { status: AsyncStatus.Success, data: directUrl }
+      : { status: AsyncStatus.Error, error: INVALID_URL_ERROR };
+  }
+  const error = state.status === AsyncStatus.Error ? state.error : undefined;
 
   // A still that fails to load is a grey tile and nothing else — no error, no
   // retry, no clue which of the three paths above gave up. Say which, with the
   // URL, because "the gallery is blank" and "this homeserver 401s thumbnails"
   // are the same picture from the outside.
   useEffect(() => {
-    if (state.status !== AsyncStatus.Error) return;
+    if (!error) return;
     console.warn('[gallery] thumbnail failed', {
       eventId: item.eventId,
       source: item.source,
@@ -154,10 +139,10 @@ export const useMediaThumbnail = (item: MediaItem, load: boolean): MediaThumbnai
       senderThumbnail: hasSenderThumbnail,
       mxcUrl: item.mxcUrl,
       httpUrl: item.httpUrl,
-      error: state.error,
+      error,
     });
   }, [
-    state,
+    error,
     item.eventId,
     item.source,
     item.type,
@@ -166,20 +151,6 @@ export const useMediaThumbnail = (item: MediaItem, load: boolean): MediaThumbnai
     item.httpUrl,
     hasSenderThumbnail,
   ]);
-
-  // Only the decrypt paths mint an object URL; a plain media URL must not be
-  // revoked, so track what we created rather than whatever `src` currently is.
-  const blobRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (state.status !== AsyncStatus.Success) return;
-    if (state.data.startsWith('blob:')) blobRef.current = state.data;
-  }, [state]);
-  useEffect(
-    () => () => {
-      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
-    },
-    [],
-  );
 
   // Only the server-thumbnail path has a fallback: a sender-supplied thumbnail
   // and a decrypted blob either exist or do not, and an embed's URL is the

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import { useMatrixClient } from './useMatrixClient';
-import { AsyncState, AsyncStatus, useAsyncCallback } from './useAsyncCallback';
+import { AsyncState, AsyncStatus } from './useAsyncCallback';
+import { useCachedMedia } from './useCachedMedia';
+import { attachmentCacheKey } from '../utils/mediaCache';
 import { decryptFile, downloadEncryptedMedia, downloadMedia, mxcUrlToHttp } from '../utils/matrix';
 import { useMediaAuthentication } from './useMediaAuthentication';
 import { safeDownloadFilename } from '../utils/mimeTypes';
@@ -139,42 +141,24 @@ export function useMediaSrc(
 
   const onSrcError = useCallback(() => setNamedUrlRejected(true), []);
 
-  const [srcState, loadSrc] = useAsyncCallback<string, Error, []>(
-    useCallback(async () => {
-      const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
-      if (!mediaUrl) throw new Error('Invalid media URL');
+  const blobUrl = needsBlob ? mxcUrlToHttp(mx, url, useAuthentication) : undefined;
+  const [srcState, retry] = useCachedMedia(
+    needsBlob ? attachmentCacheKey(blobUrl ?? '', mimeType, encInfo) : undefined,
+    async (signal) => {
+      if (!blobUrl) throw new Error('Invalid media URL');
       const fileContent = encInfo
-        ? await downloadEncryptedMedia(mediaUrl, (encBuf) => decryptFile(encBuf, mimeType, encInfo))
-        : await downloadMedia(mediaUrl);
-      const named = filename
+        ? await downloadEncryptedMedia(
+            blobUrl,
+            (encBuf) => decryptFile(encBuf, mimeType, encInfo),
+            signal,
+          )
+        : await downloadMedia(blobUrl, signal);
+      return filename
         ? new File([fileContent], safeDownloadFilename(filename), {
             type: fileContent.type || mimeType,
           })
         : fileContent;
-      return URL.createObjectURL(named);
-    }, [mx, url, useAuthentication, mimeType, encInfo, filename]),
-  );
-
-  useEffect(() => {
-    // `useAsync` records the failure in `srcState` and re-throws it too; nothing
-    // awaits here, and an ignored rejection surfaces as "Uncaught (in promise)".
-    if (needsBlob) loadSrc().catch(() => undefined);
-  }, [needsBlob, loadSrc]);
-
-  // Release the object URL when it is replaced, and when we unmount.
-  const blobRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (srcState.status !== AsyncStatus.Success) return;
-    if (blobRef.current && blobRef.current !== srcState.data) {
-      URL.revokeObjectURL(blobRef.current);
-    }
-    blobRef.current = srcState.data;
-  }, [srcState]);
-  useEffect(
-    () => () => {
-      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     },
-    [],
   );
 
   const src = needsBlob
@@ -182,10 +166,6 @@ export function useMediaSrc(
       ? srcState.data
       : undefined
     : directUrl;
-
-  const retry = useCallback(() => {
-    loadSrc().catch(() => undefined);
-  }, [loadSrc]);
 
   return {
     src,
