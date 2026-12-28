@@ -393,6 +393,9 @@ export type RoomMedia = {
 
 type MediaCursor = {
   roomId: string;
+  /** The live timeline the walk started from. */
+  live: EventTimeline;
+  /** The timeline the walk is in now: `live`, or one joined onto its old end. */
   timeline: EventTimeline;
   seen: Set<string>;
   items: MediaItem[];
@@ -627,7 +630,8 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
       // fresh one. Pick that up rather than paginating a token that no longer
       // leads anywhere; `seen` keeps the re-walk from duplicating anything.
       const live = room.getLiveTimeline();
-      if (cursor.timeline !== live) {
+      if (cursor.live !== live) {
+        cursor.live = live;
         cursor.timeline = live;
         cursor.exhausted = false;
       }
@@ -635,6 +639,7 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
     }
     const fresh: MediaCursor = {
       roomId: room.roomId,
+      live: room.getLiveTimeline(),
       timeline: room.getLiveTimeline(),
       seen: new Set<string>(),
       items: [],
@@ -802,6 +807,17 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
           !cursor.exhausted &&
           paginations < MAX_PAGINATIONS_PER_LOAD
         ) {
+          // History the chat loaded separately, around a linked message or
+          // before a gap in the sync, is a timeline of its own. When the walk
+          // meets it the SDK joins the two and leaves this one no token, which
+          // is not the start of the room: the rest is in the neighbour.
+          const older = cursor.timeline.getNeighbouringTimeline(EventTimeline.BACKWARDS);
+          if (older) {
+            cursor.timeline = older;
+            added += await scanLoaded(cursor);
+            publish(cursor);
+            continue;
+          }
           const token = cursor.timeline.getPaginationToken(EventTimeline.BACKWARDS);
           if (!token) {
             cursor.exhausted = true;
@@ -835,7 +851,7 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
             stoppedBecause = 'pagination-threw';
             break;
           }
-          if (!ok) {
+          if (!ok && !cursor.timeline.getNeighbouringTimeline(EventTimeline.BACKWARDS)) {
             // A clean `false` IS the end of the room: nothing left to ask for.
             cursor.exhausted = true;
             stoppedBecause = 'pagination-end';
