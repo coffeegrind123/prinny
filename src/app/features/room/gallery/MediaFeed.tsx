@@ -39,6 +39,7 @@ import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { useUserProfileClick } from '../../../hooks/useUserProfileClick';
 import { useMediaThumbnail } from './useMediaThumbnail';
 import { useMediaReaction } from './useMediaReaction';
+import { initialFeedIndex, mayLoadPage, toFeedOrder } from './feedOrder';
 import { AsyncStatus } from '../../../hooks/useAsyncCallback';
 import { BlurhashCanvas } from '../../../components/BlurhashCanvas';
 import { UserAvatar } from '../../../components/user-avatar';
@@ -129,6 +130,10 @@ type FeedContentProps = {
   room: Room;
   item: MediaItem;
   active: boolean;
+  /** Start fetching. Once started a page keeps going, whatever this says later. */
+  load: boolean;
+  /** The media is on screen, or has failed: others may use the connection now. */
+  onSettled: (key: string) => void;
   muted: boolean;
   hour24Clock: boolean;
   /** Emoji packs the reaction menu offers, same set the timeline uses. */
@@ -168,6 +173,8 @@ function MediaFeedContent({
   room,
   item,
   active,
+  load,
+  onSettled,
   muted,
   hour24Clock,
   imagePackRooms,
@@ -183,12 +190,26 @@ function MediaFeedContent({
   const isMobile = useScreenSizeContext() === ScreenSize.Mobile;
 
   const isEmbed = item.source === 'embed';
+  const [started, setStarted] = useState(load);
+  if (load && !started) setStarted(true);
+
+  // The chat points an `<img>` straight at an unencrypted picture. The same URL
+  // here is the picture the browser already holds, where fetching it into a
+  // blob downloaded it again. The blob stays as the way out when that URL
+  // fails, because only a fetch can carry the auth header by itself — see
+  // `downloadMedia`.
+  const directImageUrl =
+    !isEmbed && item.type === 'image' && !item.encInfo
+      ? mxcUrlToHttp(mx, item.mxcUrl ?? '', useAuthentication)
+      : null;
+  const [directImageFailed, setDirectImageFailed] = useState(false);
+  const useDirectImage = !!directImageUrl && !directImageFailed;
   const attachment = useMediaSrc(
     item.mxcUrl ?? '',
     item.mimeType,
     item.encInfo,
     item.filename,
-    !isEmbed,
+    started && !isEmbed && !useDirectImage,
   );
   // Media inside a linked post is a cross-origin URL on the provider's CDN.
   // `<img>` honours `referrerpolicy` and can take it directly; `<video>` cannot
@@ -199,7 +220,7 @@ function MediaFeedContent({
   // so it skips the blob path entirely and is attached to the element below.
   const isHls = isEmbed && !!item.hls;
   const embedSrc = useResolvedMediaSrc(
-    isEmbed && !isHls ? (item.httpUrl ?? '') : '',
+    started && isEmbed && !isHls ? (item.httpUrl ?? '') : '',
     isEmbed && !isHls && item.type === 'video',
   );
   // The still for an embedded clip has the same problem the clip does, and for
@@ -210,13 +231,15 @@ function MediaFeedContent({
   // was being fetched, which for a proxied download is most of what the reader
   // sees. Routed through the same blob path as the clip itself.
   const embedPosterSrc = useResolvedMediaSrc(
-    isEmbed && item.type === 'video' ? (item.posterUrl ?? '') : '',
+    started && isEmbed && item.type === 'video' ? (item.posterUrl ?? '') : '',
     isEmbed && item.type === 'video',
   );
-  const { state, onSrcError } = attachment;
+  const { state, needsBlob, onSrcError } = attachment;
   let src: string | undefined;
-  if (isHls) src = item.httpUrl;
-  else if (isEmbed) src = embedSrc ?? undefined;
+  if (!started) src = undefined;
+  else if (isHls) src = item.httpUrl;
+  else if (isEmbed) src = embedSrc || undefined;
+  else if (useDirectImage) src = directImageUrl;
   else src = attachment.src;
   // The still is wanted for the blurred backdrop and, on a video, the poster.
   // An encrypted image has no cheap still: the only route to one is to download
@@ -225,7 +248,11 @@ function MediaFeedContent({
   // image in the viewer was fetched and decrypted twice over, on three mounted
   // pages at a time, to produce a backdrop that is then blurred by 48px — so
   // that one uses the picture's own URL instead.
-  const thumbnail = useMediaThumbnail(item, item.type === 'video' || !item.encInfo);
+  //
+  // An unencrypted one does the same: the server's thumbnail is a second
+  // request, and a resize, for a picture that is on its way in full.
+  const wantsStill = item.type === 'video' || isEmbed;
+  const thumbnail = useMediaThumbnail(item, started && wantsStill);
   const reaction = useMediaReaction(room, item.eventId);
   // Embed media the homeserver re-hosted is saved like an attachment: its
   // `httpUrl` is authenticated media, which the remote-media path refuses.
@@ -238,7 +265,7 @@ function MediaFeedContent({
   );
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsError = useHlsPlayback(videoRef, isHls ? item.httpUrl : undefined, isHls);
+  const hlsError = useHlsPlayback(videoRef, isHls ? src : undefined, isHls);
   const [userPaused, setUserPaused] = useState(false);
   /**
    * Whether the element itself reports being paused, rather than what we last
@@ -380,12 +407,19 @@ function MediaFeedContent({
 
   // Each page measures its own picture; carrying the previous one's fit ratio
   // over would put a wrong percentage on the next image until it loaded.
-  useEffect(() => {
+  // Before paint: a picture the browser already holds can report `load` ahead of
+  // a passive effect, which would then put the spinner back for good.
+  useLayoutEffect(() => {
     resetFit();
     setImageLoaded(false);
     setVideoReady(false);
     setMediaError(false);
   }, [src, resetFit]);
+
+  const settled = !loading || failed;
+  useEffect(() => {
+    if (active && settled) onSettled(item.key);
+  }, [active, settled, item.key, onSettled]);
 
   // Tell the feed whether a portal-rendered menu of ours is open — see
   // `onPopOutChange`.
@@ -465,13 +499,18 @@ function MediaFeedContent({
   const retriedSrcRef = useRef(false);
   const handleMediaError = useCallback(() => {
     if (isHls) return;
-    if (!isEmbed && !retriedSrcRef.current) {
+    if (useDirectImage) {
+      setDirectImageFailed(true);
+      return;
+    }
+    // A blob has no second URL to try, so its first failure is final.
+    if (!isEmbed && !needsBlob && !retriedSrcRef.current) {
       retriedSrcRef.current = true;
       onSrcError();
       return;
     }
     setMediaError(true);
-  }, [isEmbed, isHls, onSrcError]);
+  }, [isEmbed, isHls, useDirectImage, needsBlob, onSrcError]);
 
   /**
    * A video that has a source, never errors and never produces a frame.
@@ -567,8 +606,9 @@ function MediaFeedContent({
   if (blurred) stageActionLabel = 'Reveal spoiler';
   else if (isVideo) stageActionLabel = 'Play or pause, or click beside the video to close';
 
-  const posterSrc =
-    isEmbed && isVideo ? embedPosterSrc || undefined : (thumbnail.src ?? thumbnail.fallbackSrc);
+  let posterSrc: string | undefined;
+  if (isEmbed && isVideo) posterSrc = embedPosterSrc || undefined;
+  else if (wantsStill) posterSrc = thumbnail.src;
   // A picture is its own best backdrop when no cheaper still was fetched — see
   // the note on `useMediaThumbnail` above. A video's is the poster or nothing;
   // pointing the backdrop at the video file would download it a second time.
@@ -922,6 +962,11 @@ export type MediaFeedProps = {
   hasMore: boolean;
   loadMore: () => void;
   requestClose: () => void;
+  /**
+   * The scan has read the message the feed was opened on. Until then that entry
+   * can be in `items` with a gap between it and the newest ones.
+   */
+  initialScanned: boolean;
   /** Offered as "Browse all" when the feed was opened from the timeline. */
   onOpenGallery?: () => void;
   onJump: (item: MediaItem) => void;
@@ -961,6 +1006,7 @@ export function MediaFeed({
   loading,
   hasMore,
   loadMore,
+  initialScanned,
   requestClose,
   onOpenGallery,
   onJump,
@@ -969,7 +1015,12 @@ export function MediaFeed({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [muted, setMuted] = useState(true);
-  const [lastScrolledIndex, setActiveIndex] = useState(0);
+  const feedItems = useMemo(() => toFeedOrder(items), [items]);
+  const initialIndex = useMemo(
+    () => initialFeedIndex(feedItems, initialItemKey, initialEventId),
+    [feedItems, initialItemKey, initialEventId],
+  );
+  const [lastScrolledIndex, setActiveIndex] = useState(initialIndex);
   /**
    * The page the scroll offset actually names, whatever the anchor believes.
    *
@@ -982,7 +1033,7 @@ export function MediaFeed({
    * unlikely: whatever the offset points at is mounted, always, and the anchor
    * below then pulls the offset back where it belongs.
    */
-  const [visibleIndex, setVisibleIndex] = useState(0);
+  const [visibleIndex, setVisibleIndex] = useState(initialIndex);
   const activeIdRef = useRef<string | undefined>(initialItemKey);
   const scrolledToInitial = useRef(false);
   const rafRef = useRef<number | undefined>(undefined);
@@ -1050,31 +1101,6 @@ export function MediaFeed({
   }, [mouseInUse]);
 
   /**
-   * The room's media in conversation order — oldest first — which is the order
-   * this feed is read in. `items` arrives newest-first from the scan, the order
-   * the gallery grid wants.
-   *
-   * Reversed by *post*, not by entry. One event can carry several pictures — an
-   * MSC4274 gallery, or a linked post with four images — and those entries share
-   * a timestamp, so a blanket `reverse()` turned the post's own pictures back to
-   * front too. Tapping the first picture of a four-image preview then dropped
-   * the reader on the last of the four, where Down left the post at once and Up
-   * walked the other three: "up goes to the next one, down goes to the previous
-   * one", even though the posts themselves were the right way round. Entries of
-   * one event are contiguous here (same ts, stable sort), so grouping on
-   * `eventId` while walking is enough to keep each post intact.
-   */
-  const feedItems = useMemo(() => {
-    const posts: MediaItem[][] = [];
-    items.forEach((item) => {
-      const last = posts[posts.length - 1];
-      if (last && last[0].eventId === item.eventId) last.push(item);
-      else posts.push([item]);
-    });
-    return posts.reverse().flat();
-  }, [items]);
-
-  /**
    * Which page is actually on screen, resolved against the list as it is now.
    *
    * This used to be plain state, written from the scroll handler and from the
@@ -1097,13 +1123,16 @@ export function MediaFeed({
    * that inserts the items is the render that places the reader.
    */
   const activeIndex = useMemo(() => {
+    // Not placed yet: name the page it is about to be placed on, or the pages at
+    // the start of the list begin downloading and are thrown away.
+    if (!scrolledToInitial.current) return initialIndex;
     const activeId = activeIdRef.current;
     if (activeId) {
       const index = feedItems.findIndex((item) => item.key === activeId);
       if (index >= 0) return index;
     }
     return Math.min(lastScrolledIndex, Math.max(0, feedItems.length - 1));
-  }, [feedItems, lastScrolledIndex]);
+  }, [feedItems, lastScrolledIndex, initialIndex]);
 
   /**
    * Whether the attachment the feed was opened on has been gathered yet.
@@ -1122,13 +1151,17 @@ export function MediaFeed({
   const digRoundsRef = useRef(0);
   const [digExhausted, setDigExhausted] = useState(false);
   const searchingForTarget = !targetPresent && !digExhausted;
+  // An attachment handed over by the chat is in the list before the walk gets to
+  // it, with everything sent between it and the walk still missing. Keep walking
+  // until the gap is closed, or Down from it skips pictures.
+  const targetReached = !initialEventId || initialScanned || digExhausted;
 
   useEffect(() => {
-    if (targetPresent) return;
+    if (targetPresent && targetReached) return;
     // The reader has scrolled somewhere themselves, so the feed is theirs now:
     // walking the rest of the room's history to find an attachment they have
     // moved on from is work nobody asked for.
-    if (scrolledToInitial.current) return;
+    if (!targetPresent && scrolledToInitial.current) return;
     if (loading) return;
     if (!hasMore || digRoundsRef.current >= MAX_TARGET_DIG_ROUNDS) {
       setDigExhausted(true);
@@ -1136,21 +1169,14 @@ export function MediaFeed({
     }
     digRoundsRef.current += 1;
     loadMore();
-  }, [targetPresent, hasMore, loading, loadMore]);
+  }, [targetPresent, targetReached, hasMore, loading, loadMore]);
 
-  const initialIndex = useMemo(() => {
-    if (initialItemKey) {
-      const exact = feedItems.findIndex((item) => item.key === initialItemKey);
-      if (exact >= 0) return exact;
-    }
-    if (initialEventId) {
-      const index = feedItems.findIndex((item) => item.eventId === initialEventId);
-      if (index >= 0) return index;
-    }
-    // Nothing to go on, or the walk gave up: the newest attachment is the one
-    // nearest the conversation the reader came from, and it is at the end now.
-    return Math.max(0, feedItems.length - 1);
-  }, [feedItems, initialEventId, initialItemKey]);
+  const [settledKey, setSettledKey] = useState<string>();
+  const position = {
+    activeIndex,
+    activeSettled: settledKey !== undefined && settledKey === feedItems[activeIndex]?.key,
+    searching: searchingForTarget && !scrolledToInitial.current,
+  };
 
   const scrollToIndex = useCallback((index: number, smooth: boolean) => {
     const el = scrollRef.current;
@@ -1474,6 +1500,8 @@ export function MediaFeed({
                     room={room}
                     item={item}
                     active={index === activeIndex}
+                    load={mayLoadPage(index, position)}
+                    onSettled={setSettledKey}
                     muted={muted}
                     hour24Clock={hour24Clock}
                     imagePackRooms={imagePackRooms}

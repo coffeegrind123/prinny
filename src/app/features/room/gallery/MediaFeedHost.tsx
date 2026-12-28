@@ -3,8 +3,9 @@ import { Room } from 'matrix-js-sdk';
 import { useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { MediaFeed } from './MediaFeed';
 import { useRoomMediaContext } from './RoomMediaProvider';
+import { withSeedItems } from './feedOrder';
 import { mediaFeedRequestAtom, roomGalleryOpenAtom } from '../../../state/roomGallery';
-import { embedMediaItems, MediaItem } from '../../../hooks/useRoomMedia';
+import { embedMediaItems, MediaItem, mediaItemsFromEvent } from '../../../hooks/useRoomMedia';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { useImagePackRooms } from '../../../hooks/useImagePackRooms';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
@@ -80,7 +81,13 @@ export function MediaFeedHost({ room }: { room: Room }) {
   }, [setRequest, setGalleryOpen]);
 
   /**
-   * The entries a preview card handed over, built the same way the scan builds
+   * What the feed was opened on, so that it is there before the scan is.
+   *
+   * An attachment comes off its event, which the timeline it was tapped in has
+   * loaded. The scan starts at the newest message, so waiting for it meant
+   * "Finding this attachment…" over a picture that was already on screen.
+   *
+   * For a preview card: the entries it handed over, built the same way the scan builds
    * them — `embedMediaItems` is the one definition of what a linked post
    * contributes, so a seeded picture and the scanned one are the same `key`
    * and cannot both appear.
@@ -90,9 +97,10 @@ export function MediaFeedHost({ room }: { room: Room }) {
    * costs the feed's "sent by" line on an event that has been evicted.
    */
   const seedItems = useMemo((): MediaItem[] => {
-    const seed = request?.embed;
-    if (!seed || request.roomId !== room.roomId) return [];
+    if (!request || request.roomId !== room.roomId) return [];
     const mEvent = findRoomEventById(room, request.eventId);
+    const seed = request.embed;
+    if (!seed) return mEvent ? mediaItemsFromEvent(mEvent) : [];
     return embedMediaItems(
       {
         eventId: request.eventId,
@@ -114,12 +122,11 @@ export function MediaFeedHost({ room }: { room: Room }) {
    * the wrong part of the conversation.
    */
   const items = useMemo(() => {
-    if (seedItems.length === 0) return media.items;
-    const known = new Set(media.items.map((item) => item.key));
-    const extra = seedItems.filter((item) => !known.has(item.key));
-    if (extra.length === 0) return media.items;
-    return [...media.items, ...extra].sort((a, b) => b.ts - a.ts);
-  }, [media.items, seedItems]);
+    // A message deleted while the feed is open leaves the scan's list, and must
+    // not stay on screen as a seed.
+    const deleted = !!request && !!findRoomEventById(room, request.eventId)?.isRedacted();
+    return withSeedItems(media.items, deleted ? [] : seedItems);
+  }, [media.items, seedItems, request, room]);
 
   /**
    * The entry to open on. A seeded request names its picture by position in the
@@ -141,6 +148,7 @@ export function MediaFeedHost({ room }: { room: Room }) {
       imagePackRooms={imagePackRooms}
       initialEventId={request.eventId}
       initialItemKey={initialItemKey}
+      initialScanned={media.hasScanned(request.eventId)}
       loading={media.loading}
       hasMore={media.hasMore}
       loadMore={media.loadMore}

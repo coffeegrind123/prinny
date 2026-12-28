@@ -387,6 +387,11 @@ export type RoomMedia = {
   loadMore: () => void;
   /** Timeline events examined so far — the denominator for "found 4 of 900". */
   scanned: number;
+  /**
+   * Whether the walk has read this event. Until it has, media between the event
+   * and the newest part of the room can still be missing from `items`.
+   */
+  hasScanned: (eventId: string) => boolean;
   /** Set when the whole scan has produced nothing yet and is still working. */
   started: boolean;
 };
@@ -1033,6 +1038,14 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
     };
   }, [enabled, room, mx, getCursor, publish, resolveEmbeds]);
 
+  // Reads a ref, so the answer changes without this callback changing; `scanned`
+  // is published with every step of the walk and re-renders whoever asks.
+  const hasScanned = useCallback(
+    (eventId: string) =>
+      cursorRef.current?.roomId === room.roomId && cursorRef.current.seen.has(eventId),
+    [room],
+  );
+
   return useMemo(
     () => ({
       items,
@@ -1040,8 +1053,9 @@ export const useRoomMedia = (room: Room, enabled: boolean): RoomMedia => {
       hasMore: !exhausted,
       loadMore,
       scanned,
+      hasScanned,
       started,
     }),
-    [items, loading, exhausted, loadMore, scanned, started],
+    [items, loading, exhausted, loadMore, scanned, hasScanned, started],
   );
 };
