@@ -2,6 +2,11 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 28.12.2026
+
+- `75090e4` `b4cd0b0` Improved **how fast pictures and videos open full screen** — one that is already in the chat appears at once instead of being downloaded again, and what surrounds it loads after it. Files are also kept for a while, so scrolling back to one in an encrypted chat does not fetch it again.
+- `06a6825` Fixed **old pictures missing from the gallery and the media feed**, and another one opening in their place, after following a link to an old message.
+
 ## 27.12.2026
 
 - `4689bbe` Fixed **the Mashup tab seeming to have only normal emoji** — a face mixed with another face mostly looks like one, and those came first. They are last now.
