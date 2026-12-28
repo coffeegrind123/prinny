@@ -531,6 +531,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     });
     const handleDrop: React.DragEventHandler = useCallback(
       (evt) => {
+        // The drop zone around the composer sees the drop first and has added the files.
+        if (evt.defaultPrevented) return;
         evt.preventDefault();
         const files = getDataTransferFiles(evt.dataTransfer);
         if (files) handleFiles(files);
