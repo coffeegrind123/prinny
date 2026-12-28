@@ -791,6 +791,12 @@ export const SETTINGS_MENU: SettingsGroup[] = [
                 needs: [{ setting: 'urlPreview', is: true, reason: 'Needs URL Preview.' }],
               },
               {
+                title: 'Group Pictures in a Row',
+                description:
+                  'Pictures and videos someone sends one after another share one grid of tiles. Each is still its own message, to reply to, react to or delete.',
+                toggle: 'groupMediaRuns',
+              },
+              {
                 title: 'URL Preview in Encrypted Rooms',
                 description:
                   'Your homeserver is asked about each link to build its card, so it learns which links are sent.',

@@ -47,6 +47,7 @@ import {
   CompactLayout,
   MessageBase,
   MessageShieldIcon,
+  useIsMediaTile,
   MessageTrailingContext,
   ModernLayout,
   SenderTime,
@@ -1154,6 +1155,12 @@ export type MessageProps = {
    * something derived here.
    */
   groupHeadEventId?: string;
+  /**
+   * Set on the row around a run of pictures: the ids of the messages in it. The row draws the
+   * header and the receipts; each picture is a `Message` of its own inside it, with the menu,
+   * the toolbar and the shortcuts.
+   */
+  runEventIds?: string[];
   highlight: boolean;
   repliedToMe?: boolean;
   edit?: boolean;
@@ -1192,6 +1199,7 @@ export const Message = as<'div', MessageProps>(
       mEvent,
       collapse: collapseProp,
       groupHeadEventId: groupHeadProp,
+      runEventIds,
       highlight,
       repliedToMe,
       edit,
@@ -1226,6 +1234,8 @@ export const Message = as<'div', MessageProps>(
     const isPrivateReceipt = usePrivateReceiptOnDemand();
     const useAuthentication = useMediaAuthentication();
     const senderId = mEvent.getSender() ?? '';
+    const isTile = useIsMediaTile();
+    const isRunRow = runEventIds !== undefined;
 
     // A message with a trust shield always gets its own header, so it cannot sit unnoticed
     // inside a run from one sender; it then heads its own group for the hover label.
@@ -1246,7 +1256,8 @@ export const Message = as<'div', MessageProps>(
       readReceiptStyle === 'element' && !hideOthersReadReceipts,
       showHiddenEvents,
     );
-    const receiptUserIds = elementReceipts.get(mEvent.getId() ?? '') ?? [];
+    const receiptEventIds = isTile ? [] : (runEventIds ?? [mEvent.getId() ?? '']);
+    const receiptUserIds = receiptEventIds.flatMap((id) => elementReceipts.get(id) ?? []);
 
     const [hover, setHover] = useState(false);
     const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -1261,10 +1272,10 @@ export const Message = as<'div', MessageProps>(
     // the cursor without a context.
     useEffect(() => {
       const id = mEvent.getId();
-      if (!id) return undefined;
+      if (!id || isRunRow) return undefined;
       if (hover) setHoveredMessageEventId(id);
       return () => clearHoveredMessageEventId(id);
-    }, [hover, mEvent]);
+    }, [hover, mEvent, isRunRow]);
 
     /**
      * Publish the hover to the message that OWNS this message's header.
@@ -1277,10 +1288,10 @@ export const Message = as<'div', MessageProps>(
      */
     useEffect(() => {
       const id = mEvent.getId();
-      if (!id) return undefined;
+      if (!id || isRunRow) return undefined;
       if (hover) setHoveredMessageGroup(id, groupHeadEventId ?? id);
       return () => clearHoveredMessageGroup(id);
-    }, [hover, mEvent, groupHeadEventId]);
+    }, [hover, mEvent, groupHeadEventId, isRunRow]);
 
     /**
      * Only a group's first message subscribes: it is the only one that renders
@@ -1349,7 +1360,7 @@ export const Message = as<'div', MessageProps>(
      */
     useEffect(() => {
       const id = mEvent.getId();
-      if (!id || edit) return undefined;
+      if (!id || edit || isRunRow) return undefined;
       return subscribeMessageAction(id, (request) => {
         if (request.type === 'add-reaction') {
           setEmojiBoardAnchor(request.anchor);
@@ -1357,7 +1368,7 @@ export const Message = as<'div', MessageProps>(
         }
         setForwardOpen(true);
       });
-    }, [mEvent, edit]);
+    }, [mEvent, edit, isRunRow]);
 
     /**
      * A per-message profile (MSC4144, or our older webhook key): one account
@@ -1390,7 +1401,7 @@ export const Message = as<'div', MessageProps>(
     // reached the server looked exactly like one that did, and then vanished on
     // the next reload with nothing to explain where it went. RoomTimeline
     // subscribes to RoomEvent.LocalEchoUpdated so these transitions re-render.
-    const eventStatus = mEvent.status;
+    const eventStatus = isRunRow ? null : mEvent.status;
     const isSending =
       eventStatus === EventStatus.SENDING ||
       eventStatus === EventStatus.QUEUED ||
@@ -1727,13 +1738,19 @@ export const Message = as<'div', MessageProps>(
            * want them beside the card exactly as before.
            */
           <MessageTrailingContext.Provider value={inlineReceiptsJSX || null}>
-            <Box gap="200" alignItems="End" style={{ maxWidth: '100%' }}>
+            <Box
+              direction={isRunRow ? 'Column' : 'Row'}
+              gap="200"
+              alignItems="End"
+              style={{ maxWidth: '100%' }}
+            >
               <Box
                 className={classNames(
+                  isTile && css.MessageTileMedia,
                   dimSendingBodyOnly && css.MessageBodyFade,
                   dimSendingBodyOnly && isSending && css.MessageSending,
                 )}
-                style={{ minWidth: 0 }}
+                style={{ minWidth: 0, maxWidth: '100%' }}
               >
                 {children}
               </Box>
@@ -1741,7 +1758,13 @@ export const Message = as<'div', MessageProps>(
             </Box>
           </MessageTrailingContext.Provider>
         )}
-        {reactions}
+        {isTile ? <div className={css.MessageTileReactions}>{reactions}</div> : reactions}
+        {isTile && (isSending || shield) && (
+          <div className={css.MessageTileStatus}>
+            {isSending && <Icon size="50" src={Icons.Clock} aria-label="Sending" />}
+            {shield && <MessageShieldIcon shield={shield} />}
+          </div>
+        )}
         {isFailed && (
           <Box className={css.MessageFailedBar} direction="Row" alignItems="Center" gap="200">
             <Icon size="100" src={Icons.Warning} style={{ color: color.Critical.Main }} />
@@ -1801,7 +1824,7 @@ export const Message = as<'div', MessageProps>(
               <Modal variant="Surface" size="300" flexHeight>
                 <EventReaders
                   room={room}
-                  eventId={mEvent.getId() ?? ''}
+                  eventId={runEventIds?.[runEventIds.length - 1] ?? mEvent.getId() ?? ''}
                   requestClose={() => setReadReceiptOpen(false)}
                 />
               </Modal>
@@ -1825,6 +1848,8 @@ export const Message = as<'div', MessageProps>(
         height: 0,
       });
     };
+
+    const rowContextMenu = isRunRow ? undefined : handleContextMenu;
 
     /**
      * Double-clicking a message stages a reply to it.
@@ -1904,26 +1929,30 @@ export const Message = as<'div', MessageProps>(
     return (
       <MessageBase
         className={classNames(css.MessageBase, className, {
+          [css.MessageTile]: isTile,
+          [css.MessageTileMarked]: isTile && (highlight || !!menuAnchor || !!emojiBoardAnchor),
           [css.MessageBaseBubbleCollapsed]: messageLayout === MessageLayout.Bubble && collapse,
           // A reply to you, or a message your push rules highlight (a mention of you, your name,
           // a keyword): the same tint.
-          [css.MessageReplyHighlight]: repliedToMe || mentioned,
+          [css.MessageReplyHighlight]: !isTile && (repliedToMe || mentioned),
           [css.MessageSending]: isSending && !dimSendingBodyOnly,
         })}
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
+        tabIndex={isRunRow ? undefined : 0}
+        onKeyDown={isRunRow ? undefined : handleKeyDown}
         space={messageSpacing}
         collapse={collapse}
         highlight={highlight}
         selected={!!menuAnchor || !!emojiBoardAnchor}
-        onDoubleClick={handleDoubleClick}
+        onDoubleClick={isRunRow ? undefined : handleDoubleClick}
         {...props}
+        // The row around the grid stands for all its pictures; see `getItemElement`.
+        {...(isTile ? { 'data-message-item': undefined } : undefined)}
         {...hoverProps}
         {...focusWithinProps}
         ref={ref}
       >
-        {senderMxIdJSX}
-        {!edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
+        {!isTile && senderMxIdJSX}
+        {!edit && !isRunRow && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
           <div className={css.MessageOptionsBase}>
             <Menu
               kind={MenuKind.Plain}
@@ -2258,28 +2287,31 @@ export const Message = as<'div', MessageProps>(
             </Menu>
           </div>
         )}
-        {messageLayout === MessageLayout.Compact && (
-          <CompactLayout before={headerJSX} onContextMenu={handleContextMenu}>
+        {isTile && <div onContextMenu={handleContextMenu}>{msgContentJSX}</div>}
+        {!isTile && messageLayout === MessageLayout.Compact && (
+          <CompactLayout before={headerJSX} onContextMenu={rowContextMenu}>
             {msgContentJSX}
           </CompactLayout>
         )}
-        {messageLayout === MessageLayout.Bubble && (
+        {!isTile && messageLayout === MessageLayout.Bubble && (
           <BubbleLayout
             own={ownBubble}
             before={avatarJSX || gutterTimeJSX}
             header={headerJSX}
-            onContextMenu={handleContextMenu}
+            onContextMenu={rowContextMenu}
             data-own={mEvent.getSender() === mx.getUserId() || undefined}
           >
             {msgContentJSX}
           </BubbleLayout>
         )}
-        {messageLayout !== MessageLayout.Compact && messageLayout !== MessageLayout.Bubble && (
-          <ModernLayout before={avatarJSX || gutterTimeJSX} onContextMenu={handleContextMenu}>
-            {headerJSX}
-            {msgContentJSX}
-          </ModernLayout>
-        )}
+        {!isTile &&
+          messageLayout !== MessageLayout.Compact &&
+          messageLayout !== MessageLayout.Bubble && (
+            <ModernLayout before={avatarJSX || gutterTimeJSX} onContextMenu={rowContextMenu}>
+              {headerJSX}
+              {msgContentJSX}
+            </ModernLayout>
+          )}
       </MessageBase>
     );
   },

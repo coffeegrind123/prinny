@@ -7,6 +7,7 @@ export * from './content';
 export * from './Time';
 export * from './SenderTime';
 export * from './MGallery';
+export * from './MediaRunGrid';
 export * from './MsgTypeRenderers';
 export * from './MessageTrailing';
 export * from './AttachmentCaption';

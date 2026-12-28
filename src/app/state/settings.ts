@@ -137,6 +137,8 @@ export interface Settings {
   mediaAutoLoad: boolean;
   urlPreview: boolean;
   linkPreviewGrouping: LinkPreviewGrouping;
+  /** Draw pictures someone sends one after another as one grid. */
+  groupMediaRuns: boolean;
   encUrlPreview: boolean;
   /**
    * MSC4095: build a link's card from the preview its sender attached to the
@@ -457,6 +459,7 @@ const defaultSettings: Settings = {
   // as the tap target; the feed keeps its own zoom control either way.
   urlPreview: true,
   linkPreviewGrouping: LinkPreviewGrouping.Run,
+  groupMediaRuns: true,
   // On by default (product decision, 2026-08-11). Worth stating plainly rather
   // than leaving implicit: asking for a preview of a URL inside an end-to-end
   // encrypted message sends that URL to the homeserver, which could not read it

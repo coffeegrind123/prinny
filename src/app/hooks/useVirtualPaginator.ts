@@ -54,6 +54,8 @@ type VirtualPaginatorOptions<TScrollElement extends HTMLElement> = {
   onRangeChange: (range: ItemRange) => void;
   getScrollElement: () => TScrollElement | null;
   getItemElement: (index: number) => HTMLElement | undefined;
+  /** True for an element that can take in items of the next page; see `getRestoreAnchor`. */
+  growsWithRange?: (element: HTMLElement) => boolean;
   onEnd?: (back: boolean) => void;
 };
 
@@ -117,19 +119,21 @@ const getRestoreAnchor = (
   range: ItemRange,
   getItemElement: (index: number) => HTMLElement | undefined,
   direction: Direction,
+  growsWithRange?: (element: HTMLElement) => boolean,
 ): RestoreAnchorData => {
-  let scrollAnchorEl: HTMLElement | undefined;
-  const scrollAnchorItem = (
-    direction === Direction.Backward ? generateItems(range) : generateItems(range).reverse()
-  ).find((i) => {
-    const el = getItemElement(i);
+  const items =
+    direction === Direction.Backward ? generateItems(range) : generateItems(range).reverse();
+  let growing: RestoreAnchorData | undefined;
+  for (const item of items) {
+    const el = getItemElement(item);
     if (el) {
-      scrollAnchorEl = el;
-      return true;
+      // An element that takes in items from the next page changes size, and all beyond it moves
+      // by that much although its own top stays.
+      if (!growsWithRange?.(el)) return [item, el];
+      growing ??= [item, el];
     }
-    return false;
-  });
-  return [scrollAnchorItem, scrollAnchorEl];
+  }
+  return growing ?? [undefined, undefined];
 };
 
 const getRestoreScrollData = (scrollTop: number, restoreAnchorData: RestoreAnchorData) => {
@@ -164,6 +168,7 @@ export const useVirtualPaginator = <TScrollElement extends HTMLElement>(
   options: VirtualPaginatorOptions<TScrollElement>,
 ): VirtualPaginator => {
   const { count, limit, range, onRangeChange, getScrollElement, getItemElement, onEnd } = options;
+  const { growsWithRange } = options;
 
   const initialRenderRef = useRef(true);
 
@@ -290,7 +295,7 @@ export const useVirtualPaginator = <TScrollElement extends HTMLElement>(
         if (scrollEl) {
           restoreScrollRef.current = getRestoreScrollData(
             scrollEl.scrollTop,
-            getRestoreAnchor({ start, end }, getItemElement, Direction.Backward),
+            getRestoreAnchor({ start, end }, getItemElement, Direction.Backward, growsWithRange),
           );
         }
         if (scrollEl) {
@@ -308,7 +313,7 @@ export const useVirtualPaginator = <TScrollElement extends HTMLElement>(
         if (scrollEl) {
           restoreScrollRef.current = getRestoreScrollData(
             scrollEl.scrollTop,
-            getRestoreAnchor({ start, end }, getItemElement, Direction.Forward),
+            getRestoreAnchor({ start, end }, getItemElement, Direction.Forward, growsWithRange),
           );
         }
         end = Math.min(end + currentLimit, currentCount);
@@ -323,7 +328,7 @@ export const useVirtualPaginator = <TScrollElement extends HTMLElement>(
         end,
       });
     },
-    [getScrollElement, getItemElement, onEnd, onRangeChange],
+    [getScrollElement, getItemElement, growsWithRange, onEnd, onRangeChange],
   );
 
   const handlePaginatorElIntersection: OnIntersectionCallback = useCallback(

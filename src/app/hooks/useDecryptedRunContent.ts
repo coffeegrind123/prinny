@@ -1,23 +1,25 @@
 import { useEffect } from 'react';
-import { MatrixEvent, MatrixEventEvent, Room } from 'matrix-js-sdk';
+import { IContent, MatrixEvent, MatrixEventEvent, Room } from 'matrix-js-sdk';
 
 /**
- * Calls `onLinks` after messages with links in this room have decrypted, at
- * most once per frame. A message re-renders itself when it decrypts, but the
+ * Calls `onDecrypted` after messages in this room that `canRun` (links, pictures) have
+ * decrypted, at most once per frame. A message re-renders itself when it decrypts, but the
  * timeline, which decides what is grouped, only knew it as an encrypted event.
  */
-export const useDecryptedLinks = (room: Room, enabled: boolean, onLinks: () => void) => {
+export const useDecryptedRunContent = (
+  room: Room,
+  canRun: (content: IContent) => boolean,
+  onDecrypted: () => void,
+) => {
   useEffect(() => {
-    if (!enabled) return undefined;
     const { client } = room;
     let frame: number | undefined;
     const handleDecrypted = (event: MatrixEvent) => {
       if (event.getRoomId() !== room.roomId || frame !== undefined) return;
-      const { body } = event.getContent();
-      if (typeof body !== 'string' || !/https?:/.test(body)) return;
+      if (!canRun(event.getContent())) return;
       frame = requestAnimationFrame(() => {
         frame = undefined;
-        onLinks();
+        onDecrypted();
       });
     };
 
@@ -26,5 +28,5 @@ export const useDecryptedLinks = (room: Room, enabled: boolean, onLinks: () => v
       client.removeListener(MatrixEventEvent.Decrypted, handleDecrypted);
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [room, enabled, onLinks]);
+  }, [room, canRun, onDecrypted]);
 };

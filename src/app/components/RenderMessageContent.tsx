@@ -15,6 +15,7 @@ import {
   MEmote,
   MFile,
   MGallery,
+  useIsMediaTile,
   MImage,
   MLocation,
   MNotice,
@@ -98,6 +99,7 @@ export function RenderMessageContent({
   const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
   const [linkPreviewGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
   const linkRun = useLinkRun(eventId);
+  const isTile = useIsMediaTile();
   const setMediaFeedRequest = useSetAtom(mediaFeedRequestAtom);
 
   const feedAvailable = !!roomId && !!eventId;
@@ -323,7 +325,8 @@ export function RenderMessageContent({
               )}
             />
           )}
-          outlined={outlineAttachment}
+          outlined={outlineAttachment && !isTile}
+          fill={isTile}
         />
         {renderCaption()}
       </>
@@ -335,6 +338,7 @@ export function RenderMessageContent({
       <>
         <MVideo
           content={getContent()}
+          fill={isTile}
           renderAsFile={renderFile}
           renderVideoContent={({ body, info, ...props }) => (
             <VideoContent

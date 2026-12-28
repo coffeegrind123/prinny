@@ -54,6 +54,8 @@ const ATTACHMENT_COLUMN: CSSProperties = {
   minWidth: 0,
 };
 
+const FILL: CSSProperties = { width: '100%', height: '100%', maxHeight: 'none' };
+
 export function MBadEncrypted({ failureCode }: { failureCode?: DecryptionFailureCode | null }) {
   return (
     <Text>
@@ -265,8 +267,10 @@ type MImageProps = {
   content: IImageContent;
   renderImageContent: (props: RenderImageContentProps) => ReactNode;
   outlined?: boolean;
+  /** Take the size of the box it is in, such as a tile, instead of the picture's own. */
+  fill?: boolean;
 };
-export function MImage({ content, renderImageContent, outlined }: MImageProps) {
+export function MImage({ content, renderImageContent, outlined, fill }: MImageProps) {
   const imgInfo = content?.info;
   const mxcUrl = content.file?.url ?? content.url;
   if (typeof mxcUrl !== 'string') {
@@ -280,13 +284,10 @@ export function MImage({ content, renderImageContent, outlined }: MImageProps) {
   const [width, height] = fitWithin(imgInfo?.w, imgInfo?.h, 400, 600);
 
   return (
-    <Attachment outlined={outlined} style={{ width: toRem(width) }}>
+    <Attachment outlined={outlined} style={fill ? FILL : { width: toRem(width) }}>
       <AttachmentBox
         className={AttachmentBoxMinHeight}
-        style={{
-          width: toRem(width),
-          height: toRem(height),
-        }}
+        style={fill ? FILL : { width: toRem(width), height: toRem(height) }}
       >
         {renderImageContent({
           body: content.body || 'Image',
@@ -319,6 +320,8 @@ type MVideoProps = {
   content: IVideoContent;
   renderAsFile: () => ReactNode;
   renderVideoContent: (props: RenderVideoContentProps) => ReactNode;
+  /** As in `MImage`; the line with the file name is left out. */
+  fill?: boolean;
 };
 /**
  * A video attachment: the platform video element under its filename.
@@ -331,7 +334,7 @@ type MVideoProps = {
  * secondary-text weight, and one download that lands the file under that name
  * (see AttachmentDownloadCaption).
  */
-export function MVideo({ content, renderAsFile, renderVideoContent }: MVideoProps) {
+export function MVideo({ content, renderAsFile, renderVideoContent, fill }: MVideoProps) {
   const videoInfo = content?.info;
   const mxcUrl = content.file?.url ?? content.url;
   const safeMimeType = getBlobSafeMimeType(videoInfo?.mimetype ?? '');
@@ -348,18 +351,16 @@ export function MVideo({ content, renderAsFile, renderVideoContent }: MVideoProp
   const filename = content.filename ?? content.body ?? 'Video';
 
   return (
-    <Box direction="Column" style={ATTACHMENT_COLUMN}>
-      <AttachmentDownloadCaption
-        filename={filename}
-        url={mxcUrl}
-        mimeType={safeMimeType}
-        encInfo={content.file}
-      />
-      <AttachmentBox
-        style={{
-          height: toRem(height < 48 ? 48 : height),
-        }}
-      >
+    <Box direction="Column" style={fill ? FILL : ATTACHMENT_COLUMN}>
+      {!fill && (
+        <AttachmentDownloadCaption
+          filename={filename}
+          url={mxcUrl}
+          mimeType={safeMimeType}
+          encInfo={content.file}
+        />
+      )}
+      <AttachmentBox style={fill ? FILL : { height: toRem(height < 48 ? 48 : height) }}>
         {renderVideoContent({
           filename,
           body: content.body || 'Video',

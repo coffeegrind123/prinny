@@ -431,3 +431,84 @@ export const MessageFailedBar = style([
 export const MessageHeaderOptionsSpace = style({
   paddingRight: messageOptionsClearance,
 });
+
+/*
+ * A picture in a grid of them (`MediaRunGrid`): the message is its square tile, and everything
+ * the message has besides the picture lies over it.
+ *
+ *   ┌ sending, shield ─┐
+ *   │     picture      │
+ *   └ reactions ───────┘
+ */
+export const MessageTile = style({
+  selectors: {
+    // Three classes, to outrank the row paddings the Prinny design sets.
+    '&&&': {
+      minWidth: 0,
+      margin: 0,
+      padding: 0,
+      aspectRatio: '1 / 1',
+      borderRadius: config.radii.R400,
+    },
+    // An outline would be drawn under the picture.
+    '&:focus-visible::after': {
+      content: '""',
+      position: 'absolute',
+      inset: 0,
+      borderRadius: 'inherit',
+      pointerEvents: 'none',
+      boxShadow: `inset 0 0 0 ${toRem(3)} ${color.Primary.Main}`,
+    },
+  },
+});
+
+/** Jumped to, or with its menu open. */
+export const MessageTileMarked = style({
+  '::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    borderRadius: 'inherit',
+    pointerEvents: 'none',
+    boxShadow: `inset 0 0 0 ${toRem(3)} ${color.Primary.Main}`,
+  },
+});
+
+export const MessageTileMedia = style({
+  position: 'absolute',
+  inset: 0,
+  overflow: 'hidden',
+  borderRadius: 'inherit',
+});
+globalStyle(`.${MessageTileMedia} img, .${MessageTileMedia} video`, { objectFit: 'cover' });
+
+export const MessageTileReactions = style({
+  position: 'absolute',
+  left: config.space.S100,
+  right: config.space.S100,
+  bottom: config.space.S100,
+  maxHeight: '60%',
+  overflowY: 'auto',
+  // Between the reactions a click is still a click on the picture.
+  pointerEvents: 'none',
+});
+globalStyle(`.${MessageTileReactions} > *`, { marginTop: '0 !important' });
+globalStyle(`.${MessageTileReactions} button`, { pointerEvents: 'auto' });
+// A player has its controls at the bottom and the Feed button at the top right.
+globalStyle(`.${MessageTile}:has(video) .${MessageTileReactions}`, {
+  top: config.space.S100,
+  right: toRem(80),
+  bottom: 'auto',
+});
+
+export const MessageTileStatus = style({
+  position: 'absolute',
+  top: config.space.S100,
+  left: config.space.S100,
+  display: 'flex',
+  gap: config.space.S100,
+  padding: config.space.S100,
+  borderRadius: config.radii.Pill,
+  backgroundColor: color.Surface.Container,
+  color: color.Surface.OnContainer,
+});

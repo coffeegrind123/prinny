@@ -16,10 +16,12 @@ import React, {
 } from 'react';
 import {
   Direction,
+  EventStatus,
   EventTimeline,
   EventTimelineSet,
   EventTimelineSetHandlerMap,
   EventType,
+  IContent,
   MatrixClient,
   MatrixEvent,
   MsgType,
@@ -73,10 +75,12 @@ import {
   MSticker,
   ImageContent,
   EventContent,
+  MediaRunGrid,
 } from '../../components/message';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { useRoomMembersRevision } from '../../hooks/useRoomMembersRevision';
 import { TimelineRowCache, timelineRowInputs } from '../../utils/timelineRowCache';
+import { isTileContent, nameMediaRuns, splitMediaRuns } from '../../utils/mediaRuns';
 import {
   factoryRenderLinkifyWithMention,
   getReactCustomHtmlParser,
@@ -167,7 +171,7 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { eventToTranscriptLine, TranscriptForm } from '../../utils/copyTranscript';
 import { usePrivateReceipt } from '../../hooks/usePrivateReceipt';
 import { useDecryptedRelation } from '../../hooks/useDecryptedRelation';
-import { useDecryptedLinks } from '../../hooks/useDecryptedLinks';
+import { useDecryptedRunContent } from '../../hooks/useDecryptedRunContent';
 import { usePolicyMatcher } from '../../hooks/usePolicyLists';
 import { LinkRunProvider } from '../../components/url-preview';
 import { isMediaAutoEmbedUrl } from '../../utils/mediaAutoEmbed';
@@ -330,10 +334,19 @@ type RenderedTimelineRow = {
   mEvent: MatrixEvent;
   /** Drawn without a header, as part of the message group above. */
   collapsed: boolean;
+  /** The message whose header stands over this one's group. */
+  groupHeadEventId: string;
   eventJSX: ReactNode;
   newDividerJSX: ReactNode;
   dayDividerJSX: ReactNode;
 };
+
+/** The row around a grid of pictures; the attribute holds the item of its last message. */
+const MEDIA_RUN_ROW = '[data-media-run]';
+const isMediaRunRow = (row: HTMLElement): boolean => row.matches(MEDIA_RUN_ROW);
+/** The item of the last message a row draws. */
+const lastItemOf = (row: HTMLElement): number =>
+  Number(row.dataset.mediaRun ?? row.dataset.messageItem);
 
 const useEventTimelineLoader = (
   mx: MatrixClient,
@@ -766,6 +779,7 @@ export function RoomTimeline({
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
   const showUrlPreview = room.hasEncryptionStateEvent() ? encUrlPreview : urlPreview;
   const [linkPreviewGrouping] = useSetting(settingsAtom, 'linkPreviewGrouping');
+  const [groupMediaRuns] = useSetting(settingsAtom, 'groupMediaRuns');
   const [readBundledUrlPreviews] = useSetting(settingsAtom, 'readBundledUrlPreviews');
   const [encUrlPreviewBundledOnly] = useSetting(settingsAtom, 'encUrlPreviewBundledOnly');
   const [autoEmbedHosts] = useSetting(settingsAtom, 'mediaAutoEmbedHosts');
@@ -856,6 +870,7 @@ export function RoomTimeline({
 
   const [focusItem, setFocusItem] = useState<
     | {
+        eventId: string;
         index: number;
         scrollTo: boolean;
         highlight: boolean;
@@ -1007,12 +1022,17 @@ export function RoomTimeline({
       range: timeline.range,
       onRangeChange: useCallback((r) => setTimeline((cs) => ({ ...cs, range: r })), []),
       getScrollElement,
-      getItemElement: useCallback(
-        (index: number) =>
-          (scrollRef.current?.querySelector(`[data-message-item="${index}"]`) as HTMLElement) ??
-          undefined,
-        [],
-      ),
+      getItemElement: useCallback((index: number) => {
+        const row = scrollRef.current?.querySelector<HTMLElement>(`[data-message-item="${index}"]`);
+        if (row) return row;
+        // A picture in a grid is found as the row around it: positions are measured against the
+        // scroller, and a tile's are not.
+        const runs = scrollRef.current?.querySelectorAll<HTMLElement>(MEDIA_RUN_ROW) ?? [];
+        return Array.from(runs).find(
+          (run) => index >= Number(run.dataset.messageItem) && index <= lastItemOf(run),
+        );
+      }, []),
+      growsWithRange: isMediaRunRow,
       onEnd: handleTimelinePagination,
     });
 
@@ -1058,6 +1078,10 @@ export function RoomTimeline({
           return;
         }
         scrollToItem(index, { behavior: 'instant', align: 'center' });
+        // That is the grid as a whole for a picture in one, and it can be taller than the screen.
+        scrollRef.current
+          ?.querySelector(`${MEDIA_RUN_ROW} [data-message-id="${CSS.escape(evtId)}"]`)
+          ?.scrollIntoView({ block: 'nearest' });
       }),
     [room, holdScrollTarget, scrollToItem],
   );
@@ -1078,6 +1102,7 @@ export function RoomTimeline({
 
         holdEventInView(evtId);
         setFocusItem({
+          eventId: evtId,
           index: evtAbsIndex,
           scrollTo: true,
           highlight: evtId !== readUptoEventIdRef.current,
@@ -1253,6 +1278,7 @@ export function RoomTimeline({
           holdEventInView(evtId);
         }
         setFocusItem({
+          eventId: evtId,
           index: absoluteIndex,
           scrollTo: false,
           highlight,
@@ -1294,9 +1320,14 @@ export function RoomTimeline({
     useCallback(() => setTimeline((ct) => ({ ...ct })), []),
   );
 
-  useDecryptedLinks(
+  useDecryptedRunContent(
     room,
-    groupLinkRuns,
+    useCallback(
+      (content: IContent) =>
+        (groupLinkRuns && typeof content.body === 'string' && /https?:/.test(content.body)) ||
+        (groupMediaRuns && isTileContent(content)),
+      [groupLinkRuns, groupMediaRuns],
+    ),
     useCallback(() => setTimeline((ct) => ({ ...ct })), []),
   );
 
@@ -2758,7 +2789,7 @@ export function RoomTimeline({
       const endAttr = endEl.getAttribute('data-message-item');
       if (startAttr === null || endAttr === null) return;
       const start = Number(startAttr);
-      const end = Number(endAttr);
+      const end = lastItemOf(endEl);
       if (Number.isNaN(start) || Number.isNaN(end)) return;
 
       // A range can touch a row without taking in any of its text: a double-click on the blank
@@ -2767,21 +2798,20 @@ export function RoomTimeline({
       let first = start;
       let last = end;
       if (startEl !== endEl) {
-        const step = Math.sign(end - start);
         const startText = document.createRange();
         startText.setStart(range.startContainer, range.startOffset);
         startText.setEnd(startEl, startEl.childNodes.length);
         if (startText.toString() === '') {
-          first += step;
+          first = lastItemOf(startEl) + 1;
         }
         const endText = document.createRange();
         endText.setStart(endEl, 0);
         endText.setEnd(range.endContainer, range.endOffset);
         if (endText.toString() === '') {
-          last -= step;
+          last = Number(endAttr) - 1;
         }
         // Nothing but the break between rows is selected: native copy.
-        if (Math.sign(last - first) === -step) {
+        if (last < first) {
           return;
         }
       }
@@ -3039,7 +3069,16 @@ export function RoomTimeline({
     if (newDividerJSX) newDivider = false;
     if (dayDividerJSX) dayDivider = false;
 
-    return { item, mEventId, mEvent, collapsed, eventJSX, newDividerJSX, dayDividerJSX };
+    return {
+      item,
+      mEventId,
+      mEvent,
+      collapsed,
+      groupHeadEventId: eventGroupHeadId,
+      eventJSX,
+      newDividerJSX,
+      dayDividerJSX,
+    };
   };
 
   const renderRow = (row: RenderedTimelineRow) => {
@@ -3116,6 +3155,85 @@ export function RoomTimeline({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stableLinkRuns = useMemo(() => linkRuns, [linkRunsKey]);
 
+  /** A picture that can be a tile. What belongs to one message, such as a reply, stays in its row. */
+  const isTileRow = ({ mEvent, mEventId }: RenderedTimelineRow): boolean => {
+    if (mEvent.getType() !== MessageEvent.RoomMessage || mEvent.isRedacted()) return false;
+    if (mEvent.replyEventId || mEvent.threadRootId || mEvent.isThreadRoot) return false;
+    // A failed one needs its Retry button, an edited one its editor.
+    if (mEvent.status === EventStatus.NOT_SENT || editId === mEventId) return false;
+    const editedEvent = getEditedEvent(mEventId, mEvent, room.getUnfilteredTimelineSet());
+    const content = editedEvent?.getContent()['m.new_content'] ?? mEvent.getContent();
+    if (!isTileContent(content) || content[BotContentKey.ReplyMarkup]) return false;
+    // Hidden until the reader asks for it, one message at a time.
+    const sender = mEvent.getSender();
+    return !sender || sender === mx.getUserId() || !policyMatcher?.matchUser(sender);
+  };
+  const mediaRuns = groupMediaRuns
+    ? splitMediaRuns(
+        renderedRows,
+        isTileRow,
+        (row) => row.collapsed && !row.newDividerJSX && !row.dayDividerJSX,
+      )
+    : [];
+  const mediaRunNamesRef = useRef<ReadonlyMap<string, string>>(new Map());
+  const mediaRunNames = nameMediaRuns(
+    mediaRuns.map((rows) => rows.map((row) => row.mEventId)),
+    mediaRunNamesRef.current,
+  );
+  useEffect(() => {
+    mediaRunNamesRef.current = mediaRunNames.byId;
+  });
+
+  const renderMediaRun = (rows: RenderedTimelineRow[], name: string) => {
+    const [first] = rows;
+    const last = rows[rows.length - 1];
+    const senderId = first.mEvent.getSender() ?? '';
+    return (
+      <React.Fragment key={`media-run-${name}`}>
+        {first.newDividerJSX}
+        {first.dayDividerJSX}
+        <Message
+          data-message-item={first.item}
+          data-media-run={last.item}
+          runEventIds={rows.map((row) => row.mEventId)}
+          room={room}
+          mEvent={first.mEvent}
+          messageSpacing={messageSpacing}
+          messageLayout={messageLayout}
+          collapse={first.collapsed}
+          groupHeadEventId={first.groupHeadEventId}
+          highlight={false}
+          onUserClick={handleUserClick}
+          onUsernameClick={handleUserClick}
+          onReplyClick={handleReplyClick}
+          onThreadClick={handleOpenThread}
+          onReactionToggle={handleReactionToggle}
+          hideOthersReadReceipts={hideOthersReadReceipts}
+          memberPowerTag={getMemberPowerTag(senderId)}
+          accessibleTagColors={accessiblePowerTagColors}
+          ownNameColor={ownNameColor || direct}
+          hour24Clock={hour24Clock}
+          dateFormatString={dateFormatString}
+        >
+          <MediaRunGrid
+            tiles={rows.map((row) => ({ eventId: row.mEventId, node: row.eventJSX }))}
+            focusEventId={focusItem?.eventId}
+          />
+        </Message>
+      </React.Fragment>
+    );
+  };
+  // By item: the grid stands where the first of its messages would, the others draw nothing.
+  const mediaRunRows = new Map<number, ReactNode>();
+  mediaRuns.forEach((rows, index) =>
+    rows.forEach((row, position) =>
+      mediaRunRows.set(
+        row.item,
+        position === 0 ? renderMediaRun(rows, mediaRunNames.names[index]) : null,
+      ),
+    ),
+  );
+
   const timelineRows = groupMembership
     ? groupMembershipRuns(
         renderedRows,
@@ -3179,9 +3297,11 @@ export function RoomTimeline({
     );
   };
 
-  const timelineJSX = timelineRows.map((entry) =>
-    entry.kind === 'group' ? renderMembershipRun(entry.rows) : renderRow(entry.row),
-  );
+  const timelineJSX = timelineRows.map((entry) => {
+    if (entry.kind === 'group') return renderMembershipRun(entry.rows);
+    const mediaRunRow = mediaRunRows.get(entry.row.item);
+    return mediaRunRow === undefined ? renderRow(entry.row) : mediaRunRow;
+  });
 
   useEffect(() => (scrollRef.current ? manageRows(scrollRef.current) : undefined), []);
 
