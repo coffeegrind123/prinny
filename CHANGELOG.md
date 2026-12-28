@@ -6,6 +6,9 @@ User-facing changes per commit. Most recent at the top.
 
 - `75090e4` `b4cd0b0` Improved **how fast pictures and videos open full screen** — one that is already in the chat appears at once instead of being downloaded again, and what surrounds it loads after it. Files are also kept for a while, so scrolling back to one in an encrypted chat does not fetch it again.
 - `06a6825` Fixed **old pictures missing from the gallery and the media feed**, and another one opening in their place, after following a link to an old message.
+- `08d83ff` Fixed **sending many photos at once failing** — with some homeservers everything past the first few files waited in the browser until it timed out, without being uploaded at all. Files now upload three at a time, and one that is still waiting can be removed.
+- `08f8923` Fixed **files dropped on the message box being added twice**, and so uploaded and sent twice.
+- `b3d1fb2` Fixed **a file that could not be read vanishing without a word** in encrypted rooms — the composer now says which one. Large selections also need much less memory while they are prepared.
 
 ## 27.12.2026
 
