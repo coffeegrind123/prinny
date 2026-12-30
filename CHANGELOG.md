@@ -2,6 +2,11 @@
 
 User-facing changes per commit. Most recent at the top.
 
+## 30.12.2026
+
+- `66be51b` Fixed **right-clicking a picture or video in the full-screen viewer saving a `Prinny.html` page** — right-click now opens a menu with Save Image (or Save Video) and Copy Image, and the file keeps its own name. Works in the media feed and for profile pictures and link previews. Right-dragging no longer moves a zoomed picture.
+- `37fe078` Improved **zooming in the full-screen viewer** — the mouse wheel now zooms in and out where the cursor is. Beside the picture, and on videos, it still moves to the next one; new Previous and Next buttons at the top do the same, and so do the arrow keys.
+
 ## 28.12.2026
 
 - `4221fe2` Added **a grid for pictures sent in a row** — two or more photos or videos someone sends one after another now share one grid of tiles instead of a long column. Each is still its own message: point at one to reply, react or delete, and reactions show on that picture. More than 12 fold behind a "+N" tile. Pictures with a caption, and replies, stay on their own. Settings → General → Group Pictures in a Row turns it off.
