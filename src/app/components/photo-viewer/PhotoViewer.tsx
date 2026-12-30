@@ -18,6 +18,7 @@ import { errorMessage } from '../../utils/errorMessage';
 import { stopPropagation } from '../../utils/keyboard';
 import { downloadMedia } from '../../utils/matrix';
 import { webUrlOrUndefined } from '../../utils/safeUrl';
+import { StageMenu, useStageMenu } from './StageMenu';
 import { useStageZoom } from './useStageZoom';
 import * as css from './viewer.css';
 
@@ -65,6 +66,7 @@ export function PhotoViewer({ src, alt, requestClose, externalUrl }: PhotoViewer
   const [busy, setBusy] = useState<'save' | 'copy'>();
   const [notice, setNotice] = useState<string>();
   const zoom = useStageZoom(loaded);
+  const menu = useStageMenu();
 
   // Fetched as the rest of the app does: the picture's address may need the access token, which a
   // download started by the browser itself does not carry.
@@ -86,7 +88,10 @@ export function PhotoViewer({ src, alt, requestClose, externalUrl }: PhotoViewer
     }
   };
 
+  const saveImage = () => withImage('save', (blob) => FileSaver.saveAs(blob, alt || 'image'));
+
   const handleStageClick: MouseEventHandler<HTMLButtonElement> = (evt) => {
+    if (menu.takeDismissClick()) return;
     // From the keyboard there is no point to have hit. A drag that ends beside the picture is a
     // pan that overshot.
     const beside = evt.detail === 0 || !zoom.hitMedia(evt.clientX, evt.clientY);
@@ -104,7 +109,7 @@ export function PhotoViewer({ src, alt, requestClose, externalUrl }: PhotoViewer
           focusTrapOptions={{
             initialFocus: false,
             onDeactivate: requestClose,
-            clickOutsideDeactivates: true,
+            clickOutsideDeactivates: () => !menu.openRef.current,
             escapeDeactivates: stopPropagation,
           }}
         >
@@ -163,6 +168,14 @@ export function PhotoViewer({ src, alt, requestClose, externalUrl }: PhotoViewer
                 onClick={handleStageClick}
                 aria-label="Close"
                 {...zoom.stageHandlers}
+                {...menu.handlers}
+              />
+              <StageMenu
+                menu={menu}
+                saveLabel="Save Image"
+                saveDisabled={busy === 'save'}
+                onSave={saveImage}
+                onCopyImage={async () => copyImageBlob(await downloadMedia(src))}
               />
               <Box className={css.FeedScrimTop} />
               <Box className={css.FeedScrimBottom} />
@@ -180,9 +193,7 @@ export function PhotoViewer({ src, alt, requestClose, externalUrl }: PhotoViewer
                   text="Save"
                   label="Save image"
                   busy={busy === 'save'}
-                  onClick={() =>
-                    withImage('save', (blob) => FileSaver.saveAs(blob, alt || 'image'))
-                  }
+                  onClick={saveImage}
                 />
                 {clipboardCanHoldImages() && (
                   <RailButton

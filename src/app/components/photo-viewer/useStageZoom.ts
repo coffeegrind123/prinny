@@ -16,6 +16,8 @@ const ZOOM_MAX = 8;
 const ZOOM_SNAP = 2.5;
 /** An image is worth showing at its own size only when that is a visible step up. */
 const WORTH_ORIGINAL = 1.05;
+/** `MouseEvent.button` of the button that drags; the right one opens the menu. */
+const PRIMARY_BUTTON = 0;
 
 type Gesture = {
   baseDist: number;
@@ -94,6 +96,7 @@ export const useStageZoom = (enabled: boolean) => {
   // Drag to pan, on the document so the gesture survives the pointer leaving
   // the image — which it does constantly at high zoom.
   const handleMouseDown: MouseEventHandler<HTMLElement> = (evt) => {
+    if (evt.button !== PRIMARY_BUTTON) return;
     if (zoomRef.current === 1 || !hitMedia(evt.clientX, evt.clientY)) return;
     evt.preventDefault();
     const onMove = (moveEvt: MouseEvent) => {

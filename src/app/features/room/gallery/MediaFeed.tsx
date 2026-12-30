@@ -45,7 +45,9 @@ import { BlurhashCanvas } from '../../../components/BlurhashCanvas';
 import { UserAvatar } from '../../../components/user-avatar';
 import { EmojiBoard } from '../../../components/emoji-board';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
-import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
+import { copyImageBlob } from '../../../utils/copyImage';
+import { downloadMedia, getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
+import { downloadRemoteMedia } from '../../../utils/tauri-media-proxy';
 import { bytesToSize, nameInitials } from '../../../utils/common';
 import { timeDayMonthYear, timeHourMinute } from '../../../utils/time';
 import { useSetting } from '../../../state/hooks/settings';
@@ -54,6 +56,7 @@ import { stopPropagation } from '../../../utils/keyboard';
 import { SOCIAL_EMBED_PROVIDER_LABEL } from '../../../utils/socialEmbed';
 import { useKeyDown } from '../../../hooks/useKeyDown';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
+import { StageMenu, useStageMenu } from '../../../components/photo-viewer/StageMenu';
 import { useStageZoom } from '../../../components/photo-viewer/useStageZoom';
 import * as css from '../../../components/photo-viewer/viewer.css';
 import { finalAttachmentMessage } from '../../../components/message/content/AttachmentLoadError';
@@ -256,12 +259,13 @@ function MediaFeedContent({
   const reaction = useMediaReaction(room, item.eventId);
   // Embed media the homeserver re-hosted is saved like an attachment: its
   // `httpUrl` is authenticated media, which the remote-media path refuses.
+  const remoteUrl = isEmbed && !item.embedMxcUrl ? item.httpUrl : undefined;
   const download = useMediaDownload(
     item.filename,
     item.mxcUrl ?? item.embedMxcUrl ?? '',
     item.mimeType,
     item.encInfo,
-    isEmbed && !item.embedMxcUrl ? item.httpUrl : undefined,
+    remoteUrl,
   );
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -285,6 +289,8 @@ function MediaFeedContent({
   const [revealed, setRevealed] = useState(!item.spoiler);
   const [expandedCaption, setExpandedCaption] = useState(false);
   const [emojiAnchor, setEmojiAnchor] = useState<RectCords>();
+  const menu = useStageMenu();
+  const popOutOpen = !!emojiAnchor || !!menu.anchor;
 
   // Zoom and pan live on the stage itself rather than in a lightbox opened on
   // top of it. The feed is the media viewer now, so a photo has to be
@@ -424,8 +430,8 @@ function MediaFeedContent({
   // Tell the feed whether a portal-rendered menu of ours is open — see
   // `onPopOutChange`.
   useEffect(() => {
-    onPopOutChange(item.key, !!emojiAnchor);
-  }, [item.key, emojiAnchor, onPopOutChange]);
+    onPopOutChange(item.key, popOutOpen);
+  }, [item.key, popOutOpen, onPopOutChange]);
   useEffect(() => () => onPopOutChange(item.key, false), [item.key, onPopOutChange]);
 
   // Hold the chrome up while there is something here to act on rather than
@@ -583,6 +589,7 @@ function MediaFeedContent({
   // side of a portrait photo is the backdrop, and clicking a backdrop to
   // dismiss is what every image viewer has taught people to expect.
   const handleStageClick: MouseEventHandler<HTMLButtonElement> = (evt) => {
+    if (menu.takeDismissClick()) return;
     if (!revealed) {
       setRevealed(true);
       return;
@@ -599,6 +606,13 @@ function MediaFeedContent({
     }
     setExpandedCaption((expanded) => !expanded);
   };
+
+  const copyImage = async (imageSrc: string) =>
+    copyImageBlob(
+      remoteUrl
+        ? await downloadRemoteMedia(remoteUrl, item.mimeType)
+        : await downloadMedia(imageSrc),
+    );
 
   const paused = isVideo && elementPaused;
   const blurred = !revealed;
@@ -725,7 +739,15 @@ function MediaFeedContent({
         className={css.FeedTapTarget}
         onClick={handleStageClick}
         {...stage.stageHandlers}
+        {...menu.handlers}
         aria-label={stageActionLabel}
+      />
+      <StageMenu
+        menu={menu}
+        saveLabel={isVideo ? 'Save Video' : 'Save Image'}
+        saveDisabled={download.downloading || isHls}
+        onSave={download.download}
+        onCopyImage={!isVideo && src ? () => copyImage(src) : undefined}
       />
 
       {blurred && (
@@ -1319,6 +1341,8 @@ export function MediaFeed({
     useCallback(
       (evt: KeyboardEvent) => {
         if (evt.altKey || evt.ctrlKey || evt.metaKey) return;
+        // The keys belong to the menu that is open, not to the pages under it.
+        if (popOutOpenRef.current.size > 0) return;
         // Driving the feed from the keyboard is still driving it — the chrome
         // has no business fading out from under someone pressing keys.
         noteActivity(false);
