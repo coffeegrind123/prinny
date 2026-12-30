@@ -6,6 +6,7 @@ User-facing changes per commit. Most recent at the top.
 
 - `66be51b` Fixed **right-clicking a picture or video in the full-screen viewer saving a `Prinny.html` page** — right-click now opens a menu with Save Image (or Save Video) and Copy Image, and the file keeps its own name. Works in the media feed and for profile pictures and link previews. Right-dragging no longer moves a zoomed picture.
 - `37fe078` Improved **zooming in the full-screen viewer** — the mouse wheel now zooms in and out where the cursor is. Beside the picture, and on videos, it still moves to the next one; new Previous and Next buttons at the top do the same, and so do the arrow keys.
+- `e6d855c` Fixed **five security advisories in the desktop app's Rust dependencies** — on Linux, one malformed D-Bus message could stop notifications, link opening and keyring access or use up memory (`zbus`, `zvariant`), and the small web server inside the app accepted malformed HTTP headers (`tiny_http`).
 
 ## 28.12.2026
 
