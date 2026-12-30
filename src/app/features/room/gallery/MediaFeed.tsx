@@ -1035,6 +1035,7 @@ export function MediaFeed({
   onReply,
 }: MediaFeedProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const screenSize = useScreenSizeContext();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [muted, setMuted] = useState(true);
   const feedItems = useMemo(() => toFeedOrder(items), [items]);
@@ -1426,6 +1427,32 @@ export function MediaFeed({
                       // belongs — on the total, not after the position.
                       `${activeIndex + 1} / ${hasMore ? '+' : ''}${feedItems.length}`}
                 </Text>
+                {/* The wheel zooms over a picture, so where one fills the window a mouse has no
+                    other way to turn the page. Touch screens swipe. */}
+                {screenSize !== ScreenSize.Mobile && (
+                  <>
+                    <IconButton
+                      size="300"
+                      radii="300"
+                      variant="Background"
+                      onClick={() => move(-1)}
+                      disabled={activeIndex === 0 && !hasMore}
+                      aria-label="Previous"
+                    >
+                      <Icon size="50" src={Icons.ChevronTop} />
+                    </IconButton>
+                    <IconButton
+                      size="300"
+                      radii="300"
+                      variant="Background"
+                      onClick={() => move(1)}
+                      disabled={activeIndex >= feedItems.length - 1}
+                      aria-label="Next"
+                    >
+                      <Icon size="50" src={Icons.ChevronBottom} />
+                    </IconButton>
+                  </>
+                )}
               </Box>
               <Box grow="Yes" />
               <Box className={css.FeedBarGroup} alignItems="Center" gap="100">

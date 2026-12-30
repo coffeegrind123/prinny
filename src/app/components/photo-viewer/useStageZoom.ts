@@ -7,12 +7,10 @@ import {
   useEffect,
   useRef,
   useState,
-  WheelEvent as ReactWheelEvent,
 } from 'react';
+import { clampZoom, createWheelLatch, FIT, StageView, wheelZoom, ZOOM_MAX } from './stageView';
 
-/** The wheel and pinch bounds, and what the Zoom button jumps to with no more detail to show. */
-const ZOOM_MIN = 1;
-const ZOOM_MAX = 8;
+/** What the Zoom button jumps to with no more detail to show. */
 const ZOOM_SNAP = 2.5;
 /** An image is worth showing at its own size only when that is a visible step up. */
 const WORTH_ORIGINAL = 1.05;
@@ -27,7 +25,33 @@ type Gesture = {
   fingers: 1 | 2;
 };
 
-const clampZoom = (zoom: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+/** Zooming back out re-centres: a picture that fits the stage has nowhere to be panned to. */
+const withZoom = (view: StageView, zoom: number): StageView =>
+  zoom === 1 ? FIT : { ...view, zoom };
+
+const panBy = (view: StageView, dx: number, dy: number): StageView =>
+  view.zoom === 1
+    ? view
+    : {
+        ...view,
+        translateX: view.translateX + dx / view.zoom,
+        translateY: view.translateY + dy / view.zoom,
+      };
+
+// One for all stages: a scroll through the feed runs over several pages, each with its own.
+const latchWheel = createWheelLatch();
+
+/** Whether the wheel is over something of its own to scroll, such as an expanded caption. */
+const scrollsItself = (target: EventTarget | null, stage: HTMLElement): boolean => {
+  for (
+    let el = target instanceof Element ? target : null;
+    el && el !== stage;
+    el = el.parentElement
+  ) {
+    if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto') return true;
+  }
+  return false;
+};
 
 /**
  * Zoom and pan of the picture on a viewer's stage. Every gesture lands on one surface laid over
@@ -36,8 +60,9 @@ const clampZoom = (zoom: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN
  * `enabled` is off for a video and for a spoiler still covered.
  */
 export const useStageZoom = (enabled: boolean) => {
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ translateX: 0, translateY: 0 });
+  const [view, setView] = useState(FIT);
+  const { zoom } = view;
+  const [surface, setSurface] = useState<HTMLElement | null>(null);
   /**
    * How much the stage is already shrinking the picture to make it fit.
    *
@@ -57,30 +82,27 @@ export const useStageZoom = (enabled: boolean) => {
   // is what makes a pinch feel like it is fighting back.
   const gestureRef = useRef<Gesture | null>(null);
 
-  // Zooming back out re-centres. A picture that fits the stage has nowhere to
-  // be panned to, and leaving an old offset applied would show it off-centre.
-  useEffect(() => {
-    if (!zoomedIn) setPan({ translateX: 0, translateY: 0 });
-  }, [zoomedIn]);
-
   /** Whether a point is on the media itself rather than beside it. */
-  const hitMedia = (clientX: number, clientY: number): boolean => {
+  const hitMedia = useCallback((clientX: number, clientY: number): boolean => {
     const rect = mediaRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return false;
     return (
       clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
     );
-  };
+  }, []);
 
   const toggleZoom = useCallback(() => {
-    setZoom((current) => {
-      if (current !== 1) return 1;
+    setView((current) => {
+      if (current.zoom !== 1) return FIT;
       const original = fitScale > 0 ? 1 / fitScale : 1;
-      return original > WORTH_ORIGINAL ? Math.min(ZOOM_MAX, original) : ZOOM_SNAP;
+      return withZoom(
+        current,
+        original > WORTH_ORIGINAL ? Math.min(ZOOM_MAX, original) : ZOOM_SNAP,
+      );
     });
   }, [fitScale]);
 
-  const reset = useCallback(() => setZoom(1), []);
+  const reset = useCallback(() => setView(FIT), []);
   /** For a new picture: the last one's fit would give it a wrong percentage. */
   const resetFit = useCallback(() => setFitScale(1), []);
 
@@ -101,10 +123,7 @@ export const useStageZoom = (enabled: boolean) => {
     evt.preventDefault();
     const onMove = (moveEvt: MouseEvent) => {
       moveEvt.preventDefault();
-      setPan((current) => ({
-        translateX: current.translateX + moveEvt.movementX / zoomRef.current,
-        translateY: current.translateY + moveEvt.movementY / zoomRef.current,
-      }));
+      setView((current) => panBy(current, moveEvt.movementX, moveEvt.movementY));
     };
     const onUp = () => {
       document.removeEventListener('mousemove', onMove);
@@ -114,14 +133,35 @@ export const useStageZoom = (enabled: boolean) => {
     document.addEventListener('mouseup', onUp);
   };
 
-  // Ctrl/⌘ + wheel zooms, the way it does in every other picture surface. A
-  // bare wheel is left alone: in the feed it moves between attachments.
-  const handleWheel = (evt: ReactWheelEvent<HTMLElement>) => {
-    if (!enabled || (!evt.ctrlKey && !evt.metaKey)) return;
-    evt.preventDefault();
-    const factor = Math.exp(-evt.deltaY / 300);
-    setZoom((current) => clampZoom(current * factor));
-  };
+  // The wheel zooms over the picture, and beside it with Ctrl/⌘; elsewhere it is left to the feed,
+  // which turns the page. Not a React handler: React listens for the wheel passively, so
+  // `preventDefault` would do nothing and the page would turn as well. On the surface's parent, so
+  // that the caption and buttons drawn over the picture count as the picture.
+  useEffect(() => {
+    const stage = surface?.parentElement;
+    if (!stage) return undefined;
+    const handleWheel = (evt: WheelEvent) => {
+      // A sideways scroll.
+      if (evt.deltaY === 0) return;
+      if (scrollsItself(evt.target, stage)) return;
+      const wantsZoom = evt.ctrlKey || evt.metaKey || hitMedia(evt.clientX, evt.clientY);
+      const zooms = latchWheel(evt.timeStamp, enabled && wantsZoom);
+      const media = mediaRef.current;
+      if (!zooms || !enabled || !media) return;
+      evt.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const at = {
+        x: evt.clientX - (rect.left + rect.width / 2),
+        y: evt.clientY - (rect.top + rect.height / 2),
+      };
+      // The laid-out size, which the zoom transform does not change. `deltaMode` is not read on
+      // purpose: Firefox then reports the wheel in pixels, as the others do.
+      const size = { width: media.offsetWidth, height: media.offsetHeight };
+      setView((current) => wheelZoom(current, evt.deltaY, at, size));
+    };
+    stage.addEventListener('wheel', handleWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', handleWheel);
+  }, [surface, enabled, hitMedia]);
 
   const handleDoubleClick: MouseEventHandler<HTMLElement> = (evt) => {
     if (!enabled || !hitMedia(evt.clientX, evt.clientY)) return;
@@ -164,7 +204,8 @@ export const useStageZoom = (enabled: boolean) => {
       // whole app around our scaled image.
       evt.preventDefault();
       const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      setZoom(clampZoom(gesture.baseZoom * (dist / gesture.baseDist)));
+      const pinched = clampZoom(gesture.baseZoom * (dist / gesture.baseDist));
+      setView((current) => withZoom(current, pinched));
       return;
     }
     if (!zoomedIn) return;
@@ -175,10 +216,7 @@ export const useStageZoom = (enabled: boolean) => {
     // Without this the drag reaches the feed's snap scroller and turns the page
     // instead of moving the picture.
     evt.preventDefault();
-    setPan((current) => ({
-      translateX: current.translateX + dx / zoom,
-      translateY: current.translateY + dy / zoom,
-    }));
+    setView((current) => panBy(current, dx, dy));
   };
 
   const handleTouchEnd = (evt: ReactTouchEvent<HTMLElement>) => {
@@ -188,7 +226,7 @@ export const useStageZoom = (enabled: boolean) => {
   /** Zoom value at which one image pixel covers one device pixel. */
   const originalZoom = fitScale > 0 ? 1 / fitScale : 1;
   const imageStyle: CSSProperties = {
-    transform: `scale(${zoom}) translate(${pan.translateX}px, ${pan.translateY}px)`,
+    transform: `scale(${zoom}) translate(${view.translateX}px, ${view.translateY}px)`,
     transformOrigin: 'center center',
     // Past its own resolution, smoothing invents detail that is not in the
     // file. Anyone zoomed in that far is inspecting pixels.
@@ -212,8 +250,8 @@ export const useStageZoom = (enabled: boolean) => {
     handleImageLoad,
     /** Spread on the surface over the stage. */
     stageHandlers: {
+      ref: setSurface,
       onDoubleClick: handleDoubleClick,
-      onWheel: handleWheel,
       onMouseDown: handleMouseDown,
       onTouchStart: handleTouchStart,
       onTouchMove: handleTouchMove,
